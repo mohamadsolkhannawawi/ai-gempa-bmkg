@@ -1,57 +1,30 @@
-# Environment files with credentials (recursive across all subdirectories)
-**/.env
-**/.env.*
-**/.env copy
-**/.envs/*.env
-!**/.env.example
-!**/.env.*.example
+# secrets and local config
 .env
-.env.local
-.env.*.local
-.env.seed
-.env.prod
-.env.production
+.env.*
+!.env.example
+!**/.env.example
+!web/.env.campus.example
+*.credential.xml
 
-# Docker
-docker-compose.override.yml
-
-# Logs
-logs/
-*.log
-
-# Python
+# python
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
+*.pyc
+.venv/
 venv/
-ENV/
 
-# Node
+# node / web
 node_modules/
 dist/
-build/
+dist-preview/
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
+# runtime data
+logs/
+*.log
+archive/
+.local-dev/
 
-# OS
+# editors / OS
 .DS_Store
-Thumbs.db
-
-# Backups
-*.bak
-*.backup
-backup/
-
-# Temporary
-tmp/
-temp/
-
-# Audit run output (generated)
-audit-run/
+.idea/
+.vscode/*
+!.vscode/extensions.json
