@@ -29,13 +29,13 @@ origins = ["*"]
 
 load_dotenv("./.env")
 SSH_HOST = os.getenv("ssh_host")
-SSH_PORT = int(os.getenv("ssh_port") or 22)
+SSH_PORT = int(os.getenv("ssh_port"))
 SSH_USERNAME = os.getenv("ssh_username")
 SSH_PASSWORD = os.getenv("ssh_password")
 MONGO_HOST = os.getenv("database_host")
 MONGO_DB = os.getenv("database_name")
-LOCAL_BIND_PORT = int(os.getenv("database_port") or 27017)
-REMOTE_BIND_PORT = int(os.getenv("database_port") or 27017)
+LOCAL_BIND_PORT = int(os.getenv("database_port"))
+REMOTE_BIND_PORT = int(os.getenv("database_port"))
 
 db = get_database_connection(
     SSH_HOST,
