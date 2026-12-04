@@ -1,228 +1,194 @@
-import os
-import hashlib
-import json
-from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.security import OAuth2PasswordBearer
-from configuration.database import get_database_connection
-from dotenv import load_dotenv
-from routes.user_routes import get_current_user
+"""AI pipeline catalog, compiler, estimate and per-organization profile (DESIGN §4.1)."""
+from datetime import timedelta
 
-load_dotenv("./.env")
-SSH_HOST = os.getenv('ssh_host')
-SSH_PORT = int(os.getenv('ssh_port', 22))
-SSH_USERNAME = os.getenv('ssh_username')
-SSH_PASSWORD = os.getenv('ssh_password')
-MONGO_HOST = os.getenv('database_host', 'mongodb')
-MONGO_DB = os.getenv('database_name', 'sispro-tews')
-LOCAL_BIND_PORT = int(os.getenv('database_port', 27017))
-REMOTE_BIND_PORT = int(os.getenv('database_port', 27017))
+from fastapi import APIRouter, Body, Depends
 
-db = get_database_connection(
-    SSH_HOST,
-    SSH_PORT,
-    SSH_USERNAME,
-    SSH_PASSWORD,
-    MONGO_HOST,
-    MONGO_DB,
-    LOCAL_BIND_PORT,
-    REMOTE_BIND_PORT,
+from auth import ADMIN_ROLES, get_current_user, require_role
+from configuration.database import get_db
+from services import billing_service
+from services.lane_service import custom_lane_capacity_ok
+from services.pipeline_service import (
+    compile_spec,
+    ensure_default_profile,
+    issue,
+    presets,
+    profile_summary,
+    save_profile,
 )
+from services.pricing_service import (
+    PricingService,
+    default_preset,
+    normalize_spec,
+    registered_model,
+    simulate_live,
+    preset_spec,
+    profiles,
+    stages,
+    tiers,
+    to_credits,
+)
+from utils.errors import ApiError, forbidden, validation
+from utils.util import get_response
 
 router = APIRouter(prefix="/api/v1/pipeline", tags=["pipeline"], dependencies=[Depends(get_current_user)])
 
-AI_MODELS_CATALOG = [
-    {
-        "id": "sta_lta",
-        "name": "STA/LTA P-Pick",
-        "description": "Short-Term Average / Long-Term Average — klasik, real-time CPU picking",
-        "stage": "p_pick",
-        "tier": "CPU",
-        "supported_channels": ["BHZ", "HHZ", "SHZ"],
-        "min_sample_rate": 20.0,
-        "status": "active",
-        "tags": ["classic", "cpu", "real-time", "robust"]
-    },
-    {
-        "id": "phasenet",
-        "name": "PhaseNet P-Pick",
-        "description": "Deep-learning picker (CNN-based), GPU-accelerated, high recall",
-        "stage": "p_pick",
-        "tier": "GPU_BASIC",
-        "supported_channels": ["BHZ", "HHZ"],
-        "min_sample_rate": 40.0,
-        "status": "active",
-        "tags": ["deep-learning", "gpu", "high-recall", "cnn"]
-    },
-    {
-        "id": "eqtransformer",
-        "name": "EQ-Transformer P-Pick",
-        "description": "Transformer-based picker, multi-station, long-range detection",
-        "stage": "p_pick",
-        "tier": "GPU_BASIC",
-        "supported_channels": ["BHZ", "HHZ"],
-        "min_sample_rate": 40.0,
-        "status": "active",
-        "tags": ["transformer", "gpu", "attention", "long-range"]
-    },
-    {
-        "id": "dbscan",
-        "name": "DBSCAN Phase Association",
-        "description": "Density-based spatial clustering for seismic phase association",
-        "stage": "association",
-        "tier": "CPU",
-        "status": "active",
-        "tags": ["clustering", "cpu", "real-time"]
-    },
-    {
-        "id": "gamma",
-        "name": "GaMMA Gaussian Mixture Association",
-        "description": "Gaussian Mixture Model association with probabilistic travel-time clustering",
-        "stage": "association",
-        "tier": "GPU_BASIC",
-        "status": "active",
-        "tags": ["probabilistic", "gpu", "gmm"]
-    },
-    {
-        "id": "pyocto",
-        "name": "PyOcto Fast Octree Association",
-        "description": "Octree-based high-throughput association for dense regional networks",
-        "stage": "association",
-        "tier": "CPU",
-        "status": "active",
-        "tags": ["octree", "cpu", "high-throughput"]
-    },
-    {
-        "id": "geiger",
-        "name": "Geiger 1D Earthquake Location",
-        "description": "Classical linearized iterative inversion with 1D velocity model",
-        "stage": "locmag",
-        "tier": "CPU",
-        "status": "active",
-        "tags": ["classic", "cpu", "inversion", "1d-model"]
-    },
-    {
-        "id": "nonlinloc",
-        "name": "NonLinLoc 3D Probabilistic Location",
-        "description": "Non-linear global search probabilistic location with 3D velocity models",
-        "stage": "locmag",
-        "tier": "CPU",
-        "status": "active",
-        "tags": ["probabilistic", "cpu", "3d-model", "grid-search"]
-    }
-]
 
-DEFAULT_PIPELINE = {
-    "name": "Default BMKG Operational Pipeline",
-    "description": "Pipeline standar operasional AI-TEWS BMKG",
-    "p_pick": {"provider": "sta_lta", "tier": "CPU", "status": "active"},
-    "association": {"provider": "dbscan", "tier": "CPU", "status": "active"},
-    "locmag": {"provider": "geiger", "tier": "CPU", "status": "active"},
-    "is_active": True,
-    "compiled_sha256": "8f4e2a1b9c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f",
-    "updated_at": "2026-10-31T00:00:00Z"
-}
+def _org_id(user):
+    if not user.get("org_id"):
+        raise forbidden("Akun ini belum terhubung ke organisasi")
+    return user["org_id"]
+
+
+def _plan(db, org_id):
+    sub = billing_service.subscription(db, org_id)
+    return billing_service.plan_doc(db, sub["plan_id"]) if sub else None
+
+
+def _model_cards(db):
+    cards = {}
+    for card in db.model_registry.find().sort("released_at", -1):
+        cards.setdefault((card["stage"], card["tier"]), card)
+    return cards
+
 
 @router.get("/catalog")
-async def get_pipeline_catalog():
-    """Mengambil katalog 8 modul AI yang tersedia untuk BMKG AI-TEWS."""
-    return {
-        "status": "success",
-        "data": AI_MODELS_CATALOG
-    }
+async def catalog(user: dict = Depends(get_current_user)):
+    db = get_db()
+    pricing = PricingService(db)
+    cards = _model_cards(db)
+    out = {}
+    for stage in stages():
+        out[stage] = {}
+        for tier in tiers():
+            card = cards.get((stage, tier))
+            entry = {"weight": pricing.stage_weights[stage][tier], "status": pricing.tier_status(stage, tier)}
+            if entry["status"] != "planned":
+                entry["billing_weight"] = pricing.billing_weight(stage, tier)
+            if card:
+                entry["model_card"] = {k: card.get(k) for k in ("model_id", "version", "metrics", "benchmark_version")}
+            model = registered_model(stage, tier)
+            if model:
+                entry["model"] = model  # trained model registered for this tier (DESIGN §5.4)
+            out[stage][tier] = entry
+    preset_rows = []
+    for preset in presets():
+        weight, billed = pricing.weight_per_station_hour(preset_spec(preset["id"]))
+        preset_rows.append({**preset, "weight_per_station_hour": weight, "billing_weight": billed})
+    plan = _plan(db, user["org_id"]) if user.get("org_id") else None
+    return get_response(
+        True,
+        "ok",
+        {
+            "stages": out,
+            "presets": preset_rows,
+            "tiers": tiers(),
+            "max_tier": plan["max_tier"] if plan else None,
+            "catalog_version": pricing.catalog_version,
+            "simulate_live": simulate_live(),
+        },
+    )
 
-@router.get("/config")
-async def get_pipeline_config():
-    """Mengambil konfigurasi AI pipeline aktif dari MongoDB."""
-    try:
-        col = db["pipeline_config"]
-        config = col.find_one({"is_active": True}, {"_id": 0})
-        if not config:
-            config = DEFAULT_PIPELINE
-            # Simpan default jika belum ada
-            col.update_one(
-                {"is_active": True},
-                {"$setOnInsert": DEFAULT_PIPELINE},
-                upsert=True
-            )
-        return {
-            "status": "success",
-            "data": config
-        }
-    except Exception as e:
-        return {
-            "status": "success",
-            "data": DEFAULT_PIPELINE,
-            "fallback": True,
-            "error": str(e)
-        }
 
-@router.post("/config")
-async def save_pipeline_config(request: Request):
-    """Menyimpan konfigurasi AI pipeline baru ke MongoDB."""
-    try:
-        payload = await request.json()
-        name = payload.get("name", "Custom BMKG AI Pipeline")
-        description = payload.get("description", "")
-        p_pick = payload.get("p_pick", {"provider": "sta_lta", "tier": "CPU"})
-        association = payload.get("association", {"provider": "dbscan", "tier": "CPU"})
-        locmag = payload.get("locmag", {"provider": "geiger", "tier": "CPU"})
+@router.get("/profile")
+async def profile(user: dict = Depends(get_current_user)):
+    db = get_db()
+    return get_response(True, "ok", profile_summary(ensure_default_profile(db, _org_id(user), PricingService(db))))
 
-        # Hitung signature compile sha256
-        raw_repr = f"{name}:{p_pick}:{association}:{locmag}"
-        sha256_hash = hashlib.sha256(raw_repr.encode()).hexdigest()
-        now_iso = datetime.utcnow().isoformat() + "Z"
 
-        doc = {
-            "name": name,
-            "description": description,
-            "p_pick": p_pick,
-            "association": association,
-            "locmag": locmag,
-            "is_active": True,
-            "compiled_sha256": sha256_hash,
-            "updated_at": now_iso
-        }
+def _spec_from(body):
+    spec = body.get("stages")
+    if not isinstance(spec, dict):
+        raise validation("`stages` wajib berupa objek per fase")
+    return normalize_spec(spec)
 
-        col = db["pipeline_config"]
-        # Set all previous configs as inactive
-        col.update_many({}, {"$set": {"is_active": False}})
-        col.insert_one(doc)
-
-        # Hapus _id dari return
-        doc.pop("_id", None)
-        return {
-            "status": "success",
-            "message": "Konfigurasi AI Pipeline berhasil disimpan dan diaktifkan.",
-            "data": doc
-        }
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Gagal menyimpan konfigurasi: {str(e)}"
-        )
 
 @router.post("/compile")
-async def compile_pipeline(request: Request):
-    """Validasi dan kompilasi arsitektur AI pipeline."""
-    payload = await request.json()
-    p_pick = payload.get("p_pick", {}).get("provider", "")
-    assoc = payload.get("association", {}).get("provider", "")
-    locmag = payload.get("locmag", {}).get("provider", "")
+async def compile_pipeline(body: dict = Body(...), user: dict = Depends(get_current_user)):
+    db = get_db()
+    context = body.get("context", "live")
+    if context not in ("live", "workbench"):
+        raise validation("context harus live atau workbench")
+    org_id = user.get("org_id")
+    plan = _plan(db, org_id) if org_id else None
+    station_count = billing_service.stations_used(db, org_id) if org_id and context == "live" else None
+    result = compile_spec(_spec_from(body), PricingService(db), context, plan, station_count, body.get("inputs"))
+    return get_response(True, "ok", result)
 
-    # Basic validation
-    if not p_pick or not assoc or not locmag:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Semua 3 tahap pipeline (P-Pick, Association, LocMag) wajib dipilih."
-        )
 
-    compile_str = f"BMKG:{p_pick}->{assoc}->{locmag}:{datetime.utcnow().timestamp()}"
-    sha = hashlib.sha256(compile_str.encode()).hexdigest()
-
+def _estimate(db, org_id, spec, station_count=None):
+    pricing = PricingService(db)
+    plan = _plan(db, org_id)
+    result = compile_spec(spec, pricing, "live", plan, None)
+    stations = billing_service.stations_used(db, org_id) if station_count is None else station_count
+    blocking = any(e["code"] in ("TIER_UNKNOWN", "TIER_PLANNED") for e in result["errors"])
+    lines = [] if blocking else pricing.lines(spec)
+    weight = sum(l["weight"] for l in lines)
+    billed = sum(l["billing_weight"] for l in lines)
+    monthly = 0 if blocking else pricing.monthly_estimate(spec, stations)
+    rate = 0 if blocking else pricing.charge(spec, stations)  # milli-credits per hour
+    bal = billing_service.balance(db, org_id)
+    exhaust = billing_service.now() + timedelta(hours=bal["left"] / rate) if rate and bal["left"] > 0 else None
+    warnings = list(result["warnings"])
+    period_end = bal.get("period_end")
+    if exhaust and period_end and exhaust < period_end:
+        warnings.append(issue("CREDITS_INSUFFICIENT"))
     return {
-        "status": "success",
-        "compiled": True,
-        "sha256": sha,
-        "message": f"Pipeline valid: {p_pick} -> {assoc} -> {locmag} siap dijalankan."
+        **result,
+        "warnings": warnings,
+        "lines": lines,
+        "weight_per_station_hour": weight,
+        "billing_weight": billed,
+        "station_count": stations,
+        "monthly_credits_estimate": to_credits(monthly),
+        "credits_left": to_credits(bal["left"]),
+        "exhaust_date_estimate": exhaust,
+        "period_end": period_end,
     }
+
+
+@router.post("/estimate")
+async def estimate(body: dict = Body(...), user: dict = Depends(get_current_user)):
+    db = get_db()
+    return get_response(True, "ok", _estimate(db, _org_id(user), _spec_from(body), body.get("station_count")))
+
+
+@router.post("/apply")
+async def apply(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+    db = get_db()
+    org_id = _org_id(user)
+    pricing = PricingService(db)
+    mode = body.get("mode")
+    if mode == "default":
+        preset = body.get("preset") or default_preset()
+        if preset not in profiles()["presets"]:
+            raise validation("Preset tidak dikenal")
+        spec = preset_spec(preset)
+    elif mode == "custom":
+        preset = None
+        spec = _spec_from(body)
+    else:
+        raise validation("mode harus default atau custom")
+    result = compile_spec(spec, pricing, "live", _plan(db, org_id), billing_service.stations_used(db, org_id))
+    if not result["valid"]:
+        first = result["errors"][0]
+        raise ApiError(400, first["code"], first["message"], result)
+    if not custom_lane_capacity_ok(db, spec):
+        raise ApiError(409, "LANES_FULL", "Kapasitas pipeline custom live sedang penuh; pakai preset atau hubungi admin")
+    current = ensure_default_profile(db, org_id, pricing)
+    draft = current["spec"] if current["mode"] == "custom" and mode == "default" else None
+    saved = save_profile(db, org_id, user["_id"], mode, spec, pricing, preset=preset, draft_spec=draft)
+    return get_response(True, "pipeline diterapkan", profile_summary(saved))
+
+
+@router.post("/revert-default")
+async def revert_default(user: dict = Depends(require_role(*ADMIN_ROLES))):
+    db = get_db()
+    org_id = _org_id(user)
+    pricing = PricingService(db)
+    current = ensure_default_profile(db, org_id, pricing)
+    preset = default_preset()
+    saved = save_profile(
+        db, org_id, user["_id"], "default", preset_spec(preset), pricing, preset=preset,
+        draft_spec=current["spec"] if current["mode"] == "custom" else None, reason="reverted_default",
+    )
+    return get_response(True, "kembali ke pipeline default", profile_summary(saved))
