@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { API_BASE_URL } from '@src/constants/env'
-import axios from 'axios'
-import { computed,onMounted, ref } from 'vue'
+import api from '@src/utils/api'
+import { computed, onMounted, ref } from 'vue'
 import { toast } from 'vue3-toastify'
 
 import { ConfigLayout } from '../config-layout'
@@ -54,10 +53,6 @@ const selectedPPick = computed(() => catalog.value.find((m) => m.id === currentC
 const selectedAssoc = computed(() => catalog.value.find((m) => m.id === currentConfig.value.association.provider))
 const selectedLocMag = computed(() => catalog.value.find((m) => m.id === currentConfig.value.locmag.provider))
 
-const apiUrl = computed(() => {
-  return API_BASE_URL || 'http://localhost:38003/api/v1'
-})
-
 onMounted(async () => {
   await fetchData()
 })
@@ -66,13 +61,13 @@ async function fetchData() {
   loading.value = true
   try {
     // 1. Fetch catalog
-    const catalogRes = await axios.get(`${apiUrl.value}/pipeline/catalog`)
+    const catalogRes = await api.get('/pipeline/catalog')
     if (catalogRes.data?.data) {
       catalog.value = catalogRes.data.data
     }
 
     // 2. Fetch current active configuration
-    const configRes = await axios.get(`${apiUrl.value}/pipeline/config`)
+    const configRes = await api.get('/pipeline/config')
     if (configRes.data?.data) {
       currentConfig.value = configRes.data.data
     }
@@ -167,7 +162,7 @@ async function fetchData() {
 async function handleCompile() {
   compiling.value = true
   try {
-    const res = await axios.post(`${apiUrl.value}/pipeline/compile`, {
+    const res = await api.post('/pipeline/compile', {
       p_pick: currentConfig.value.p_pick,
       association: currentConfig.value.association,
       locmag: currentConfig.value.locmag
@@ -186,7 +181,7 @@ async function handleCompile() {
 async function handleSaveConfig() {
   saving.value = true
   try {
-    const res = await axios.post(`${apiUrl.value}/pipeline/config`, currentConfig.value)
+    const res = await api.post('/pipeline/config', currentConfig.value)
     if (res.data?.data) {
       currentConfig.value = res.data.data
       toast.success('Konfigurasi AI Pipeline berhasil disimpan dan diaktifkan!')

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const model = defineModel<string>()
+// type="number" inputs hand back numbers (Vue casts them), and are null while empty
+const model = defineModel<string | number | null>()
 
 withDefaults(
   defineProps<{

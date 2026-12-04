@@ -91,7 +91,22 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ],
 
   // stations
-  ['get', /^\/station\/getall$/, () => ok({ stations: db.stations, total: db.stations.length })],
+  [
+    'get',
+    /^\/station\/getall$/,
+    ({ params }) => {
+      const q = String(params.q ?? '').toLowerCase()
+      const filtered = db.stations.filter(
+        (s) => !q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q)
+      )
+      if (params.page === undefined || params.limit === undefined) {
+        return ok({ stations: filtered, total: filtered.length })
+      }
+      const page = Number(params.page)
+      const limit = Number(params.limit)
+      return ok({ stations: filtered.slice((page - 1) * limit, page * limit), total: filtered.length })
+    }
+  ],
   [
     'get',
     /^\/station\/getwaveformstatus$/,
