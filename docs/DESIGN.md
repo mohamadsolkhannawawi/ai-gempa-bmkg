@@ -208,12 +208,16 @@ Index koleksi hasil: (`org_ids`,`source`,`timestamp`) dan (`run_id`).
 
 ### 3.4 Key Redis
 
+Key pipeline AI ada di `redis-ai` (tanpa eviksi, wajib TTL). `credits:*` dan `*_history`
+ada di Redis utama.
+
 | Key | Isi | TTL |
 |---|---|---|
 | `pipeline:lane:{lane_id}` | `{version, spec, stations[], org_ids[]}` | tanpa TTL; dihapus saat lane tidak dipakai |
 | `{lane_id}:ai_pick_{N.S.L.C}` | Buffer pick per lane (menggantikan `ai_pick_*`) | 600 s |
 | `{lane_id}:arrival_pick:{pick_id}` | Arrival per lane | 60 s |
 | `{lane_id}:cluster:{id}` | Cluster per lane | 60 s |
+| `picked_station` | Set stasiun yang baru di-pick (sudah ada; nanti per lane) | tanpa TTL; ukurannya dibatasi jumlah stasiun |
 | `credits:{org_id}` | Saldo mili-kredit (cache ledger) | 5 menit |
 | `{N.S.L.C}_history` | Waveform terbaru (sudah ada) | dikelola flusher |
 

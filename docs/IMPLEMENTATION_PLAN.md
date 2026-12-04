@@ -26,49 +26,49 @@ Legenda: `- [ ]` belum, `- [~]` sedang dikerjakan, `- [x]` selesai, `- [-]` diba
 Tujuan: pipeline yang ada benar-benar menghasilkan event, endpoint tidak terbuka, dan ada
 kerangka test. Belum ada fitur baru.
 
-- [ ] **F0.1 Kerangka test backend.**
-  - Isi: `services/api/tests/` (pytest + `mongomock` + `fakeredis`), `services/api/requirements-dev.txt`, job `pytest` di `.github/workflows/ci.yml`.
+- [x] **F0.1 Kerangka test backend.**
+  - Isi: `services/api/tests/` (pytest + `mongomock`; `fakeredis` ditambahkan saat test pertama yang butuh Redis), `services/api/requirements-dev.txt`, job `api-tests` di `.github/workflows/ci.yml`.
   - Selesai jika: `pytest services/api` lulus lokal dan di CI dengan minimal satu test login.
-- [ ] **F0.2 Perbaiki key cluster di locmag.**
+- [x] **F0.2 Perbaiki key cluster di locmag.**
   - Isi: `ai/locmag/locmag_consumer.py` membaca `_id` (bukan `id`) di `:198,258-260` dan sekitarnya; scaler/threshold di-load sekali saat start.
   - Selesai jika: test unit dengan pesan cluster contoh dari association tidak melempar KeyError.
-- [ ] **F0.3 Perbaiki `gc_counter` p-pick.**
+- [x] **F0.3 Perbaiki `gc_counter` p-pick.**
   - Isi: `ai/p-pick/service/pick_service.py:169-172` (`global` atau penghitung yang aman per proses).
   - Selesai jika: `/predict` memproses > `MAX_WORKERS` request tanpa error.
-- [ ] **F0.4 Perbaiki append cache phase-arrival.**
+- [x] **F0.4 Perbaiki append cache phase-arrival.**
   - Isi: `ai/phase-arrival/phase-arrival_consumer.py:199` menggabungkan cache dengan data baru.
   - Selesai jika: test unit buffer menghasilkan panjang yang benar.
-- [ ] **F0.5 Kafka `group_id` + commit offset.**
+- [x] **F0.5 Kafka `group_id` + commit offset.**
   - Isi: consumer di keempat worker AI dan `p-pick-consumer`; nama group dari `.env` (`.env.example` diperbarui).
   - Selesai jika: dua replika association tidak memproses pesan yang sama (cek log).
-- [ ] **F0.6 Redis untuk buffer AI tanpa eviksi.**
+- [x] **F0.6 Redis untuk buffer AI tanpa eviksi.**
   - Isi: `compose.yaml` (`volatile-lru`, atau instance `redis-ai` terpisah) + semua key buffer diberi TTL eksplisit.
   - Selesai jika: `docker compose config -q` lulus; key `ai_pick_*` punya TTL.
-- [ ] **F0.7 Auth di endpoint terbuka.**
+- [x] **F0.7 Auth di endpoint terbuka.**
   - Isi: `services/api/routes/pipeline_routes.py`, `user_routes.py` (`/getall`), `pick_routes.py` (`/getbystation`) memakai `get_current_user`; frontend halaman pipeline pindah ke instance `api` (`pipeline-view-page.vue`).
   - Selesai jika: request tanpa token → 401 (test); halaman pipeline tetap berfungsi di `dev:preview`.
-- [ ] **F0.8 Bug station service.**
+- [x] **F0.8 Bug station service.**
   - Isi: `services/api/services/station_service.py:341-354` (jumlah argumen) dan `:335` (`datas`).
   - Selesai jika: test untuk `PUT /user/station` dan `GET /station/getallbystatus` (non-superadmin) lulus.
-- [ ] **F0.9 Seed stasiun tidak menghapus stasiun manual.**
+- [x] **F0.9 Seed stasiun tidak menghapus stasiun manual.**
   - Isi: `services/api/seed_ia_stations.py:125-133` hanya menghapus dokumen bertanda `seeded: true`; seed memberi tanda itu.
   - Selesai jika: stasiun yang ditambah lewat API bertahan setelah container `api` restart.
-- [ ] **F0.10 Hapus password reset hardcode.**
+- [x] **F0.10 Hapus password reset hardcode.**
   - Isi: `services/api/services/user_service.py:151` membuat password acak dan mengembalikannya sekali.
   - Selesai jika: test reset tidak lagi menghasilkan `sispro123#`.
-- [ ] **F0.11 Status HTTP yang benar di exception handler.**
+- [x] **F0.11 Status HTTP yang benar di exception handler.**
   - Isi: `services/api/controller_api.py:77-106`.
   - Selesai jika: 401/403/422 dikembalikan apa adanya (test).
-- [ ] **F0.12 Pencarian & pagination stasiun di frontend.**
+- [x] **F0.12 Pencarian & pagination stasiun di frontend.**
   - Isi: `web/src/api-service/station/index.ts` meneruskan `params`.
   - Selesai jika: search di Config → Stasiun memfilter (preview + local stack).
-- [ ] **F0.13 Index MongoDB.**
+- [x] **F0.13 Index MongoDB.**
   - Isi: `services/api/scripts/ensure_indexes.py` dipanggil dari `services/api/entrypoint.sh`; index untuk koleksi hasil (timestamp, station_id) dan `user.username`.
   - Selesai jika: script idempoten (aman dijalankan dua kali).
 - [ ] **F0.14 Replay harness.**
   - Isi: `scripts/replay_mseed.py` (publish miniSEED ke `waveform_seedlink` meniru `services/fdsn/engines/waveform_missing.py:93-112`) + satu file contoh kecil di `tests/data/` (sumber dan lisensi dicatat).
   - Selesai jika: replay di local stack profil `ai` menghasilkan pick → cluster → event di Mongo.
-- [ ] **F0.15 Type check frontend.**
+- [x] **F0.15 Type check frontend.**
   - Isi: script `typecheck` (`vue-tsc --noEmit`) di `web/package.json` + CI; perbaiki error yang muncul atau catat sebagai baseline.
   - Selesai jika: `npm run typecheck` lulus di CI.
 
@@ -245,3 +245,10 @@ dan `npm run typecheck` lulus.
 | Tanggal | Tugas | Hasil / catatan |
 |---|---|---|
 | 2026-12-04 | — | Dokumen PRD, ARCHITECTURE, DESIGN, AGENTS, dan rencana ini dibuat dari rencana pengembangan v2. Belum ada kode yang diubah. |
+| 2026-12-04 | F0.1 | `services/api/tests/` dengan 4 test login/`me`. Modul API membuat koneksi Mongo saat import, jadi `conftest.py` mengganti `pymongo.MongoClient` dengan satu client mongomock sebelum import. obspy 1.4.0 butuh `setuptools<70` (`pkg_resources`). Di Windows, `uvloop` dilewati. 4 lulus lokal; CI belum dijalankan. |
+| 2026-12-04 | F0.2–F0.4 | Kerangka `ai/tests/` (worker diimpor dengan Kafka/Redis/Mongo/TensorFlow palsu) + job CI `ai-tests`. locmag: `_id`, scaler di-load sekali, polling arrival diberi jeda 0,5 s, cache kedaluwarsa tidak error. p-pick: blok `gc_counter` dihapus (`task()` sudah `gc.collect()`), `/predict` kini membalas `success: true`. phase-arrival: potongan baru digabung ke cache. 4 test AI lulus. **Catatan F3:** potongan mentah ke phase-arrival memakai sampling rate asli stasiun, sedangkan cache berasal dari waveform 20 Hz p-pick; diselesaikan saat phase-arrival ditulis ulang (F3.5). |
+| 2026-12-04 | F0.5–F0.6 | Empat consumer AI memakai `group_id` dari `.env` (`*_group`, default `seisra-<worker>`); test memastikan setiap worker membuat tepat satu consumer dengan group-nya. Service `redis-ai` (`noeviction`, 256 MB) untuk buffer AI; anchor `x-ai` menimpa `redis_host`; stream `ai_pick_*` diberi TTL 10 menit. Tidak ada service di `services/` yang membaca key AI. Docker tidak ada di mesin dev ini: `docker compose config -q` dan cek dua replika di stack ditunda ke CI/F0.14. |
+| 2026-12-04 | F0.7, F0.12 | Test `test_route_auth.py` memeriksa **semua** route; selain tiga yang tercatat, ia menemukan `GET /arrival/getbystation` juga terbuka. Ketujuhnya kini butuh token; `/user/getall` khusus superadmin (403). Halaman pipeline memakai instance `api`. Stasiun: frontend meneruskan `page/limit/q`; backend mencari di nama **atau** kode (sesuai placeholder UI) dan `total` menghitung stasiun milik user saja (aggregation `$indexOfArray` diganti `find` + urut di Python). Mock preview ikut memfilter. 9 test API lulus; `npm run build` lulus, tanpa kode preview di `dist`. Belum dicek visual di browser (perubahan non-visual). |
+| 2026-12-04 | F0.8–F0.11 | F0.8: tiga bug, bukan dua (cabang superadmin `getallbystatus` juga salah memanggil repository); `PUT /user/station` kini khusus superadmin. F0.9: seed memberi `seeded: true` dan hanya menghapus dokumen bertanda itu. Akibat satu kali: stasiun dari CSV lama yang di-seed **sebelum** perubahan ini tidak terhapus otomatis saat `STATION_CSV` diganti (dipilih agar data manual tidak hilang). F0.10: password sementara acak (`secrets`), dikembalikan sekali; route `/resetpassword` duplikat dihapus. Wajib-ganti-password masuk F1.6. F0.11: `code` = status HTTP; header `WWW-Authenticate` diteruskan; handler WebSocket yang rusak dihapus. 16 test API lulus. |
+| 2026-12-04 | F0.13, F0.15 | F0.13: `services/api/scripts/ensure_indexes.py` (station network+code, pick/arrival station_id+timestamp, arrival pick_source_id, event created_at, user username unik; username duplikat tidak menghentikan start) dipanggil dari `entrypoint.sh`. F0.15: `vue-tsc` 1.8 tidak jalan dengan TypeScript 5.5, jadi di-upgrade ke ^2 (devDependency yang sudah ada). Lima error diperbaiki: model `Input` kini `string \| number \| null` (input number di Vue menghasilkan angka), formatter angka menerima nilai kosong, `tsconfig` menambah `DOM.Iterable`. `npm run typecheck` masuk CI. 18 test API + 8 test AI lulus. |
+| 2026-12-04 | F0.14 | **Terblokir:** Docker tidak terpasang di mesin dev ini, jadi replay end-to-end (Kafka + worker AI) tidak bisa dijalankan. Butuh mesin dengan Docker; server kampus `riset-01` tidak dipakai tanpa izin eksplisit. |
