@@ -8,9 +8,25 @@ from pymongo.errors import OperationFailure
 INDEXES = {
     # p-pick looks up the station of every waveform chunk; the seed upserts by these keys
     "station": [[("network", ASCENDING), ("code", ASCENDING)]],
-    "pick": [[("station_id", ASCENDING), ("timestamp", DESCENDING)]],
-    "arrival": [[("station_id", ASCENDING), ("timestamp", DESCENDING)], [("pick_source_id", ASCENDING)]],
-    "event": [[("created_at", DESCENDING)]],
+    "pick": [[("station_id", ASCENDING), ("timestamp", DESCENDING)],
+             [("org_ids", ASCENDING), ("source", ASCENDING), ("timestamp", DESCENDING)], [("run_id", ASCENDING)]],
+    "arrival": [[("station_id", ASCENDING), ("timestamp", DESCENDING)], [("pick_source_id", ASCENDING)],
+                [("org_ids", ASCENDING), ("source", ASCENDING), ("timestamp", DESCENDING)], [("run_id", ASCENDING)]],
+    "cluster": [[("org_ids", ASCENDING), ("source", ASCENDING), ("created_at", DESCENDING)], [("run_id", ASCENDING)]],
+    "event": [[("created_at", DESCENDING)],
+              [("org_ids", ASCENDING), ("source", ASCENDING), ("created_at", DESCENDING)], [("run_id", ASCENDING)]],
+    # organizations, billing and pipeline (DESIGN §3.3)
+    "organizations": [[("slug", ASCENDING)]],
+    "org_stations": [[("org_id", ASCENDING), ("station_id", ASCENDING)]],
+    "invites": [[("token_hash", ASCENDING)]],
+    "subscriptions": [[("org_id", ASCENDING)]],
+    "pipeline_profiles": [[("org_id", ASCENDING), ("active", ASCENDING)]],
+    "pipeline_lanes": [[("lane_id", ASCENDING)]],
+    "credit_ledger": [[("org_id", ASCENDING), ("bucket", ASCENDING), ("period", ASCENDING)], [("ref", ASCENDING)]],
+    "subscription_events": [[("org_id", ASCENDING), ("at", DESCENDING)]],
+    "invoices": [[("org_id", ASCENDING), ("status", ASCENDING)]],
+    "analysis_runs": [[("org_id", ASCENDING), ("created_at", DESCENDING)], [("status", ASCENDING)]],
+    "notifications": [[("org_id", ASCENDING), ("at", DESCENDING)]],
 }
 
 

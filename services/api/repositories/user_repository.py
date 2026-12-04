@@ -2,17 +2,21 @@ from bson.objectid import ObjectId
 from pymongo import database
 
 
-def user_register_repository(db, username, password, region):
+def user_register_repository(db, username, password, region, org_id=None, role="operator", **extra):
     user_collection = db["user"]
 
     user_data = {
         "username": username,
         "password": password,
         "region": region,
-        "role": "user",
+        "role": role,
+        "org_id": org_id,
+        "is_active": True,
+        "must_change_password": False,
         "modules": [],
         "stations": [],
         "disable_stations": [],
+        **extra,
     }
 
     try:

@@ -15,8 +15,7 @@ kafka_url = f"{kafka_host}:{kafka_port}"
 
 
 
-async def cluster_send_messages(websocket: WebSocket):
-    await websocket.accept()
+async def cluster_send_messages(websocket: WebSocket, visible=lambda message: True):
     await websocket.send_json({"status": "connected"})
     
     
@@ -32,7 +31,8 @@ async def cluster_send_messages(websocket: WebSocket):
             try:
                 decoded_message = json.loads(msg.value.decode('utf-8'))
                 print("Received message: ", decoded_message)
-                await websocket.send_json(decoded_message)
+                if visible(decoded_message):
+                    await websocket.send_json(decoded_message)
             except json.JSONDecodeError as e:
                 print("Failed to decode message: ", e)
     except Exception as e:

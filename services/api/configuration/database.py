@@ -1,9 +1,17 @@
 import os
+from functools import lru_cache
 from sshtunnel import SSHTunnelForwarder
 from pymongo import MongoClient
 from dotenv import load_dotenv
 
 load_dotenv("../.env")
+
+
+@lru_cache(maxsize=1)
+def get_db():
+    """The one shared database handle for new code (auth, org, billing, pipeline)."""
+    client = MongoClient(host=os.getenv("database_host"), port=int(os.getenv("database_port", "27017")))
+    return client[os.getenv("database_name")]
 
 def get_database_connection(SSH_HOST,
     SSH_PORT,
