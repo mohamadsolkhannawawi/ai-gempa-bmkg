@@ -27,6 +27,10 @@ import routes.origin_routes
 import routes.wadati_routes
 import routes.arrival_katalog_routes
 import routes.pipeline_routes
+import routes.org_routes
+import routes.billing_routes
+import routes.station_org_routes
+import routes.run_routes
 
 import uvicorn
 import datetime
@@ -66,6 +70,12 @@ app.include_router(routes.origin_routes.router)
 app.include_router(routes.wadati_routes.router)
 app.include_router(routes.arrival_katalog_routes.router)
 app.include_router(routes.pipeline_routes.router)
+app.include_router(routes.org_routes.router)
+app.include_router(routes.org_routes.public_router)
+app.include_router(routes.billing_routes.router)
+app.include_router(routes.billing_routes.admin_router)
+app.include_router(routes.station_org_routes.router)  # after station_routes: legacy exact paths match first
+app.include_router(routes.run_routes.router)
 
 SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
 if not SECRET_KEY:
@@ -76,13 +86,18 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    content = {
+        "status": False,
+        "success": False,
+        "code": getattr(exc, "code", exc.status_code),  # ApiError carries a string code
+        "message": str(exc.detail),
+    }
+    if getattr(exc, "extra", None) is not None:
+        content["detail"] = exc.extra
     return JSONResponse(
         status_code=exc.status_code,
         headers=getattr(exc, "headers", None),
-        content=jsonable_encoder({"success": False,
-            "code": exc.status_code,
-            "message" : str(exc.detail),
-        }),
+        content=jsonable_encoder(content),
     )
 
 @app.exception_handler(500)

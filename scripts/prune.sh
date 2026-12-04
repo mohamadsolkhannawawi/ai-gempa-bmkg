@@ -27,11 +27,21 @@ else
   echo "  archive pruned"
 fi
 
+# 1b. Workbench uploads and saved run inputs (DESIGN §4.5): removed after 30 days.
+if $DRY; then
+  docker compose exec -T fdsn sh -c "find /archive/uploads -mindepth 2 -maxdepth 2 -type d -mtime +30 2>/dev/null | wc -l"     | sed 's/^/  expired uploads: /'
+  docker compose exec -T fdsn sh -c "find /archive/runs -mindepth 1 -maxdepth 1 -type d -mtime +30 2>/dev/null | wc -l"     | sed 's/^/  expired run inputs: /'
+else
+  docker compose exec -T fdsn sh -c "find /archive/uploads -mindepth 2 -maxdepth 2 -type d -mtime +30 -exec rm -rf {} + 2>/dev/null || true"
+  docker compose exec -T fdsn sh -c "find /archive/runs -mindepth 1 -maxdepth 1 -type d -mtime +30 -exec rm -rf {} + 2>/dev/null || true"
+  echo "  uploads and run inputs pruned"
+fi
+
 # 2. Raw picks and arrival picks in MongoDB.
 JS="var cutoff = new Date(Date.now() - ${PICK_DAYS} * 86400000);"
 if $DRY; then
-  JS="$JS print('  expired picks: ' + db.picks.countDocuments({timestamp: {\$lt: cutoff}}) + ', arrivals: ' + db.arrival_picks.countDocuments({timestamp: {\$lt: cutoff}}));"
+  JS="$JS print('  expired picks: ' + db.pick.countDocuments({timestamp: {\$lt: cutoff}}) + ', arrivals: ' + db.arrival.countDocuments({timestamp: {\$lt: cutoff}}));"
 else
-  JS="$JS var p = db.picks.deleteMany({timestamp: {\$lt: cutoff}}); var a = db.arrival_picks.deleteMany({timestamp: {\$lt: cutoff}}); print('  deleted picks: ' + p.deletedCount + ', arrivals: ' + a.deletedCount);"
+  JS="$JS var p = db.pick.deleteMany({timestamp: {\$lt: cutoff}}); var a = db.arrival.deleteMany({timestamp: {\$lt: cutoff}}); print('  deleted picks: ' + p.deletedCount + ', arrivals: ' + a.deletedCount);"
 fi
 docker compose exec -T mongodb mongo "$DB" --quiet --eval "$JS"

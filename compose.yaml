@@ -19,7 +19,12 @@ x-service: &service
 
 x-ai: &ai
   <<: *service
+  # tier parameters, the shared seisra_pipeline package (ARCHITECTURE §4.5) and trained
+  # per-tier models registered in tier-profiles.json `models` (DESIGN §5.4)
+  volumes: ["./shared:/shared:ro", "./ai/shared:/opt/seisra:ro", "./models:/models:ro"]
   environment:
+    PYTHONPATH: /opt/seisra
+    MODELS_DIR: /models
     redis_host: redis-ai   # AI buffers live in their own Redis, which never evicts
     OPENBLAS_NUM_THREADS: "1"
     OMP_NUM_THREADS: "1"
@@ -84,6 +89,8 @@ services:
   api:
     <<: *service
     build: ./services/api
+    # tier-profiles.json (the one source of tier parameters); Workbench uploads go to /archive/uploads
+    volumes: ["./shared:/shared:ro", "${ARCHIVE_PATH:-archive}:/archive"]
     depends_on: &infra
       kafka: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -93,9 +100,18 @@ services:
       interval: 15s
       retries: 10
 
+  # hourly credit meter, credit guard / fallback, period rollover, compliance audit (jobs/run.py)
+  jobs:
+    <<: *service
+    build: ./services/api
+    entrypoint: ["python3", "-m", "jobs.run"]
+    volumes: ["./shared:/shared:ro"]
+    depends_on: { api: { condition: service_healthy } }
+
   ws-general:
     <<: *service
     build: { context: ./services/api, dockerfile: Dockerfile_general }
+    volumes: ["./shared:/shared:ro"]
     depends_on: *infra
 
   ws-waveform:
@@ -180,6 +196,15 @@ services:
     <<: *ai
     build: ./ai/locmag
     depends_on: [kafka, redis-ai]
+
+  # Workbench runs: reads uploads/FDSN/archive and streams them through the AI pipeline as sandbox data
+  runner:
+    <<: *service
+    build: ./services/runner
+    volumes: ["${ARCHIVE_PATH:-archive}:/archive", "./shared:/shared:ro", "./ai/shared:/opt/seisra:ro"]
+    environment: { PYTHONPATH: /opt/seisra }
+    depends_on: [kafka, mongodb]
+    profiles: [ai, all]
 
   # ------------------------------------------------------------------ web
   web:

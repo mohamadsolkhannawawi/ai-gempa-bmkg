@@ -1,0 +1,9 @@
+obspy==1.4.0
+numpy==1.26.4
+scipy==1.12.0
+pymongo
+kafka-python
+python-dotenv
+requests
+# obspy 1.4.0 imports pkg_resources
+setuptools<70
