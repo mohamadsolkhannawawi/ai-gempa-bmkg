@@ -1,0 +1,6 @@
+-r requirement.txt
+pytest
+mongomock
+httpx
+# obspy 1.4.0 imports pkg_resources, which newer setuptools no longer ship
+setuptools<70

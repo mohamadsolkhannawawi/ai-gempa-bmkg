@@ -1,3 +1,5 @@
+import re
+
 from bson.objectid import ObjectId
 from pymongo import database
 
@@ -104,8 +106,9 @@ def station_find_all_repository(
     station_collection = db["station"]
     query = {}
 
-    if keyword != None:
-        query["name"] = {"$regex": keyword, "$options": "i"}
+    if keyword:
+        pattern = {"$regex": re.escape(keyword), "$options": "i"}
+        query["$or"] = [{"name": pattern}, {"code": pattern}]
 
     # if station_ids != None:
     #     query["_id"] = {"$in": station_ids}
@@ -117,26 +120,14 @@ def station_find_all_repository(
     #     skip = (page - 1) * limit
     #     stations = station_collection.find(query).skip(skip).limit(limit)
     
-    # If station_ids is provided, construct a pipeline to match and sort by `station_ids` order
+    # A user's own stations, kept in the order of `station_ids`
     if station_ids is not None:
-        # Convert station_ids to ObjectId if they are not already
         station_ids = [ObjectId(id) if isinstance(id, str) else id for id in station_ids]
-
-        # Build the aggregation pipeline
-        pipeline = [
-            {"$match": query},
-            {"$match": {"_id": {"$in": station_ids}}},
-            {"$addFields": {"sort_index": {"$indexOfArray": [station_ids, "$_id"]}}},
-            {"$sort": {"sort_index": 1}}
-        ]
-
-        # Apply pagination if page and limit are provided
+        order = {station_id: i for i, station_id in enumerate(station_ids)}
+        query = {**query, "_id": {"$in": station_ids}}
+        stations = sorted(station_collection.find(query), key=lambda s: order[s["_id"]])
         if page is not None and limit is not None:
-            skip = (page - 1) * limit
-            pipeline.extend([{"$skip": skip}, {"$limit": limit}])
-
-        # Run the aggregation
-        stations = list(station_collection.aggregate(pipeline))
+            stations = stations[(page - 1) * limit : page * limit]
 
     else:
         # Default behavior if station_ids is not provided
@@ -145,9 +136,6 @@ def station_find_all_repository(
         else:
             skip = (page - 1) * limit
             stations = list(station_collection.find(query).skip(skip).limit(limit))
-
-    # Count total documents matching the query
-    total = station_collection.count_documents(query)
 
     total = station_collection.count_documents(query)
 

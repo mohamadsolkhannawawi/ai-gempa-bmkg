@@ -93,7 +93,7 @@ async def arrival_get_by_detail(
 
 
 @router.get("/getbystation")
-async def arrival_get_by_station(request: Request):
+async def arrival_get_by_station(request: Request, current_user: dict = Depends(get_current_user)):
     req_info = request.query_params
 
     station_id = req_info["station_id"]

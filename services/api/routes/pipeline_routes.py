@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from configuration.database import get_database_connection
 from dotenv import load_dotenv
+from routes.user_routes import get_current_user
 
 load_dotenv("./.env")
 SSH_HOST = os.getenv('ssh_host')
@@ -28,7 +29,7 @@ db = get_database_connection(
     REMOTE_BIND_PORT,
 )
 
-router = APIRouter(prefix="/api/v1/pipeline", tags=["pipeline"])
+router = APIRouter(prefix="/api/v1/pipeline", tags=["pipeline"], dependencies=[Depends(get_current_user)])
 
 AI_MODELS_CATALOG = [
     {
