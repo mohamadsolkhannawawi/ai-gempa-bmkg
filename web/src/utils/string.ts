@@ -48,9 +48,9 @@ export const formatDateTimeUTC = (date?: string | Date | null) =>
 
 export const getOriginTimeFromEvent = (event: EarthQuakeEvent) => event.cluster_detail?.[0]?.origin_time
 
-export const formatMagnitude = (magnitude: number) => magnitude?.toFixed(1)
-export const formatDepth = (depth: number) => depth?.toFixed(1)
-export const formatLatLon = (coordinate: number) => coordinate?.toFixed(3)
+export const formatMagnitude = (magnitude?: number | null) => magnitude?.toFixed(1)
+export const formatDepth = (depth?: number | null) => depth?.toFixed(1)
+export const formatLatLon = (coordinate?: number | null) => coordinate?.toFixed(3)
 
 /** Pass `now` from a ticking ref (e.g. useNow) to keep the label fresh. */
 export const timeAgo = (date: Date, now: Date = new Date()) => {

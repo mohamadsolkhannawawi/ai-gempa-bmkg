@@ -9,6 +9,7 @@
     "build:preview": "vite build --mode preview --outDir dist-preview",
     "serve:preview": "vite build --mode preview --outDir dist-preview && vite preview --mode preview --outDir dist-preview --host 127.0.0.1 --port 5174 --strictPort",
     "build": "vite build",
+    "typecheck": "vue-tsc --noEmit",
     "pretty": "prettier src --write",
     "lint": "eslint src/**/*.{ts,vue} --fix",
     "preview": "vite preview",
@@ -62,6 +63,6 @@
     "typescript": "^5.5.3",
     "vite": "^4.5.3",
     "vue-eslint-parser": "^9.4.3",
-    "vue-tsc": "^1.8.27"
+    "vue-tsc": "^2.2.12"
   }
 }
