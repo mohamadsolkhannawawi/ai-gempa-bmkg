@@ -32,7 +32,7 @@ web/        Vue 3 dashboard (Vite, Tailwind/DaisyUI, OpenLayers)
 services/   backend: api + websockets, seedlink ingest, archive, record stream, FDSN, public API, flusher
 ai/         p-pick, phase-arrival, association, locmag (TensorFlow models included)
 scripts/    prune.sh (retention) and Windows helpers for the campus backend
-docs/       architecture and local development
+docs/       PRD, architecture, design, implementation plan, local development
 compose.yaml   the whole system, one file
 ```
 
@@ -64,7 +64,9 @@ npm run dev:local     # against `docker compose up`      → http://127.0.0.1:51
 ```
 
 See [docs/local-development.md](docs/local-development.md) for working against the
-campus server, and [docs/architecture.md](docs/architecture.md) for how data flows.
+campus server, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how data flows.
+Planned work is described in [docs/PRD.md](docs/PRD.md),
+[docs/DESIGN.md](docs/DESIGN.md) and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Retention
 
