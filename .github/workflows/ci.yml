@@ -22,6 +22,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
       - run: npm run build
       - name: Production bundle has no preview code
         run: "! grep -rl 'preview-admin' dist"
@@ -37,6 +38,36 @@ jobs:
         run: python -m compileall -q services ai
       - name: Compose file is valid
         run: cp .env.example .env && docker compose --profile all config -q
+
+  api-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: services/api/requirement*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  ai-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: ai/requirements-test.txt
+      - run: pip install -r requirements-test.txt
+      - run: python -m pytest -q
 
   secrets:
     runs-on: ubuntu-latest

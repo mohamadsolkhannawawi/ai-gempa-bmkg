@@ -71,7 +71,8 @@ Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Pengecuali
 | `flusher` | `services/flusher/` | Memangkas data waveform lama di Redis. |
 | `p-pick`, `p-pick-lb`, `p-pick-consumer` | `ai/p-pick/` | Picker P di belakang nginx LB (saat ini AIC, lihat §3). |
 | `phase-arrival`, `association`, `locmag` | `ai/…` | Waktu tiba, asosiasi event, lokasi & magnitudo. |
-| `kafka`, `redis`, `mongodb` | — | Kafka 3.7 (KRaft), Redis 7.2, MongoDB 4.4. |
+| `kafka`, `redis`, `mongodb` | — | Kafka 3.7 (KRaft), Redis 7.2 (`allkeys-lru`, riwayat waveform), MongoDB 4.4. |
+| `redis-ai` | — | Redis khusus buffer pipeline AI (`noeviction`, 256 MB). Worker AI diarahkan ke sini lewat `redis_host` di anchor `x-ai` (`compose.yaml`). |
 
 Profil compose: default = infra + backend + web; `ai` = + pipeline AI; `all` = semuanya.
 
@@ -81,27 +82,27 @@ Profil compose: default = infra + backend + web; `ai` = + pipeline AI; `all` = s
 
 | Fase | Yang sebenarnya berjalan | Masalah |
 |---|---|---|
-| p-pick | Picking **AIC** (`ai/p-pick/service/utils/preprocessing.py:17`), buffer Redis per kanal. `WINDOW_SIZE_SEC=10`, `THRESHOLD=500` (`ai/p-pick/service/config.py:27,33`). | CNN `cnnset_8s_20hz_0.h5` tidak pernah dipanggil (`_load_model`, `pick_service.py:67`). `gc_counter` diubah tanpa `global` (`pick_service.py:169-172`). |
-| phase-arrival | **Stub** `dummy_gen` (`ai/phase-arrival/phase-arrival_consumer.py:94-95`). | Waveform cache di-append ke dirinya sendiri (`:199`). |
-| association | **Bypass** 1 pick = 1 cluster (`ai/association/association_consumer.py:116-143`), `MIN_STATION=1` (`:38`). | DBSCAN tidak pernah jalan; koordinat stasiun tidak dipakai. |
-| locmag | CNN `cnnset_locmag_new.h5` + scaler + `th_mag`, prediksi dari 1 stasiun. | Membaca `cluster_data['id']`, padahal yang dikirim `_id` (`ai/locmag/locmag_consumer.py:198,258`) → kemungkinan tidak ada event. Scaler di-load setiap panggilan. |
+| p-pick | Picking **AIC** (`ai/p-pick/service/utils/preprocessing.py:17`), buffer Redis stream per kanal (TTL 10 menit). `WINDOW_SIZE_SEC=10`, `THRESHOLD=500` (`ai/p-pick/service/config.py:27,33`). | CNN `cnnset_8s_20hz_0.h5` tidak pernah dipanggil (`_load_model`). *Diperbaiki F0.3:* `/predict` dulu selalu membalas gagal karena `gc_counter`. |
+| phase-arrival | **Stub** `dummy_gen` (`ai/phase-arrival/phase-arrival_consumer.py`). | *Diperbaiki F0.4:* waveform cache dulu di-append ke dirinya sendiri. Potongan mentah masih memakai sampling rate asli stasiun (diselesaikan F3.5). |
+| association | **Bypass** 1 pick = 1 cluster (`ai/association/association_consumer.py`), `MIN_STATION=1`. | DBSCAN tidak pernah jalan; koordinat stasiun tidak dipakai. |
+| locmag | CNN `cnnset_locmag_new.h5` + scaler, prediksi dari 1 stasiun. | *Diperbaiki F0.2:* dulu membaca `cluster_data['id']` (yang dikirim `_id`), scaler di-load setiap panggilan, dan polling arrival tanpa jeda. |
 
 Lintas worker:
 - Tidak ada worker yang membaca `pipeline_config`.
 - Pesan Kafka tanpa `org_id`/`run_id`.
 - Key Redis global (`picked_station`, `ai_pick_*`).
-- Tanpa Kafka `group_id` (setiap replika menerima semua pesan, offset tidak di-commit).
-- Redis `allkeys-lru` 512 MB (`compose.yaml:57`), sehingga buffer pick bisa terusir.
+- *Diperbaiki F0.5:* setiap worker kini punya Kafka `group_id` (dari `.env`), sehingga replika berbagi pesan dan offset di-commit.
+- *Diperbaiki F0.6:* buffer AI pindah ke `redis-ai` (`noeviction`); Redis utama tetap `allkeys-lru` untuk riwayat waveform.
 
 ### 3.2 API
 
 | Area | Kondisi | Masalah |
 |---|---|---|
-| Auth | JWT HS256, payload `{sub, exp}`, 24 jam (`services/api/services/user_service.py:27-53`). Role `user`/`superadmin` di dokumen user. | `get_current_user` disalin di setiap file route. Reset password hardcode `sispro123#` (`user_service.py:151`). |
-| Endpoint terbuka | `/api/v1/pipeline/*`, `GET /user/getall`, `GET /pick/getbystation`, semua WebSocket. | Tanpa auth. |
+| Auth | JWT HS256, payload `{sub, exp}`, 24 jam (`services/api/services/user_service.py`). Role `user`/`superadmin` di dokumen user. | `get_current_user` disalin di setiap file route. *Diperbaiki F0.10:* reset password kini membuat password sementara acak (dulu hardcode). |
+| Endpoint terbuka | *Diperbaiki F0.7:* `/api/v1/pipeline/*`, `GET /user/getall` (kini khusus superadmin), `GET /pick/getbystation`, `GET /arrival/getbystation`. Test `test_route_auth.py` menolak route baru tanpa auth. | WebSocket masih tanpa auth (F1.9). |
 | Pipeline | `pipeline_config` append-only, satu dokumen `is_active`, global. | Tidak ada pricing; tidak dibaca worker. |
-| Stasiun | Katalog bersama; user menyimpan `stations[]`. | `station_add_to_user_service` salah jumlah argumen (`services/station_service.py:341-354`); `getallbystatus` memakai `datas` yang tidak terdefinisi (`:335`); seed menghapus stasiun di luar CSV (`seed_ia_stations.py:125-133`). |
-| Respons | `{status, message, data}` dari `get_response` (`utils/util.py:30-36`). | Route pipeline menyimpang; exception handler selalu `code: 404`. |
+| Stasiun | Katalog bersama; user menyimpan `stations[]`. | *Diperbaiki F0.8:* `PUT /user/station` (kini khusus superadmin) dan kedua cabang `getallbystatus`. *Diperbaiki F0.9:* seed hanya menghapus stasiun bertanda `seeded: true`; stasiun dari API bertahan. |
+| Respons | `{status, message, data}` dari `get_response` (`utils/util.py:30-36`). | Route pipeline menyimpang. *Diperbaiki F0.11:* body error kini memuat status HTTP sebenarnya. |
 | Data | Tidak ada index Mongo. Tidak ada test. | — |
 
 ### 3.3 Frontend
@@ -109,8 +110,8 @@ Lintas worker:
 | Area | Masalah |
 |---|---|
 | Routing | Tidak ada route guard. Login ditentukan di `App.vue`. |
-| Pipeline page | `axios` langsung, tanpa token (`web/src/domain/config-view/pipeline-view-page/pipeline-view-page.vue:3,69,75,170,189`). |
-| Stasiun | `getStationListAPI` mengabaikan argumen (`web/src/api-service/station/index.ts:12-14`). |
+| Pipeline page | *Diperbaiki F0.7:* dulu memakai `axios` langsung tanpa token. |
+| Stasiun | *Diperbaiki F0.12:* `getStationListAPI` dulu mengabaikan argumen; search kini mencocokkan nama atau kode, dan `total` hanya menghitung stasiun milik user. |
 | User | Station picker hanya `console.log` (`user-view-page.vue:171`). |
 | Test | Tidak ada; `vue-tsc` belum terpasang di alur build. |
 
@@ -226,7 +227,7 @@ berubah ketika invoice berstatus `paid`, sehingga menambah gateway tidak menguba
 | Area | Aturan |
 |---|---|
 | Kafka | Topic dari `.env`; jangan hardcode nama baru. Setiap consumer punya `group_id` sendiri. Pesan setelah ingest wajib membawa `pipeline_ctx`. |
-| Redis | Key per lane wajib berprefix `{lane_id}:`. Key global baru harus didaftarkan di DESIGN §3.4. Buffer AI tidak boleh bergantung pada eviksi LRU. |
+| Redis | Key per lane wajib berprefix `{lane_id}:`. Key global baru harus didaftarkan di DESIGN §3.4. Buffer AI ada di `redis-ai` (tanpa eviksi), jadi setiap key buffer wajib punya TTL. |
 | Mongo | Dokumen hasil (`pick`, `arrival`, `cluster`, `event`, `magnitude`) wajib punya `org_ids`, `source`, `run_id`, `execution_meta`. Index baru didefinisikan di script index (`services/api/scripts/ensure_indexes.py`). |
 | API | Respons pakai envelope `get_response` (`{status, message, data}`). Error memakai kode di DESIGN §4.8. Semua endpoint lewat modul auth. |
 | Uang & kredit | Integer Rupiah dan integer mili-kredit. Hanya `PricingService` yang menghitung. `credit_ledger` append-only. |

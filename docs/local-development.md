@@ -52,9 +52,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Invoke-Riset01
 ## Checks
 
 ```bash
+cd web && npm run typecheck             # vue-tsc type check
 cd web && npm run build                 # production build
 docker compose config -q                # compose file is valid
 python -m compileall -q services ai     # every Python file compiles
 ```
 
-`vue-tsc` type checking is not wired up yet. A passing Vite build is not a type check.
+API tests (pytest, with mongomock in place of MongoDB) need Python 3.10, the same as the
+image:
+
+```bash
+uv venv --python 3.10 .venv
+uv pip install -r services/api/requirements-dev.txt   # Windows: drop uvloop, it is Linux-only
+.venv/Scripts/python -m pytest services/api           # .venv/bin/python on Linux/macOS
+```
+
+A passing Vite build is not a type check; run `npm run typecheck` as well (CI runs both).

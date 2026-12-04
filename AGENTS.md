@@ -67,8 +67,9 @@ in English. UI strings are Indonesian.
 ```bash
 cd web && npm run build            # production build (CI also greps dist for preview code)
 cd web && npm run lint             # eslint --fix
-cd web && npm run typecheck        # vue-tsc, once F0.15 adds it
-pytest services/api                # once F0.1 adds the test suite
+cd web && npm run typecheck        # vue-tsc
+.venv/Scripts/python -m pytest services/api   # API tests (Python 3.10 venv, see local-development.md)
+.venv/Scripts/python -m pytest ai             # AI worker tests (Kafka/Redis/Mongo/TF faked)
 python -m compileall -q services ai
 docker compose config -q
 ```
