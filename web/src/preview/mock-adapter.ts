@@ -4,17 +4,28 @@ import { AxiosAdapter, AxiosError, AxiosResponse, InternalAxiosRequestConfig } f
 import Cookies from 'js-cookie'
 
 import * as fixtures from './fixtures'
+import { Handler, liveMeta, me, platformRoutes } from './platform'
 import { buildRecordStream } from './waveform'
 
 const db = {
   stations: structuredClone(fixtures.stations),
   users: structuredClone(fixtures.users),
-  events: structuredClone(fixtures.events),
-  pipelineConfig: structuredClone(fixtures.pipelineConfig)
+  events: structuredClone(fixtures.events)
+}
+
+// Live events carry the execution_meta of the organization's lane and only the fields its
+// LocMag tier computes (DESIGN §3.2).
+const meta = liveMeta()
+const locmagRank = ['low', 'medium', 'high', 'extra_high'].indexOf(meta.tiers.locmag ?? '')
+for (const event of db.events) {
+  event.execution_meta = meta
+  if (!meta.stages_executed.includes('phase_arrival')) event.arrival_source = 'p_pick'
+  if (locmagRank === 0) event.depth_fixed = true
+  if (locmagRank >= 2) Object.assign(event, { erh_km: 6.2, erz_km: 9.8, mag_uncertainty: 0.2 })
+  if (locmagRank >= 3) Object.assign(event, { error_ellipse: { major_km: 7.4, minor_km: 3.1, azimuth_deg: 42 }, confidence_level: 0.9 })
 }
 
 type Params = Record<string, unknown>
-type Handler = (ctx: { params: Params; body: any; match: RegExpMatchArray }) => [status: number, data: unknown]
 
 const ok = (data: unknown, extra: Record<string, unknown> = {}): [number, unknown] => [
   200,
@@ -45,9 +56,10 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   [
     'get',
     /^\/user\/me$/,
-    () =>
-      Cookies.get('access_token') ? ok(currentUser()) : [401, { status: false, message: 'Unauthorized', data: null }]
+    () => (Cookies.get('access_token') ? me() : [401, { status: false, message: 'Unauthorized', data: null }])
   ],
+  // organizations, plans & credits, pipeline, org stations, Workbench, superadmin (DESIGN §4)
+  ...platformRoutes,
 
   // users
   [
@@ -211,24 +223,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ['put', /^\/event\/commit$/, ({ body }) => ok({ _id: body?.event_id ?? 'preview-event' })],
 
   // record stream (waveform archive)
-  ['get', /^\/recordstream\/get$/, ({ params }) => ok(buildRecordStream(params as any))],
-
-  // pipeline config
-  ['get', /^\/pipeline\/catalog$/, () => ok(fixtures.pipelineCatalog)],
-  ['get', /^\/pipeline\/config$/, () => ok(db.pipelineConfig)],
-  [
-    'post',
-    /^\/pipeline\/config$/,
-    ({ body }) => {
-      db.pipelineConfig = { ...body, updated_at: new Date().toISOString() }
-      return ok(db.pipelineConfig)
-    }
-  ],
-  [
-    'post',
-    /^\/pipeline\/compile$/,
-    () => [200, { status: true, sha256: 'preview' + Date.now().toString(16).padStart(58, '0') }]
-  ]
+  ['get', /^\/recordstream\/get$/, ({ params }) => ok(buildRecordStream(params as any))]
 ]
 
 const BASE_PREFIXES = ['/record-api/api/v1', '/api/v1']

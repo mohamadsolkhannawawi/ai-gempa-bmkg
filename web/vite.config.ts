@@ -50,6 +50,13 @@ export default defineConfig(({ mode }) => ({
   ...(mode === "preview" ? {
     define: { "import.meta.env.VITE_UI_PREVIEW": JSON.stringify("true") },
     // .trycloudflare.com: lets a Cloudflare quick tunnel show the preview on another device.
-    server: { host: "127.0.0.1", port: 5174, strictPort: true, allowedHosts: [".trycloudflare.com"] },
+    // fs.allow: the preview mocks read ../shared/tier-profiles.json (single source of tier numbers).
+    server: {
+      host: "127.0.0.1",
+      port: 5174,
+      strictPort: true,
+      allowedHosts: [".trycloudflare.com"],
+      fs: { allow: [__dirname, path.resolve(__dirname, "../shared")] },
+    },
   } : {}),
 }));
