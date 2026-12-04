@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""End-to-end checks for a running Seisra stack (F0.14, F3.11, PRD §10).
+
+Runs inside the `api` container (it has pymongo and ObsPy):
+    docker compose cp tests/server/e2e_check.py api:/app/e2e_check.py
+    docker compose exec -T api python3 /app/e2e_check.py [--mseed /path/event.mseed --stations /path/stations.csv]
+
+Without --mseed it downloads a real earthquake from the GEOFON FDSN service (needs internet).
+It creates its own organizations (prefix `e2e-`), so live data of other organizations is untouched.
+Exit code 0 = every check passed."""
+import argparse
+import io
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+import zipfile
+
+sys.path.insert(0, "/app")
+
+API = os.getenv("E2E_API", "http://localhost:8003/api/v1")
+RESULTS = []
+
+
+def check(name, condition, detail=""):
+    RESULTS.append((name, bool(condition), detail))
+    print(("PASS " if condition else "FAIL ") + name + (f"  ({detail})" if detail and not condition else ""))
+    return condition
+
+
+def call(method, path, token=None, body=None, raw=None, content_type=None):
+    data, headers = None, {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    if body is not None:
+        data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+    if raw is not None:
+        data, headers["Content-Type"] = raw, content_type
+    request = urllib.request.Request(API + path, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            return response.status, json.loads(response.read() or b"null")
+    except urllib.error.HTTPError as err:
+        payload = err.read()
+        try:
+            return err.code, json.loads(payload)
+        except ValueError:
+            return err.code, {"raw": payload[:300].decode(errors="replace")}
+
+
+def login(username, password):
+    status, body = call("POST", "/user/login", body={"username": username, "password": password})
+    if status != 200 or not body.get("status"):
+        raise SystemExit(f"login failed for {username}: {body}")
+    return body["data"]["access_token"]
+
+
+def multipart(filename, content):
+    boundary = uuid.uuid4().hex
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n"
+            f"Content-Type: application/octet-stream\r\n\r\n").encode() + content + f"\r\n--{boundary}--\r\n".encode()
+    return body, f"multipart/form-data; boundary={boundary}"
+
+
+# ------------------------------------------------------------------ test data
+
+
+def fetch_event():
+    """A real event: the 2018-09-28 Palu earthquake, GE/IA broadband stations within 6 degrees."""
+    from obspy import Stream, UTCDateTime
+    from obspy.clients.fdsn import Client
+
+    origin = UTCDateTime("2018-09-28T10:02:43")
+    client = Client("GEOFON", timeout=60)
+    inventory = client.get_stations(latitude=-0.18, longitude=119.84, maxradius=6, channel="BH?",
+                                    starttime=origin, endtime=origin + 300, level="station")
+    stream, rows = Stream(), []
+    for network in inventory:
+        for station in network:
+            if len(rows) >= 5:
+                break
+            try:
+                st = client.get_waveforms(network.code, station.code, "*", "BH?", origin - 30, origin + 150)
+            except Exception:
+                continue
+            if len({tr.stats.channel[-1] for tr in st}) < 3:
+                continue
+            stream += st
+            rows.append(f"{station.code},{station.site.name or station.code},{network.code},\"['BHZ','BHN','BHE']\","
+                        f"{station.longitude},{station.latitude},{station.elevation},,,")
+    if len(rows) < 3:
+        raise SystemExit("could not download 3 stations with 3 components; pass --mseed and --stations instead")
+    buffer = io.BytesIO()
+    stream.write(buffer, format="MSEED")
+    stations_csv = "code,name,network,channel,longitude,latitude,elevation,location,server_seedlink,server_fdsn\n" + "\n".join(rows) + "\n"
+    return buffer.getvalue(), stations_csv
+
+
+def zip_upload(mseed_bytes, stations_csv):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        archive.writestr("event.mseed", mseed_bytes)
+        archive.writestr("stations.csv", stations_csv)
+    return out.getvalue()
+
+
+# ------------------------------------------------------------------ helpers
+
+
+def spec(**tiers):
+    return {s: ({"enabled": True, "tier": tiers[s]} if s in tiers else {"enabled": False})
+            for s in ("p_pick", "phase_arrival", "association", "locmag")}
+
+
+def preset(tier):
+    return spec(p_pick=tier, phase_arrival=tier, association=tier, locmag=tier)
+
+
+def wait_run(token, run_id, timeout=1800):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        status, body = call("GET", f"/runs/{run_id}", token)
+        if body and body.get("data", {}).get("status") in ("done", "failed"):
+            return body["data"]
+        time.sleep(10)
+    return {"status": "timeout"}
+
+
+def make_org(admin, name, plan="pro"):
+    status, body = call("POST", "/admin/orgs", admin, {"name": name})
+    org_id = body["data"]["_id"]
+    call("PUT", f"/admin/orgs/{org_id}", admin, {"plan_id": plan})
+    return org_id
+
+
+def make_member(admin, org_id, role):
+    username = f"e2e{role.replace('_', '')}{uuid.uuid4().hex[:6]}"
+    password = uuid.uuid4().hex
+    call("POST", "/user/register", admin, {"username": username, "password": password, "region": "Indonesia",
+                                            "org_id": org_id, "role": role})
+    return login(username, password)
+
+
+# ------------------------------------------------------------------ checks
+
+
+def differentiation(org_admin, upload_id):
+    """F3.11 / PRD §10.2: the same file through four pipelines gives measurably different results."""
+    configs = {
+        "hemat": preset("low"),
+        "standard": preset("medium"),
+        "presisi": preset("high"),
+        "ekstra": preset("extra_high"),
+        "custom": spec(p_pick="medium", association="medium"),
+    }
+    runs = {}
+    for name, the_spec in configs.items():
+        status, body = call("POST", "/runs", org_admin, {"source_type": "upload", "inputs": {"upload_id": upload_id},
+                                                         "spec": the_spec, "label": f"e2e-{name}"})
+        if not check(f"run {name} accepted", status == 200, body):
+            return
+        runs[name] = body["data"][0]["run_id"]
+    results = {}
+    for name, run_id in runs.items():
+        run = wait_run(org_admin, run_id)
+        check(f"run {name} finished", run.get("status") == "done", run.get("error") or run.get("status"))
+        _, body = call("GET", f"/runs/{run_id}/results", org_admin)
+        results[name] = body.get("data", {})
+        counts = {k: len(v) for k, v in results[name].items()}
+        print(f"     {name}: {counts}, credits {run.get('credits_charged')}")
+
+    def docs(name, kind):
+        return results.get(name, {}).get(kind, [])
+
+    # compliance: every result carries the run's own tiers
+    for name, the_spec in configs.items():
+        expected = {s: e["tier"] for s, e in the_spec.items() if e["enabled"]}
+        bad = [d for kind in ("pick", "arrival", "cluster", "event") for d in docs(name, kind)
+               if any(expected.get(s) != t for s, t in d.get("execution_meta", {}).get("tiers", {}).items())]
+        check(f"{name}: execution_meta tiers match the chosen pipeline", not bad, f"{len(bad)} mismatching documents")
+
+    check("hemat: no S arrivals (Phase Arrival low = P only)",
+          not [a for a in docs("hemat", "arrival") if a.get("phase_type") == "S"])
+    check("custom: no arrivals and no events (stages off)", not docs("custom", "arrival") and not docs("custom", "event"))
+    check("hemat: events have fixed depth", all(e.get("depth_fixed") for e in docs("hemat", "event")))
+    check("presisi: events report erh_km", all("erh_km" in e for e in docs("presisi", "event")))
+    check("standard: no uncertainty fields on events", all("erh_km" not in e for e in docs("standard", "event")))
+    check("medium picks report SNR, low picks do not",
+          all("snr_db" not in p for p in docs("hemat", "pick")) and any("snr_db" in p for p in docs("standard", "pick")))
+    pick_counts = {n: len(docs(n, "pick")) for n in configs}
+    check("pick counts differ between low and medium", pick_counts["hemat"] != pick_counts["standard"], pick_counts)
+    check("standard produced at least one event", len(docs("standard", "event")) > 0, "no event: check the AI logs")
+
+    # demo mode (PRD D9): every configuration shows output, shaped by its tiers, and says what is simulated
+    def every(name, kind, test):
+        return bool(docs(name, kind)) and all(test(d) for d in docs(name, kind))
+
+    def meta(d):
+        return d.get("execution_meta", {})
+
+    for name, the_spec in configs.items():
+        for kind, stage in (("pick", "p_pick"), ("arrival", "phase_arrival"), ("cluster", "association"), ("event", "locmag")):
+            if the_spec[stage]["enabled"]:
+                check(f"{name}: {kind} output exists (algorithm or scenario)", docs(name, kind))
+        # scenario documents are not timed: no worker ran for them
+        check(f"{name}: worker results carry latency_ms",
+              all(meta(d).get("latency_ms", {}).get("p_pick") is not None for d in docs(name, "pick") if not d.get("scenario")))
+        scenario_docs = [d for kind in ("pick", "arrival", "cluster", "event") for d in docs(name, kind) if d.get("scenario")]
+        check(f"{name}: scenario documents are marked in execution_meta", all(meta(d).get("scenario") for d in scenario_docs))
+    check("hemat: nothing simulated (low has no simulation profile)",
+          not [d for kind in ("pick", "event") for d in docs("hemat", kind) if meta(d).get("simulated")])
+    check("presisi: picks report confidence and pick_quality", every("presisi", "pick", lambda d: "confidence" in d and "pick_quality" in d))
+    check("ekstra: picks report uncertainty_sec", every("ekstra", "pick", lambda d: "uncertainty_sec" in d))
+    check("ekstra: events report an error ellipse", every("ekstra", "event", lambda d: "error_ellipse" in d))
+    check("ekstra: simulated fields are listed per stage",
+          any(meta(d).get("simulated") for kind in ("pick", "event") for d in docs("ekstra", kind)))
+    run_id = runs.get("standard")
+    if run_id:
+        status, body = call("GET", f"/runs/{run_id}/waveform", org_admin)
+        traces = (body or {}).get("data") or []
+        check("run waveform answers with Z traces", status == 200 and traces and all("Z" in t["components"] for t in traces), status)
+
+
+def credits_and_fallback(admin, org_id, org_admin):
+    """PRD §10.4: credits exhausted -> fallback lane, top-up -> back to the chosen pipeline."""
+    from bson import ObjectId
+
+    from configuration.database import get_db
+    from jobs.run import credit_guard
+    from services import billing_service
+
+    db = get_db()
+    oid = ObjectId(org_id)
+    left = billing_service.balance(db, oid)["left"]
+    billing_service.charge(db, oid, left + 1000, "live", ref="e2e-drain")
+    credit_guard(db)
+    lane = db.pipeline_lanes.find_one({"org_ids": oid})
+    check("exhausted organization runs on a fallback lane", lane is not None and lane.get("degraded") is not None, lane)
+    status, body = call("GET", "/user/me", org_admin)
+    check("/user/me reports credits exhausted", body["data"]["credits"]["exhausted"] is True)
+    status, body = call("POST", "/billing/quote", org_admin, {"topup_credits": 100000})
+    _, invoice = call("POST", "/billing/checkout", org_admin, {"quote_id": body["data"]["quote_id"]})
+    call("POST", f"/billing/invoices/{invoice['data']['_id']}/mark", admin, {"status": "paid"})
+    credit_guard(db)
+    lane = db.pipeline_lanes.find_one({"org_ids": oid})
+    check("top-up restores the chosen pipeline", lane is not None and lane.get("degraded") is None, lane)
+
+
+def isolation(admin, org_a_admin, upload_id):
+    """PRD §10.5 and RBAC: another organization sees nothing; a viewer changes nothing."""
+    org_b = make_org(admin, f"e2e-B-{uuid.uuid4().hex[:4]}", plan="basic")
+    viewer_b = make_member(admin, org_b, "viewer")
+    _, runs = call("GET", "/runs", org_a_admin)
+    some_run = (runs.get("data") or [{}])[0].get("run_id")
+    if some_run:
+        status, _ = call("GET", f"/runs/{some_run}", viewer_b)
+        check("other organization cannot open a run", status in (403, 404), status)
+    status, _ = call("POST", "/pipeline/apply", viewer_b, {"mode": "default"})
+    check("viewer cannot change the pipeline", status == 403, status)
+    status, _ = call("GET", "/user/me")
+    check("API without token answers 401", status == 401, status)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mseed")
+    parser.add_argument("--stations")
+    args = parser.parse_args()
+    admin = login(os.environ["INITIAL_ADMIN_USERNAME"], os.environ["INITIAL_ADMIN_PASSWORD"])
+    check("API answers and admin can log in", bool(admin))
+
+    if args.mseed:
+        mseed = open(args.mseed, "rb").read()
+        stations_csv = open(args.stations, encoding="utf-8").read() if args.stations else ""
+    else:
+        mseed, stations_csv = fetch_event()
+    org_a = make_org(admin, f"e2e-A-{uuid.uuid4().hex[:4]}")
+    org_a_admin = make_member(admin, org_a, "org_admin")
+
+    body, content_type = multipart("event.zip", zip_upload(mseed, stations_csv))
+    status, upload = call("POST", "/runs/upload", org_a_admin, raw=body, content_type=content_type)
+    if not check("upload accepted", status == 200, upload):
+        return finish()
+    upload_id = upload["data"]["upload_id"]
+    check("upload stations are known (stations.csv)", not upload["data"]["unknown_stations"], upload["data"]["unknown_stations"])
+
+    status, est = call("POST", "/runs/estimate", org_a_admin, {"source_type": "upload", "inputs": {"upload_id": upload_id},
+                                                                "specs": [preset("low"), preset("medium")]})
+    if check("estimate answers", status == 200, est):
+        low, medium = est["data"]["runs"]
+        check("medium costs twice low (weights 1 vs 2)", abs(medium["credits"] - 2 * low["credits"]) < 0.01, est["data"])
+
+    differentiation(org_a_admin, upload_id)
+    credits_and_fallback(admin, org_a, org_a_admin)
+    isolation(admin, org_a_admin, upload_id)
+    return finish()
+
+
+def finish():
+    failed = [r for r in RESULTS if not r[1]]
+    print(f"\n{len(RESULTS) - len(failed)} passed, {len(failed)} failed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
