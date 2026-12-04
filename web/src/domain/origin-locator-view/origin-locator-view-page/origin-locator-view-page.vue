@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { getEventDetailAPI } from '@src/api-service/event'
 import { EmptyState } from '@src/components/empty-state'
+import { TierBadges } from '@src/components/tier-badges'
 import { PickingPage } from '@src/domain/picking/picking-page'
 import { EarthQuakeEvent } from '@src/types/event'
 import { getDepthColor } from '@src/utils/event'
@@ -86,6 +87,7 @@ watch(
           </div>
           <div class="min-w-0">
             <h1 class="truncate text-2xl font-bold tracking-tight text-base-content">{{ title }}</h1>
+            <TierBadges v-if="data?.execution_meta" :meta="data.execution_meta" compact class="mt-1" />
             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-base-content/60">
               <span class="inline-flex items-center gap-1.5">
                 <v-icon name="ri-time-line" scale="0.85" /> {{ formatDateTimeUTC(getOriginTimeFromEvent(data)) }}

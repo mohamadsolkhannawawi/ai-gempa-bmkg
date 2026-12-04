@@ -12,7 +12,10 @@ const showLoginError = () => toast.error('Silahkan cek kembali username dan pass
 
 const onLoginSuccess = (data: LoginResponse) => {
   if (!data.status) {
-    showLoginError()
+    const message = (data as { message?: string }).message
+    if (message === 'EMAIL_NOT_VERIFIED') toast.error('Email belum diverifikasi. Buka tautan verifikasi di email Anda.')
+    else if (message === 'account is disabled') toast.error('Akun ini dinonaktifkan oleh admin organisasi.')
+    else showLoginError()
     return
   }
 

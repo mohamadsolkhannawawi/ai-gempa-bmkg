@@ -25,9 +25,16 @@ import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
   RiBaseStationLine,
+  RiBuildingLine,
+  RiCoinsLine,
   RiComputerLine,
+  RiErrorWarningLine,
   RiFileList3Line,
+  RiFlaskLine,
   RiFocus3Line,
+  RiLockLine,
+  RiLockPasswordLine,
+  RiMailLine,
   RiMapPin2Line,
   RiMoonLine,
   RiPulseLine,
@@ -36,6 +43,8 @@ import {
   RiStackLine,
   RiSunLine,
   RiTimeLine,
+  RiUploadCloudLine,
+  RiUserLine,
   WiEarthquake
 } from 'oh-vue-icons/icons'
 import { createPinia } from 'pinia'
@@ -69,9 +78,16 @@ addIcons(
   RiArrowLeftSLine,
   RiArrowRightSLine,
   RiBaseStationLine,
+  RiBuildingLine,
+  RiCoinsLine,
   RiComputerLine,
+  RiErrorWarningLine,
   RiFileList3Line,
+  RiFlaskLine,
   RiFocus3Line,
+  RiLockLine,
+  RiLockPasswordLine,
+  RiMailLine,
   RiMapPin2Line,
   RiMoonLine,
   RiPulseLine,
@@ -80,6 +96,8 @@ addIcons(
   RiStackLine,
   RiSunLine,
   RiTimeLine,
+  RiUploadCloudLine,
+  RiUserLine,
   WiEarthquake
 )
 

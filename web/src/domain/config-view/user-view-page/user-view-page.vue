@@ -1,353 +1,215 @@
 <script setup lang="ts">
-import { deleteUserAPI, getUsersAPI, postUserAPI, putUserAPI } from '@src/api-service/users'
-import { GetAllUserListQuery } from '@src/api-service/users/types'
+import {
+  createInvite,
+  deactivateMember,
+  getInvites,
+  getMembers,
+  resetMemberPassword,
+  revokeInvite,
+  updateMember
+} from '@src/api-service/platform'
 import { EmptyState } from '@src/components/empty-state'
 import { Input } from '@src/components/input/input'
 import { PageHeader } from '@src/components/page-header'
-import { Pagination } from '@src/components/pagination'
-import { AddUserPayload, UpdateUserPayload, User } from '@src/types/user'
-import { useDebounceFn } from '@vueuse/core'
-import { onMounted, ref, VNodeRef, watch } from 'vue'
+import useGetProfile from '@src/hooks/use-get-profile'
+import { Invite, Member, Role } from '@src/types/platform'
+import { apiError, fmtDate, ROLE_LABEL } from '@src/utils/platform'
+import { computed, onMounted, ref } from 'vue'
 import { toast } from 'vue3-toastify'
 
 import { ConfigLayout } from '../config-layout'
-import { UserForm } from '../user-form'
-import { UserStationForm } from '../user-station-form'
 
-const userFormModalRef = ref<VNodeRef | null>(null)
-const userDeleteModalRef = ref<VNodeRef | null>(null)
-const userStationModalRef = ref<VNodeRef | null>(null)
-
-const users = ref<User[] | []>([])
-const userPayload = ref<AddUserPayload | null>(null)
-const fetchQuery = ref<GetAllUserListQuery>({ page: 1, limit: 10 })
-const isDataFetching = ref(false)
-const isDeleting = ref(false)
-const searchQuery = ref('')
-
-// form
-const isFormReset = ref(false)
-const isFormLoading = ref(false)
-const selectedUser = ref<User | null>(null)
-const userFormUsage = ref('create')
-const userFormTitle = ref('Tambah Pengguna')
-const selectedUserStation = ref<string[] | []>([])
-
-// pagination
-const totalPages = ref(1)
-const totalData = ref(1)
-const perPage = ref(10)
-const currentPage = ref(1)
-
-const debouncedSearch = useDebounceFn(() => {
-  fetchUsers()
-}, 1000)
-
-watch(
-  () => searchQuery.value,
-  (newValue) => {
-    fetchQuery.value = { ...fetchQuery.value, page: 1, q: newValue }
-    debouncedSearch()
-  }
+// Members of the organization and invitations (DESIGN §6.5). Members are deactivated, never
+// deleted, so their past corrections keep an author.
+const { data: profile } = useGetProfile()
+const members = ref<Member[]>([])
+const invites = ref<Invite[]>([])
+const loading = ref(true)
+const assignable = computed<Role[]>(() =>
+  profile.value?.role === 'superadmin' ? ['org_admin', 'operator', 'viewer', 'superadmin'] : ['org_admin', 'operator', 'viewer']
 )
 
-onMounted(() => {
-  fetchUsers()
-})
-
-function resetPageProperty() {
-  searchQuery.value = ''
-  fetchQuery.value = { page: 1, limit: 10 }
-  resetPage()
-  fetchUsers()
+async function load() {
+  loading.value = true
+  try {
+    ;[members.value, invites.value] = await Promise.all([getMembers(), getInvites()])
+  } finally {
+    loading.value = false
+  }
 }
+onMounted(load)
 
-function fetchUsers() {
-  users.value = []
-  isDataFetching.value = true
-  getUsersAPI(fetchQuery.value).then(({ data, total }) => {
-    users.value = data
-    totalData.value = total
-    totalPages.value = Math.ceil(total / perPage.value)
-    isDataFetching.value = false
-  })
-}
-
-function addUser() {
-  isFormLoading.value = true
-  postUserAPI(userPayload.value as AddUserPayload)
-    .then(() => {
-      isFormReset.value = true
-      onUserFormModalClose()
-      resetPageProperty()
-      toast.success(`Berhasil menambahkan ${userPayload.value?.username}.`, {
-        autoClose: 3000,
-        position: 'top-center'
-      })
-    })
-    .catch((e: Error) => {
-      toast.error(`Gagal menambahkan ${userPayload.value?.username}. \n ${e.message}`, {
-        autoClose: 3000,
-        position: 'top-center'
-      })
-    })
-    .finally(() => {
-      isFormLoading.value = false
-    })
-}
-
-function updateUser() {
-  isFormLoading.value = true
-  //eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { password, ...updatePayload } = userPayload.value as AddUserPayload
-  putUserAPI(selectedUser.value?._id as string, updatePayload as UpdateUserPayload)
-    .then(() => {
-      isFormReset.value = true
-      onUserFormModalClose()
-      resetPageProperty()
-
-      toast.success(`Berhasil memperbaruin ${selectedUser.value?.username}.`, {
-        autoClose: 3000,
-        position: 'top-center'
-      })
-    })
-    .catch((e: Error) => {
-      toast.error(`Gagal memperbaruin ${selectedUser.value?.username}. \n ${e.message}`, {
-        autoClose: 3000,
-        position: 'top-center'
-      })
-    })
-    .finally(() => {
-      isFormLoading.value = false
-    })
-}
-
-function removeUser() {
-  isDeleting.value = true
-  deleteUserAPI(selectedUser.value?._id as string)
-    .then(() => {
-      onModalDeleteClose()
-      resetPageProperty()
-      toast.success(`Berhasil menghapus ${selectedUser.value?.username}.`, {
-        autoClose: 3000,
-        position: 'top-center'
-      })
-      selectedUser.value = null
-      isDeleting.value = false
-    })
-    .catch((e: Error) => {
-      toast.error(`Gagal menghapus ${selectedUser.value?.username}. \n ${e.message}`, {
-        autoClose: 3000,
-        position: 'top-center'
-      })
-    })
-}
-
-function resetPage() {
-  fetchQuery.value = { page: 1, limit: 10 }
-  currentPage.value = 1
-}
-
-function onSubmitUserForm(payload: AddUserPayload) {
-  isFormReset.value = false
-  userPayload.value = payload
-  switch (userFormUsage.value) {
-    case 'create':
-      addUser()
-      break
-    case 'edit':
-      updateUser()
-      break
-    default:
-      toast.error(`Unregister form usage`, {
-        autoClose: 3000,
-        position: 'top-center'
-      })
-      break
+async function changeRole(member: Member, role: Role) {
+  try {
+    await updateMember(member._id, { role })
+    member.role = role
+    toast.success('Role diperbarui')
+  } catch (error) {
+    toast.error(apiError(error, 'Role gagal diubah'))
   }
 }
 
-function onUserStationFormSubmit(selectedStation: string[]) {
-  console.log(selectedStation)
+async function setActive(member: Member, active: boolean) {
+  try {
+    if (active) await updateMember(member._id, { is_active: true })
+    else await deactivateMember(member._id)
+    member.is_active = active
+  } catch (error) {
+    toast.error(apiError(error, 'Status gagal diubah'))
+  }
 }
 
-function onDeleteButtonClick(user: User) {
-  isDeleting.value = false
-  userDeleteModalRef.value.showModal()
-  selectedUser.value = user
+const resetDialog = ref<HTMLDialogElement | null>(null)
+const temporaryPassword = ref('')
+async function reset(member: Member) {
+  try {
+    temporaryPassword.value = (await resetMemberPassword(member._id)).temporary_password
+    resetDialog.value?.showModal()
+  } catch (error) {
+    toast.error(apiError(error, 'Reset gagal'))
+  }
 }
 
-function onEditButtonClick(user: User) {
-  selectedUser.value = user
-  userFormTitle.value = 'Ubah Pengguna'
-  userFormUsage.value = 'edit'
-  userFormModalRef.value.showModal()
+const inviteDialog = ref<HTMLDialogElement | null>(null)
+const inviteTarget = ref('')
+const inviteRole = ref<Role>('operator')
+const inviteLink = ref('')
+async function sendInvite() {
+  try {
+    inviteLink.value = (await createInvite({ email_or_username: inviteTarget.value, role: inviteRole.value })).link
+    invites.value = await getInvites()
+  } catch (error) {
+    toast.error(apiError(error, 'Undangan gagal dibuat'))
+  }
 }
-
-function onStationBadgeClick(userStations: string[]) {
-  selectedUserStation.value = userStations
-  userStationModalRef.value.showModal()
+function openInvite() {
+  inviteTarget.value = ''
+  inviteRole.value = 'operator'
+  inviteLink.value = ''
+  inviteDialog.value?.showModal()
 }
-
-function onUserFormModalClose() {
-  userFormModalRef.value.close()
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success('Disalin')
+  } catch {
+    toast.info('Salin tautan secara manual')
+  }
 }
-
-function onModalDeleteClose() {
-  userDeleteModalRef.value.close()
-}
-
-function onUserStationFormModalClose() {
-  selectedUserStation.value = []
-  userStationModalRef.value.close()
-}
-
-function onAddUserButtonClick() {
-  userFormUsage.value = 'create'
-  userFormTitle.value = 'Tambah Pengguna'
-  selectedUser.value = null
-  userFormModalRef.value.showModal()
-}
-
-function showMore(page: number) {
-  currentPage.value = page
-  fetchQuery.value = { ...fetchQuery.value, page }
-  fetchUsers()
+async function revoke(invite: Invite) {
+  await revokeInvite(invite._id)
+  invites.value = invites.value.filter((i) => i._id !== invite._id)
 }
 </script>
 
 <template>
   <ConfigLayout>
     <div class="app-page">
-      <PageHeader
-        title="Pengguna"
-        description="Kelola akun operator, wilayah, dan stasiun yang dapat mereka pantau."
-        :breadcrumbs="[{ label: 'Konfigurasi', to: '/config/user' }, { label: 'Pengguna' }]">
+      <PageHeader title="Anggota" :description="`Pengguna organisasi ${profile?.org?.name ?? ''}`">
         <template #actions>
-          <button class="btn btn-primary btn-sm h-10 px-4" @click="onAddUserButtonClick">+ Tambah Pengguna</button>
+          <button class="btn btn-primary btn-sm" @click="openInvite">+ Undang</button>
         </template>
       </PageHeader>
 
-      <section class="app-card overflow-hidden">
-        <div class="flex flex-col gap-3 border-b border-base-300 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div class="w-full sm:max-w-xs">
-            <Input v-model="searchQuery" icon="fa-search" placeholder="Cari username…" />
-          </div>
-          <div class="text-sm text-base-content/60">{{ totalData }} pengguna</div>
-        </div>
-
-        <div class="w-full overflow-x-auto">
-          <table class="app-table">
-            <thead>
-              <tr>
-                <th>Username</th>
-                <th>Peran</th>
-                <th>Wilayah</th>
-                <th class="min-w-[150px]">Stasiun</th>
-                <th class="w-24 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody v-if="users.length">
-              <tr v-for="user in users" :key="user._id">
-                <td>
-                  <div class="flex items-center gap-3">
-                    <span
-                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                      {{ user.username?.[0]?.toUpperCase() }}
-                    </span>
-                    <span class="whitespace-nowrap font-medium text-base-content">{{ user.username }}</span>
-                  </div>
-                </td>
-                <td>
-                  <span class="app-chip capitalize">{{ user.role || 'user' }}</span>
-                </td>
-                <td class="whitespace-nowrap text-base-content/80">{{ user.region || '—' }}</td>
-                <td>
-                  <button class="app-chip-primary hover:bg-primary/15" @click="onStationBadgeClick(user.stations)">
-                    {{ user.stations.length }} stasiun
+      <section class="app-card mb-6 overflow-x-auto">
+        <EmptyState v-if="loading" title="Memuat anggota" loading />
+        <table v-else class="app-table w-full">
+          <thead><tr><th>Pengguna</th><th>Role</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="member in members" :key="member._id">
+              <td>
+                <div class="font-semibold">{{ member.username }}</div>
+                <div class="text-xs text-base-content/60">{{ member.email }}</div>
+              </td>
+              <td>
+                <select
+                  class="select select-bordered select-sm"
+                  :value="member.role"
+                  :disabled="member._id === profile?._id"
+                  :aria-label="`Role ${member.username}`"
+                  @change="changeRole(member, ($event.target as HTMLSelectElement).value as Role)">
+                  <option v-for="role in assignable" :key="role" :value="role">{{ ROLE_LABEL[role] }}</option>
+                </select>
+              </td>
+              <td>
+                <span class="badge badge-outline" :class="member.is_active ? 'badge-success' : 'badge-ghost'">
+                  {{ member.is_active ? 'Aktif' : 'Nonaktif' }}
+                </span>
+                <span v-if="member.must_change_password" class="badge badge-warning badge-outline ml-1">Password sementara</span>
+              </td>
+              <td class="whitespace-nowrap text-right">
+                <template v-if="member._id !== profile?._id">
+                  <button class="btn btn-ghost btn-xs" @click="reset(member)">Reset password</button>
+                  <button class="btn btn-ghost btn-xs" @click="setActive(member, !member.is_active)">
+                    {{ member.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                   </button>
-                </td>
-                <td>
-                  <div class="flex justify-end gap-1">
-                    <button
-                      class="app-icon-btn"
-                      title="Ubah"
-                      aria-label="Ubah pengguna"
-                      @click="onEditButtonClick(user)">
-                      <v-icon name="hi-pencil-alt" />
-                    </button>
-                    <button
-                      class="app-icon-btn-danger"
-                      title="Hapus"
-                      aria-label="Hapus pengguna"
-                      @click="onDeleteButtonClick(user)">
-                      <v-icon name="fa-regular-trash-alt" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <EmptyState v-if="!users.length && isDataFetching" loading title="Memuat pengguna…" />
-          <EmptyState
-            v-else-if="!users.length"
-            title="Pengguna tidak ditemukan"
-            description="Coba kata kunci lain atau tambahkan pengguna baru." />
-        </div>
-
-        <div v-if="totalPages > 1" class="border-t border-base-300 p-4">
-          <Pagination
-            :total-pages="totalPages"
-            :total="totalData"
-            :per-page="perPage"
-            :current-page="currentPage"
-            @pagechanged="showMore" />
-        </div>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </section>
 
-      <dialog ref="userFormModalRef" class="modal">
-        <div class="modal-box app-modal-box">
-          <UserForm
-            :usage="userFormUsage"
-            :user-data="selectedUser"
-            :title="userFormTitle"
-            :is-loading="isFormLoading"
-            :is-reset="isFormReset"
-            @on-cancel="onUserFormModalClose"
-            @on-submit="onSubmitUserForm" />
-        </div>
-        <form method="dialog" class="modal-backdrop"><button>close</button></form>
-      </dialog>
-      <dialog ref="userDeleteModalRef" class="modal">
-        <div class="modal-box app-modal-box max-w-md">
-          <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-error/10 text-error">
-            <v-icon name="fa-regular-trash-alt" />
-          </div>
-          <h3 class="text-lg font-semibold">Hapus pengguna?</h3>
-          <p class="mt-1 text-sm text-base-content/70">
-            Akun <span class="font-semibold text-base-content">{{ selectedUser?.username }}</span> akan dihapus
-            permanen.
-          </p>
-          <div class="mt-6 flex justify-end gap-2">
-            <button class="btn btn-ghost btn-sm h-10" @click="onModalDeleteClose">Batal</button>
-            <button class="btn btn-error btn-sm h-10" :disabled="isDeleting" @click="removeUser">
-              <span v-if="isDeleting" class="loading loading-spinner loading-xs" />
-              Hapus
-            </button>
-          </div>
-        </div>
-        <form method="dialog" class="modal-backdrop"><button>close</button></form>
-      </dialog>
-      <dialog ref="userStationModalRef" class="modal">
-        <div class="modal-box app-modal-box">
-          <UserStationForm
-            :is-loading="false"
-            :user-station="selectedUserStation"
-            @on-cancel="onUserStationFormModalClose"
-            @on-submit="onUserStationFormSubmit" />
-        </div>
-        <form method="dialog" class="modal-backdrop"><button>close</button></form>
-      </dialog>
+      <h2 class="app-section-title mb-3">Undangan tertunda</h2>
+      <section class="app-card overflow-x-auto">
+        <EmptyState v-if="!invites.length" title="Tidak ada undangan" icon="ri-mail-line" />
+        <table v-else class="app-table w-full">
+          <thead><tr><th>Untuk</th><th>Role</th><th>Berlaku sampai</th><th></th></tr></thead>
+          <tbody>
+            <tr v-for="invite in invites" :key="invite._id">
+              <td>{{ invite.email_or_username }}</td>
+              <td>{{ ROLE_LABEL[invite.role] }}</td>
+              <td class="font-mono text-xs tabular-nums">
+                {{ fmtDate(invite.expires_at, true) }}
+                <span v-if="invite.expired" class="badge badge-ghost ml-1">kedaluwarsa</span>
+              </td>
+              <td class="text-right"><button class="btn btn-ghost btn-xs" @click="revoke(invite)">Batalkan</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
     </div>
+
+    <dialog ref="inviteDialog" class="modal" aria-labelledby="invite-title">
+      <div class="app-modal-box">
+        <h3 id="invite-title" class="text-lg font-semibold">Undang anggota</h3>
+        <template v-if="!inviteLink">
+          <div class="mt-4 space-y-3">
+            <Input v-model="inviteTarget" label="Email atau username" />
+            <label class="form-control">
+              <span class="mb-1.5 text-sm font-medium">Role</span>
+              <select v-model="inviteRole" class="select select-bordered">
+                <option v-for="role in assignable.filter((r) => r !== 'superadmin')" :key="role" :value="role">{{ ROLE_LABEL[role] }}</option>
+              </select>
+            </label>
+          </div>
+          <div class="modal-action">
+            <button class="btn btn-ghost btn-sm" @click="inviteDialog?.close()">Batal</button>
+            <button class="btn btn-primary btn-sm" :disabled="!inviteTarget" @click="sendInvite">Buat undangan</button>
+          </div>
+        </template>
+        <template v-else>
+          <p class="mt-2 text-sm text-base-content/70">Kirim tautan ini (berlaku 72 jam). Jika email dikonfigurasi, tautan juga dikirim otomatis.</p>
+          <div class="mt-3 flex gap-2">
+            <input class="input input-bordered input-sm w-full font-mono text-xs" :value="inviteLink" readonly aria-label="Tautan undangan" />
+            <button class="btn btn-sm" @click="copy(inviteLink)">Salin</button>
+          </div>
+          <div class="modal-action"><button class="btn btn-primary btn-sm" @click="inviteDialog?.close()">Selesai</button></div>
+        </template>
+      </div>
+      <form method="dialog" class="modal-backdrop"><button>tutup</button></form>
+    </dialog>
+
+    <dialog ref="resetDialog" class="modal" aria-labelledby="reset-title">
+      <div class="app-modal-box">
+        <h3 id="reset-title" class="text-lg font-semibold">Password sementara</h3>
+        <p class="mt-2 text-sm text-base-content/70">Tampil sekali. Pengguna wajib menggantinya saat masuk.</p>
+        <div class="mt-3 flex gap-2">
+          <input class="input input-bordered input-sm w-full font-mono" :value="temporaryPassword" readonly aria-label="Password sementara" />
+          <button class="btn btn-sm" @click="copy(temporaryPassword)">Salin</button>
+        </div>
+        <div class="modal-action"><button class="btn btn-primary btn-sm" @click="resetDialog?.close()">Tutup</button></div>
+      </div>
+    </dialog>
   </ConfigLayout>
 </template>

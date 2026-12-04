@@ -1,5 +1,28 @@
 <script setup lang="ts">
+import { TierBadges } from '@src/components/tier-badges'
+import useGetProfile from '@src/hooks/use-get-profile'
+import { ExecutionMeta, STAGES } from '@src/types/platform'
+import { computed } from 'vue'
+
 type Status = 'ENABLED' | 'DISABLED'
+
+// Picks drawn here come from the organization's live lane: show its tiers (PRD FR-R1), or the
+// fallback tier while credits are exhausted (the lane then runs every enabled stage at low).
+const { data: profile } = useGetProfile()
+const liveMeta = computed<ExecutionMeta | null>(() => {
+  const pipeline = profile.value?.pipeline
+  if (!pipeline) return null
+  const degraded = !!profile.value?.credits?.exhausted
+  const executed = STAGES.filter((s) => pipeline.spec[s]?.enabled)
+  return {
+    source: 'live',
+    stages_executed: executed,
+    stages_skipped: STAGES.filter((s) => !pipeline.spec[s]?.enabled),
+    tiers: Object.fromEntries(executed.map((s) => [s, degraded ? 'low' : pipeline.spec[s].tier])),
+    tier_status: {},
+    degraded: degraded ? { reason: 'quota_exhausted' } : null
+  }
+})
 
 defineProps<{
   status: Status
@@ -53,6 +76,7 @@ defineEmits<{
         <v-icon name="la-filter-solid" scale="0.75" />
         {{ filterConfig ? `${filterConfig.low}–${filterConfig.high} Hz` : 'Tanpa filter' }}
       </span>
+      <TierBadges v-if="liveMeta" :meta="liveMeta" compact class="max-md:hidden" />
     </div>
 
     <div class="flex items-center gap-2">

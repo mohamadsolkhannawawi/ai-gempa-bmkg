@@ -1,16 +1,20 @@
 <script setup lang="ts">
+import useGetProfile from '@src/hooks/use-get-profile'
+import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
-import { CONFIG_MENU } from '../constants'
+import { configMenuFor } from '../constants'
 
 const route = useRoute()
+const { data: profile } = useGetProfile()
+const menus = computed(() => configMenuFor(profile.value?.role))
 </script>
 
 <template>
   <nav class="flex flex-col gap-1 p-3" aria-label="Konfigurasi">
     <div class="app-section-title px-3 pb-2 pt-3">Konfigurasi</div>
     <RouterLink
-      v-for="menu in CONFIG_MENU"
+      v-for="menu in menus"
       :key="menu.label"
       :to="menu.url"
       class="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors"

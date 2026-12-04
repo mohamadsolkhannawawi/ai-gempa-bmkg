@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import { changePassword } from '@src/api-service/platform'
+import { Input } from '@src/components/input/input'
+import { PageHeader } from '@src/components/page-header'
+import useGetProfile from '@src/hooks/use-get-profile'
+import { ROLE_LABEL } from '@src/utils/platform'
+import { useQueryClient } from '@tanstack/vue-query'
+import { computed, ref } from 'vue'
+import { toast } from 'vue3-toastify'
+
+import { ConfigLayout } from '../config-layout'
+
+const { data: profile } = useGetProfile()
+const queryClient = useQueryClient()
+const oldPassword = ref('')
+const newPassword = ref('')
+const repeat = ref('')
+const saving = ref(false)
+const error = computed(() => {
+  if (newPassword.value && newPassword.value.length < 8) return 'Minimal 8 karakter'
+  if (repeat.value && repeat.value !== newPassword.value) return 'Password tidak sama'
+  return ''
+})
+
+async function save() {
+  if (!profile.value || error.value) return
+  saving.value = true
+  try {
+    const result = await changePassword(profile.value._id, oldPassword.value, newPassword.value)
+    if (!result.status) throw new Error(result.message)
+    toast.success('Password diganti')
+    oldPassword.value = newPassword.value = repeat.value = ''
+    await queryClient.invalidateQueries({ queryKey: ['profile'] })
+  } catch (e) {
+    toast.error((e as Error).message === 'please check your credentials' ? 'Password lama salah' : 'Password gagal diganti')
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <ConfigLayout>
+    <div class="app-page max-w-2xl">
+      <PageHeader title="Akun" />
+      <section class="app-card mb-6 p-5">
+        <dl class="app-dl">
+          <div><dt>Username</dt><dd>{{ profile?.username }}</dd></div>
+          <div><dt>Organisasi</dt><dd>{{ profile?.org?.name ?? '—' }}</dd></div>
+          <div><dt>Role</dt><dd>{{ profile ? ROLE_LABEL[profile.role as keyof typeof ROLE_LABEL] ?? profile.role : '' }}</dd></div>
+        </dl>
+      </section>
+      <section class="app-card space-y-3 p-5">
+        <h2 class="font-semibold">Ganti password</h2>
+        <p v-if="profile?.must_change_password" class="text-sm text-warning">Anda masuk dengan password sementara; ganti sekarang.</p>
+        <Input v-model="oldPassword" label="Password saat ini" type="password" autocomplete="current-password" />
+        <Input v-model="newPassword" label="Password baru" type="password" autocomplete="new-password" />
+        <Input v-model="repeat" label="Ulangi password baru" type="password" autocomplete="new-password" :error="error" />
+        <div class="flex justify-end">
+          <button class="btn btn-primary btn-sm" :disabled="saving || !!error || !oldPassword || !newPassword || !repeat" @click="save">
+            Simpan
+          </button>
+        </div>
+      </section>
+    </div>
+  </ConfigLayout>
+</template>

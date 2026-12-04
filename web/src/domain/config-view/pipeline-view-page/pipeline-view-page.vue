@@ -1,193 +1,101 @@
 <script setup lang="ts">
-import api from '@src/utils/api'
-import { computed, onMounted, ref } from 'vue'
+import { applyPipeline, estimatePipeline, getPipelineCatalog, getPipelineProfile } from '@src/api-service/platform'
+import { PageHeader } from '@src/components/page-header'
+import useGetProfile from '@src/hooks/use-get-profile'
+import {
+  PipelineCatalog,
+  PipelineEstimate,
+  PipelineSpec,
+  PipelineSummary,
+  Stage,
+  STAGE_DESCRIPTION,
+  STAGE_LABEL,
+  STAGES,
+  Tier,
+  TIER_LABEL,
+  TIERS
+} from '@src/types/platform'
+import { ADMIN_ROLES, apiError, fmtCredits, fmtDate, hasRole } from '@src/utils/platform'
+import { useQueryClient } from '@tanstack/vue-query'
+import { useDebounceFn } from '@vueuse/core'
+import { computed, onMounted, ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 
 import { ConfigLayout } from '../config-layout'
 
-interface ModelCatalog {
-  id: string
-  name: string
-  description: string
-  stage: 'p_pick' | 'association' | 'locmag'
-  tier: string
-  supported_channels?: string[]
-  min_sample_rate?: number
-  status: string
-  tags: string[]
-}
+// AI pipeline (DESIGN §6.3): Default presets or a custom pipeline. Weights, statuses, credits
+// and validation all come from the API; the page only shows them.
+const { data: profile } = useGetProfile()
+const queryClient = useQueryClient()
+const canEdit = computed(() => hasRole(profile.value?.role, ADMIN_ROLES))
 
-interface PipelineConfig {
-  name: string
-  description: string
-  p_pick: { provider: string; tier: string }
-  association: { provider: string; tier: string }
-  locmag: { provider: string; tier: string }
-  is_active: boolean
-  compiled_sha256?: string
-  updated_at?: string
-}
-
-const catalog = ref<ModelCatalog[]>([])
-const loading = ref(true)
+const catalog = ref<PipelineCatalog | null>(null)
+const current = ref<PipelineSummary | null>(null)
+const mode = ref<'default' | 'custom'>('default')
+const draft = ref<PipelineSpec | null>(null)
+const estimate = ref<PipelineEstimate | null>(null)
 const saving = ref(false)
-const compiling = ref(false)
-
-const currentConfig = ref<PipelineConfig>({
-  name: 'Default BMKG Operational Pipeline',
-  description: 'Standard operational earthquake detection pipeline',
-  p_pick: { provider: 'sta_lta', tier: 'CPU' },
-  association: { provider: 'dbscan', tier: 'CPU' },
-  locmag: { provider: 'geiger', tier: 'CPU' },
-  is_active: true,
-  compiled_sha256: '8f4e2a1b9c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f'
-})
-
-// Filtered models per stage
-const pPickModels = computed(() => catalog.value.filter((m) => m.stage === 'p_pick'))
-const assocModels = computed(() => catalog.value.filter((m) => m.stage === 'association'))
-const locMagModels = computed(() => catalog.value.filter((m) => m.stage === 'locmag'))
-
-// Selected model objects for detail display
-const selectedPPick = computed(() => catalog.value.find((m) => m.id === currentConfig.value.p_pick.provider))
-const selectedAssoc = computed(() => catalog.value.find((m) => m.id === currentConfig.value.association.provider))
-const selectedLocMag = computed(() => catalog.value.find((m) => m.id === currentConfig.value.locmag.provider))
 
 onMounted(async () => {
-  await fetchData()
+  ;[catalog.value, current.value] = await Promise.all([getPipelineCatalog(), getPipelineProfile()])
+  mode.value = current.value.mode
+  draft.value = structuredClone(current.value.mode === 'custom' ? current.value.spec : current.value.draft_spec ?? current.value.spec)
 })
 
-async function fetchData() {
-  loading.value = true
-  try {
-    // 1. Fetch catalog
-    const catalogRes = await api.get('/pipeline/catalog')
-    if (catalogRes.data?.data) {
-      catalog.value = catalogRes.data.data
-    }
+const rankOf = (tier: Tier) => TIERS.indexOf(tier)
+const locked = (tier: Tier) => !!catalog.value?.max_tier && rankOf(tier) > rankOf(catalog.value.max_tier)
 
-    // 2. Fetch current active configuration
-    const configRes = await api.get('/pipeline/config')
-    if (configRes.data?.data) {
-      currentConfig.value = configRes.data.data
-    }
-  } catch (err: any) {
-    console.warn('Menggunakan fallback data katalog default:', err)
-    // Fallback default catalog jika offline
-    catalog.value = [
-      {
-        id: 'sta_lta',
-        name: 'STA/LTA P-Pick',
-        description: 'Short-Term Average / Long-Term Average — klasik, real-time CPU picking',
-        stage: 'p_pick',
-        tier: 'CPU',
-        supported_channels: ['BHZ', 'HHZ', 'SHZ'],
-        min_sample_rate: 20,
-        status: 'active',
-        tags: ['classic', 'cpu', 'real-time', 'robust']
-      },
-      {
-        id: 'phasenet',
-        name: 'PhaseNet P-Pick',
-        description: 'Deep-learning picker (CNN-based), GPU-accelerated, high recall',
-        stage: 'p_pick',
-        tier: 'GPU_BASIC',
-        supported_channels: ['BHZ', 'HHZ'],
-        min_sample_rate: 40,
-        status: 'active',
-        tags: ['deep-learning', 'gpu', 'high-recall', 'cnn']
-      },
-      {
-        id: 'eqtransformer',
-        name: 'EQ-Transformer P-Pick',
-        description: 'Transformer-based picker, multi-station, long-range detection',
-        stage: 'p_pick',
-        tier: 'GPU_BASIC',
-        supported_channels: ['BHZ', 'HHZ'],
-        min_sample_rate: 40,
-        status: 'active',
-        tags: ['transformer', 'gpu', 'attention', 'long-range']
-      },
-      {
-        id: 'dbscan',
-        name: 'DBSCAN Phase Association',
-        description: 'Density-based spatial clustering for seismic phase association',
-        stage: 'association',
-        tier: 'CPU',
-        status: 'active',
-        tags: ['clustering', 'cpu', 'real-time']
-      },
-      {
-        id: 'gamma',
-        name: 'GaMMA Gaussian Mixture Association',
-        description: 'Gaussian Mixture Model association with probabilistic travel-time clustering',
-        stage: 'association',
-        tier: 'GPU_BASIC',
-        status: 'active',
-        tags: ['probabilistic', 'gpu', 'gmm']
-      },
-      {
-        id: 'pyocto',
-        name: 'PyOcto Fast Octree Association',
-        description: 'Octree-based high-throughput association for dense regional networks',
-        stage: 'association',
-        tier: 'CPU',
-        status: 'active',
-        tags: ['octree', 'cpu', 'high-throughput']
-      },
-      {
-        id: 'geiger',
-        name: 'Geiger 1D Earthquake Location',
-        description: 'Classical linearized iterative inversion with 1D velocity model',
-        stage: 'locmag',
-        tier: 'CPU',
-        status: 'active',
-        tags: ['classic', 'cpu', 'inversion', '1d-model']
-      },
-      {
-        id: 'nonlinloc',
-        name: 'NonLinLoc 3D Probabilistic Location',
-        description: 'Non-linear global search probabilistic location with 3D velocity models',
-        stage: 'locmag',
-        tier: 'CPU',
-        status: 'active',
-        tags: ['probabilistic', 'cpu', '3d-model', 'grid-search']
-      }
-    ]
-  } finally {
-    loading.value = false
+const refreshEstimate = useDebounceFn(async () => {
+  if (!draft.value) return
+  try {
+    estimate.value = await estimatePipeline(draft.value)
+  } catch (error) {
+    toast.error(apiError(error, 'Estimasi gagal'))
   }
+}, 300)
+
+watch(draft, () => mode.value === 'custom' && refreshEstimate(), { deep: true })
+watch(mode, (value) => value === 'custom' && refreshEstimate())
+
+function toggleStage(stage: Stage) {
+  if (!draft.value) return
+  const entry = draft.value[stage]
+  draft.value[stage] = entry.enabled ? { enabled: false } : { enabled: true, tier: catalog.value?.max_tier === 'low' ? 'low' : 'medium' }
 }
 
-async function handleCompile() {
-  compiling.value = true
-  try {
-    const res = await api.post('/pipeline/compile', {
-      p_pick: currentConfig.value.p_pick,
-      association: currentConfig.value.association,
-      locmag: currentConfig.value.locmag
-    })
-    if (res.data?.sha256) {
-      currentConfig.value.compiled_sha256 = res.data.sha256
-      toast.success(`Pipeline valid! SHA256: ${res.data.sha256.substring(0, 12)}...`)
-    }
-  } catch (err: any) {
-    toast.error('Kompilasi pipeline gagal: ' + (err.response?.data?.detail || err.message))
-  } finally {
-    compiling.value = false
-  }
+function setTier(stage: Stage, tier: Tier) {
+  if (!draft.value || !canEdit.value) return
+  draft.value[stage] = { enabled: true, tier }
 }
 
-async function handleSaveConfig() {
+const issuesFor = (stage: Stage) => [
+  ...(estimate.value?.errors ?? []).filter((e) => e.stage === stage),
+  ...(estimate.value?.warnings ?? []).filter((w) => w.stage === stage && w.code !== 'TIER_PREVIEW')
+]
+
+async function useDefault(preset: string) {
   saving.value = true
   try {
-    const res = await api.post('/pipeline/config', currentConfig.value)
-    if (res.data?.data) {
-      currentConfig.value = res.data.data
-      toast.success('Konfigurasi AI Pipeline berhasil disimpan dan diaktifkan!')
-    }
-  } catch (err: any) {
-    toast.error('Gagal menyimpan konfigurasi: ' + (err.response?.data?.detail || err.message))
+    current.value = await applyPipeline({ mode: 'default', preset })
+    mode.value = 'default'
+    toast.success('Pipeline default diterapkan')
+    await queryClient.invalidateQueries({ queryKey: ['profile'] })
+  } catch (error) {
+    toast.error(apiError(error, 'Pipeline gagal diterapkan'))
+  } finally {
+    saving.value = false
+  }
+}
+
+async function applyCustom() {
+  if (!draft.value) return
+  saving.value = true
+  try {
+    current.value = await applyPipeline({ mode: 'custom', stages: draft.value })
+    toast.success('Pipeline custom diterapkan')
+    await queryClient.invalidateQueries({ queryKey: ['profile'] })
+  } catch (error) {
+    toast.error(apiError(error, 'Pipeline gagal diterapkan'))
   } finally {
     saving.value = false
   }
@@ -196,271 +104,187 @@ async function handleSaveConfig() {
 
 <template>
   <ConfigLayout>
-    <div class="app-page space-y-6">
-      <!-- Header -->
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-base-content/10 pb-6">
-        <div>
-          <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-bold tracking-tight text-base-content">AI Pipeline Architecture Configuration</h1>
-            <span class="badge badge-success gap-1 whitespace-nowrap font-semibold text-xs py-2 px-3">
-              <span class="w-2 h-2 rounded-full bg-success-content animate-pulse"></span>
-              Active Profile
-            </span>
+    <div class="app-page">
+      <PageHeader title="AI Pipeline" description="Pilih fase yang dijalankan dan tier model tiap fase untuk data live organisasi.">
+        <template #actions>
+          <div class="app-segmented" role="tablist" aria-label="Mode pipeline">
+            <button
+              v-for="option in (['default', 'custom'] as const)"
+              :key="option"
+              role="tab"
+              class="app-segment"
+              :class="{ 'app-segment-active': mode === option }"
+              :aria-selected="mode === option"
+              @click="mode = option">
+              {{ option === 'default' ? 'Default' : 'Custom' }}
+            </button>
           </div>
-          <p class="text-sm text-base-content/70 mt-1">
-            Konfigurasi arsitektur microservices AI pendeteksi gempa BMKG AI-TEWS secara dinamis.
+        </template>
+        <template #badge>
+          <span v-if="current" class="badge badge-success badge-outline">
+            Aktif: {{ current.mode === 'default' ? catalog?.presets.find((p) => p.id === current?.preset)?.name ?? 'Default' : 'Custom' }}
+          </span>
+        </template>
+      </PageHeader>
+
+      <p v-if="!canEdit" class="app-card-muted mb-4 p-3 text-sm text-base-content/70">
+        Hanya admin organisasi yang dapat mengubah pipeline.
+      </p>
+
+      <div v-if="!catalog || !draft" class="py-16 text-center text-sm text-base-content/60">Memuat katalog…</div>
+
+      <!-- Default: presets -->
+      <div v-else-if="mode === 'default'" class="grid gap-4 md:grid-cols-3">
+        <article
+          v-for="preset in catalog.presets"
+          :key="preset.id"
+          class="app-card flex flex-col p-5"
+          :class="{ 'ring-2 ring-primary': current?.mode === 'default' && current.preset === preset.id }">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-lg font-semibold">{{ preset.name }}</h3>
+            <span v-if="preset.default" class="badge badge-ghost">Default</span>
+          </div>
+          <p class="mt-1 text-sm text-base-content/70">4 fase · tier {{ TIER_LABEL[preset.tier] }}</p>
+          <div class="mt-3 font-mono text-2xl tabular-nums">
+            {{ preset.billing_weight }}
+            <span class="text-sm font-normal text-base-content/60">kredit / jam-stasiun</span>
+          </div>
+          <p v-if="preset.billing_weight < preset.weight_per_station_hour" class="text-xs text-base-content/60">
+            Normal <s class="font-mono tabular-nums">{{ preset.weight_per_station_hour }}</s> — sebagian tier masih Preview
           </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <button class="btn btn-outline btn-sm gap-2" :disabled="compiling" @click="handleCompile">
-            <span v-if="compiling" class="loading loading-spinner loading-xs"></span>
-            ✓ Validasi & Kompilasi
+          <div class="flex-1" />
+          <span v-if="locked(preset.tier)" class="mt-4 text-xs text-base-content/60">
+            <v-icon name="ri-lock-line" scale="0.8" /> Butuh plan dengan tier {{ TIER_LABEL[preset.tier] }}.
+            <RouterLink to="/config/plan" class="link link-primary">Upgrade plan</RouterLink>
+          </span>
+          <button
+            v-else-if="canEdit && !(current?.mode === 'default' && current.preset === preset.id)"
+            class="btn btn-outline btn-sm mt-4"
+            :disabled="saving"
+            @click="useDefault(preset.id)">
+            Gunakan
           </button>
-          <button class="btn btn-primary btn-sm gap-2" :disabled="saving" @click="handleSaveConfig">
-            <span v-if="saving" class="loading loading-spinner loading-xs"></span>
-            Simpan & Terapkan Arsitektur
+          <span v-else-if="current?.mode === 'default' && current.preset === preset.id" class="mt-4 text-sm text-primary">
+            Sedang dipakai
+          </span>
+        </article>
+      </div>
+
+      <!-- Custom: flow, stage cards, summary -->
+      <div v-else class="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div class="space-y-4">
+          <ol class="flex flex-wrap items-center gap-2 text-sm" aria-label="Alur pipeline">
+            <template v-for="(stage, i) in STAGES" :key="stage">
+              <li
+                class="app-chip"
+                :class="draft[stage].enabled ? 'app-chip-primary' : 'opacity-50'">
+                {{ i + 1 }} {{ STAGE_LABEL[stage] }}
+                <span v-if="!draft[stage].enabled" class="text-[10px] uppercase">· Skipped</span>
+              </li>
+              <li v-if="i < STAGES.length - 1" aria-hidden="true" class="text-base-content/40">→</li>
+            </template>
+          </ol>
+
+          <article v-for="(stage, i) in STAGES" :key="stage" class="app-card p-5" :class="{ 'opacity-70': !draft[stage].enabled }">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="font-semibold">{{ i + 1 }}. {{ STAGE_LABEL[stage] }}</h3>
+                <p class="text-sm text-base-content/60">{{ STAGE_DESCRIPTION[stage] }}</p>
+              </div>
+              <input
+                type="checkbox"
+                class="toggle toggle-primary"
+                :checked="draft[stage].enabled"
+                :disabled="!canEdit"
+                :aria-label="`${STAGE_LABEL[stage]} aktif`"
+                @change="toggleStage(stage)" />
+            </div>
+            <div v-if="draft[stage].enabled" class="mt-4">
+              <div class="app-segmented flex-wrap" role="radiogroup" :aria-label="`Tier ${STAGE_LABEL[stage]}`">
+                <button
+                  v-for="tier in TIERS"
+                  :key="tier"
+                  role="radio"
+                  class="app-segment gap-1.5"
+                  :class="{
+                    'app-segment-active': draft[stage].tier === tier,
+                    'app-segment-disabled': catalog.stages[stage][tier].status === 'planned' || locked(tier)
+                  }"
+                  :aria-checked="draft[stage].tier === tier"
+                  :disabled="!canEdit || catalog.stages[stage][tier].status === 'planned' || locked(tier)"
+                  :title="catalog.stages[stage][tier].status === 'planned' ? 'Segera' : locked(tier) ? 'Upgrade plan untuk tier ini' : ''"
+                  @click="setTier(stage, tier)">
+                  <v-icon v-if="locked(tier)" name="ri-lock-line" scale="0.75" />
+                  {{ TIER_LABEL[tier] }}
+                  <span class="font-mono text-[11px] tabular-nums opacity-70">{{ catalog.stages[stage][tier].weight }}</span>
+                  <span v-if="catalog.stages[stage][tier].status === 'preview'" class="badge badge-warning badge-outline badge-xs">Preview</span>
+                  <span v-if="catalog.stages[stage][tier].status === 'planned'" class="text-[10px]">Segera</span>
+                </button>
+              </div>
+              <p
+                v-if="draft[stage].tier && catalog.stages[stage][draft[stage].tier!].status === 'preview'"
+                class="mt-2 text-xs text-base-content/60">
+                Model khusus tier ini belum lulus benchmark; kredit dihitung
+                {{ catalog.stages[stage][draft[stage].tier!].billing_weight }} (bukan
+                {{ catalog.stages[stage][draft[stage].tier!].weight }}) per jam-stasiun.
+              </p>
+              <p v-if="draft[stage].tier && catalog.stages[stage][draft[stage].tier!].model_card" class="mt-2 text-xs text-base-content/70">
+                Model {{ catalog.stages[stage][draft[stage].tier!].model_card!.model_id }} ·
+                <span v-for="(value, key) in catalog.stages[stage][draft[stage].tier!].model_card!.metrics" :key="key" class="mr-2 font-mono tabular-nums">
+                  {{ key }} {{ value }}
+                </span>
+              </p>
+              <!-- which code runs this tier (DESIGN §5.4): a registered model or the builtin algorithm -->
+              <p v-if="draft[stage].tier" class="mt-1 text-xs text-base-content/60">
+                {{ catalog.stages[stage][draft[stage].tier!].model ? `Model terdaftar: ${catalog.stages[stage][draft[stage].tier!].model}` : 'Algoritma bawaan' }}
+              </p>
+            </div>
+            <ul v-if="issuesFor(stage).length" class="mt-3 space-y-1 text-sm">
+              <li
+v-for="issue in issuesFor(stage)" :key="issue.code" class="flex gap-2"
+                :class="estimate?.errors.includes(issue) ? 'text-error' : 'text-warning'">
+                <v-icon name="ri-error-warning-line" scale="0.85" class="mt-0.5 shrink-0" />{{ issue.message }}
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <aside class="app-card h-fit p-5 lg:sticky lg:top-4">
+          <h3 class="font-semibold">Ringkasan</h3>
+          <table v-if="estimate" class="app-table mt-3 w-full text-sm">
+            <tbody>
+              <tr v-for="line in estimate.lines" :key="line.stage">
+                <td>{{ STAGE_LABEL[line.stage] }}</td>
+                <td>{{ line.enabled ? TIER_LABEL[line.tier!] : 'mati' }}</td>
+                <td class="text-right font-mono tabular-nums">
+                  {{ line.billing_weight }}
+                  <s v-if="line.billing_weight < line.weight" class="text-base-content/50">{{ line.weight }}</s>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <dl v-if="estimate" class="app-dl mt-3">
+            <div><dt>Kredit / jam-stasiun</dt><dd class="font-mono tabular-nums">{{ estimate.billing_weight }}</dd></div>
+            <div><dt>Stasiun aktif</dt><dd class="font-mono tabular-nums">{{ estimate.station_count }}</dd></div>
+            <div><dt>Perkiraan / bulan</dt><dd class="font-mono tabular-nums">{{ fmtCredits(estimate.monthly_credits_estimate) }}</dd></div>
+            <div><dt>Sisa kredit</dt><dd class="font-mono tabular-nums">{{ fmtCredits(estimate.credits_left) }}</dd></div>
+          </dl>
+          <ul v-if="estimate" class="mt-3 space-y-1 text-sm">
+            <li v-for="error in estimate.errors.filter((e) => !e.stage)" :key="error.code" class="text-error">{{ error.message }}</li>
+            <li v-for="warning in estimate.warnings.filter((w) => !w.stage || w.code === 'CREDITS_INSUFFICIENT')" :key="warning.code" class="text-warning">
+              {{ warning.message }}
+              <span v-if="warning.code === 'CREDITS_INSUFFICIENT'">Perkiraan habis {{ fmtDate(estimate.exhaust_date_estimate) }}.</span>
+            </li>
+          </ul>
+          <button
+            v-if="canEdit"
+            class="btn btn-primary btn-sm mt-4 w-full"
+            :disabled="saving || !estimate?.valid"
+            @click="applyCustom">
+            <span v-if="saving" class="loading loading-spinner loading-xs" />
+            Validasi &amp; terapkan
           </button>
-        </div>
-      </div>
-
-      <!-- Info Profile Metadata -->
-      <div class="app-card p-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div>
-          <label class="text-xs font-semibold uppercase text-base-content/60 tracking-wider">Nama Profil</label>
-          <input
-            v-model="currentConfig.name"
-            type="text"
-            class="input input-sm input-bordered w-full mt-1 bg-base-100" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold uppercase text-base-content/60 tracking-wider"
-            >Deskripsi Operasional</label
-          >
-          <input
-            v-model="currentConfig.description"
-            type="text"
-            class="input input-sm input-bordered w-full mt-1 bg-base-100" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold uppercase text-base-content/60 tracking-wider"
-            >Compiled Hash (SHA256)</label
-          >
-          <div
-            class="text-xs font-mono bg-base-300 py-2 px-3 rounded-lg truncate mt-1 text-success border border-base-content/5">
-            {{ currentConfig.compiled_sha256 || 'Belum terkompilasi' }}
-          </div>
-        </div>
-      </div>
-
-      <!-- Pipeline Flow Path Visualization -->
-      <div class="app-card-muted p-4">
-        <div class="text-xs font-semibold uppercase text-base-content/60 tracking-wider mb-3">
-          Alur Pipeline Saat Ini (End-to-End Inference Flow)
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2 bg-base-100 px-4 py-2 rounded-lg border border-primary/30 shadow-sm">
-            <span class="text-xs font-bold text-primary">1. P-PICK</span>
-            <span class="font-medium text-sm">{{ selectedPPick?.name || currentConfig.p_pick.provider }}</span>
-            <span
-              class="badge badge-xs"
-              :class="currentConfig.p_pick.tier === 'GPU_BASIC' ? 'badge-warning' : 'badge-neutral'">
-              {{ currentConfig.p_pick.tier }}
-            </span>
-          </div>
-
-          <span class="text-base-content/40 font-bold">➔</span>
-
-          <div class="flex items-center gap-2 bg-base-100 px-4 py-2 rounded-lg border border-secondary/30 shadow-sm">
-            <span class="text-xs font-bold text-secondary">2. ASSOCIATION</span>
-            <span class="font-medium text-sm">{{ selectedAssoc?.name || currentConfig.association.provider }}</span>
-            <span
-              class="badge badge-xs"
-              :class="currentConfig.association.tier === 'GPU_BASIC' ? 'badge-warning' : 'badge-neutral'">
-              {{ currentConfig.association.tier }}
-            </span>
-          </div>
-
-          <span class="text-base-content/40 font-bold">➔</span>
-
-          <div class="flex items-center gap-2 bg-base-100 px-4 py-2 rounded-lg border border-accent/30 shadow-sm">
-            <span class="text-xs font-bold text-accent">3. LOCMAG</span>
-            <span class="font-medium text-sm">{{ selectedLocMag?.name || currentConfig.locmag.provider }}</span>
-            <span class="badge badge-xs badge-neutral">
-              {{ currentConfig.locmag.tier }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 3 Stage Cards -->
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <!-- STAGE 1: P-PICK -->
-        <div class="card app-card hover:border-primary/50 transition-colors">
-          <div class="card-body p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-base-content/10 pb-3">
-              <div>
-                <span class="text-xs font-bold text-primary uppercase tracking-wider">Stage 1</span>
-                <h2 class="card-title text-base font-bold">Phase Picking (P-Pick)</h2>
-              </div>
-              <div
-                class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
-                01
-              </div>
-            </div>
-
-            <div class="form-control w-full">
-              <label class="label py-1">
-                <span class="label-text text-xs font-semibold">Pilih Model AI Picker</span>
-              </label>
-              <select
-                v-model="currentConfig.p_pick.provider"
-                class="select select-bordered select-sm w-full bg-base-100">
-                <option v-for="m in pPickModels" :key="m.id" :value="m.id">{{ m.name }} ({{ m.tier }})</option>
-              </select>
-            </div>
-
-            <div class="form-control w-full">
-              <label class="label py-1">
-                <span class="label-text text-xs font-semibold">Compute Tier</span>
-              </label>
-              <select v-model="currentConfig.p_pick.tier" class="select select-bordered select-sm w-full bg-base-100">
-                <option value="CPU">CPU Mode (Standard)</option>
-                <option value="GPU_BASIC">GPU Acceleration (NVIDIA CUDA)</option>
-              </select>
-            </div>
-
-            <!-- Detail box -->
-            <div
-              v-if="selectedPPick"
-              class="bg-base-300/50 rounded-lg p-3 text-xs space-y-2 border border-base-content/5">
-              <p class="text-base-content/80">{{ selectedPPick.description }}</p>
-              <div class="flex flex-wrap gap-1 pt-1">
-                <span
-                  v-for="tag in selectedPPick.tags"
-                  :key="tag"
-                  class="badge badge-outline badge-xs text-base-content/60">
-                  #{{ tag }}
-                </span>
-              </div>
-              <div class="text-[11px] text-base-content/60 pt-1 border-t border-base-content/5">
-                Kanal: {{ selectedPPick.supported_channels?.join(', ') || 'Semua' }} | Min Freq:
-                {{ selectedPPick.min_sample_rate || 20 }} Hz
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- STAGE 2: ASSOCIATION -->
-        <div class="card app-card hover:border-secondary/50 transition-colors">
-          <div class="card-body p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-base-content/10 pb-3">
-              <div>
-                <span class="text-xs font-bold text-secondary uppercase tracking-wider">Stage 2</span>
-                <h2 class="card-title text-base font-bold">Phase Association</h2>
-              </div>
-              <div
-                class="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center font-bold text-sm">
-                02
-              </div>
-            </div>
-
-            <div class="form-control w-full">
-              <label class="label py-1">
-                <span class="label-text text-xs font-semibold">Pilih Model Associator</span>
-              </label>
-              <select
-                v-model="currentConfig.association.provider"
-                class="select select-bordered select-sm w-full bg-base-100">
-                <option v-for="m in assocModels" :key="m.id" :value="m.id">{{ m.name }} ({{ m.tier }})</option>
-              </select>
-            </div>
-
-            <div class="form-control w-full">
-              <label class="label py-1">
-                <span class="label-text text-xs font-semibold">Compute Tier</span>
-              </label>
-              <select
-                v-model="currentConfig.association.tier"
-                class="select select-bordered select-sm w-full bg-base-100">
-                <option value="CPU">CPU Mode (Standard)</option>
-                <option value="GPU_BASIC">GPU Acceleration (NVIDIA CUDA)</option>
-              </select>
-            </div>
-
-            <!-- Detail box -->
-            <div
-              v-if="selectedAssoc"
-              class="bg-base-300/50 rounded-lg p-3 text-xs space-y-2 border border-base-content/5">
-              <p class="text-base-content/80">{{ selectedAssoc.description }}</p>
-              <div class="flex flex-wrap gap-1 pt-1">
-                <span
-                  v-for="tag in selectedAssoc.tags"
-                  :key="tag"
-                  class="badge badge-outline badge-xs text-base-content/60">
-                  #{{ tag }}
-                </span>
-              </div>
-              <div class="text-[11px] text-base-content/60 pt-1 border-t border-base-content/5">
-                Metode: {{ selectedAssoc.name }} | Multi-Station Cluster
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- STAGE 3: LOCMAG -->
-        <div class="card app-card hover:border-accent/50 transition-colors">
-          <div class="card-body p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-base-content/10 pb-3">
-              <div>
-                <span class="text-xs font-bold text-accent uppercase tracking-wider">Stage 3</span>
-                <h2 class="card-title text-base font-bold">Location & Magnitude</h2>
-              </div>
-              <div
-                class="w-8 h-8 rounded-lg bg-accent/10 text-accent flex items-center justify-center font-bold text-sm">
-                03
-              </div>
-            </div>
-
-            <div class="form-control w-full">
-              <label class="label py-1">
-                <span class="label-text text-xs font-semibold">Pilih Model Inversi Hiposenter</span>
-              </label>
-              <select
-                v-model="currentConfig.locmag.provider"
-                class="select select-bordered select-sm w-full bg-base-100">
-                <option v-for="m in locMagModels" :key="m.id" :value="m.id">{{ m.name }} ({{ m.tier }})</option>
-              </select>
-            </div>
-
-            <div class="form-control w-full">
-              <label class="label py-1">
-                <span class="label-text text-xs font-semibold">Compute Tier</span>
-              </label>
-              <select v-model="currentConfig.locmag.tier" class="select select-bordered select-sm w-full bg-base-100">
-                <option value="CPU">CPU Mode (Standard)</option>
-              </select>
-            </div>
-
-            <!-- Detail box -->
-            <div
-              v-if="selectedLocMag"
-              class="bg-base-300/50 rounded-lg p-3 text-xs space-y-2 border border-base-content/5">
-              <p class="text-base-content/80">{{ selectedLocMag.description }}</p>
-              <div class="flex flex-wrap gap-1 pt-1">
-                <span
-                  v-for="tag in selectedLocMag.tags"
-                  :key="tag"
-                  class="badge badge-outline badge-xs text-base-content/60">
-                  #{{ tag }}
-                </span>
-              </div>
-              <div class="text-[11px] text-base-content/60 pt-1 border-t border-base-content/5">
-                Model Kecepatan: 1D AK135 / 3D CRUST1.0 Regional BMKG
-              </div>
-            </div>
-          </div>
-        </div>
+        </aside>
       </div>
     </div>
   </ConfigLayout>

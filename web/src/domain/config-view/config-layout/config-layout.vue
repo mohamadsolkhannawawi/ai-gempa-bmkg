@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import useGetProfile from '@src/hooks/use-get-profile'
+import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import { ConfigSidebar } from '../config-sidebar'
-import { CONFIG_MENU } from '../constants'
+import { configMenuFor } from '../constants'
 
 const route = useRoute()
+const { data: profile } = useGetProfile()
+const menus = computed(() => configMenuFor(profile.value?.role))
 </script>
 
 <template>
@@ -16,7 +20,7 @@ const route = useRoute()
       <!-- Section switcher on small screens (sidebar is hidden) -->
       <div class="flex gap-2 overflow-x-auto border-b border-base-300 bg-base-100 px-4 py-2 md:hidden">
         <RouterLink
-          v-for="menu in CONFIG_MENU"
+          v-for="menu in menus"
           :key="menu.label"
           :to="menu.url"
           class="btn btn-sm shrink-0"
