@@ -1,0 +1,17 @@
+# Unit tests for the AI workers. TensorFlow is replaced by a stub (ai/tests/conftest.py).
+pytest
+fakeredis
+mongomock
+numpy==1.26.4
+pandas==1.4.4
+obspy==1.4.0
+scikit-learn
+joblib
+kafka-python
+redis
+pymongo
+python-dotenv
+requests
+flask
+# obspy 1.4.0 imports pkg_resources
+setuptools<70

@@ -20,6 +20,7 @@ x-service: &service
 x-ai: &ai
   <<: *service
   environment:
+    redis_host: redis-ai   # AI buffers live in their own Redis, which never evicts
     OPENBLAS_NUM_THREADS: "1"
     OMP_NUM_THREADS: "1"
     TF_CPP_MIN_LOG_LEVEL: "3"
@@ -58,6 +59,17 @@ services:
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
+
+  # Pick buffers, arrivals and clusters of the AI pipeline. noeviction: a full Redis
+  # rejects writes instead of silently dropping half a pick window. Keys carry TTLs.
+  redis-ai:
+    image: redis:7.2.5-alpine
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no --maxmemory 256mb --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+    profiles: [ai, all]
 
   mongodb:
     image: mongo:4.4
@@ -140,6 +152,7 @@ services:
     <<: *ai
     build: ./ai/p-pick/service
     deploy: { replicas: "${p_pick_replicas:-2}", resources: { limits: { memory: 2G } } }
+    depends_on: [redis-ai]
 
   p-pick-lb:
     <<: *service
@@ -156,17 +169,17 @@ services:
   phase-arrival:
     <<: *ai
     build: ./ai/phase-arrival
-    depends_on: [kafka]
+    depends_on: [kafka, redis-ai]
 
   association:
     <<: *ai
     build: ./ai/association
-    depends_on: [kafka]
+    depends_on: [kafka, redis-ai]
 
   locmag:
     <<: *ai
     build: ./ai/locmag
-    depends_on: [kafka]
+    depends_on: [kafka, redis-ai]
 
   # ------------------------------------------------------------------ web
   web:

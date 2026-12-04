@@ -17,6 +17,7 @@ from obspy import UTCDateTime
 import tensorflow as tf
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import gc
+import time
 import pymongo
 from bson import ObjectId
 from joblib import load
@@ -48,6 +49,7 @@ SCALER_PATH = "./models/minmax_scaler_new.joblib"
 THMAG_PATH = "./models/th_mag.joblib"
 DEGRE_CONVERSION = 111.139
 MAX_WORKERS = 5
+ARRIVAL_POLL_SEC = 0.5
 
 redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
 mongodb_client = pymongo.MongoClient(host=MONGO_HOST, port=int(MONGO_PORT), directConnection=True)
@@ -65,9 +67,12 @@ def _load_tf_model():
         print("[LocMag] TF model loaded.")
     return tf_model
 
+scaler = load(SCALER_PATH)
+
 producer = KafkaProducer(bootstrap_servers=[f"{KAFKA_HOST}:{KAFKA_PORT}"])
 cluster_consumer = KafkaConsumer(CLUSTER_TOPIC, 
                                     bootstrap_servers=f"{KAFKA_HOST}:{KAFKA_PORT}",
+                                    group_id=os.getenv("locmag_group", "seisra-locmag"),
                                     auto_offset_reset='latest',
                                     enable_auto_commit=True)
 
@@ -112,9 +117,6 @@ def modeling(cluster, arrivals):
     
     # Lazy-load TF model on first use
     model = _load_tf_model()
-    
-    # Scaler load
-    scaler = load(SCALER_PATH)
     prediction = model.predict(waveform)
     denorm_value = scaler.inverse_transform(prediction)[0]
 
@@ -126,9 +128,7 @@ def modeling(cluster, arrivals):
     print("station_datas", station_data)
 
     print("prediction", prediction)
-    cluster['origin_time'] = str(UTCDateTime(cluster['timestamp']) - prediction[4]) 
-    
-    reg_th_mag = load(THMAG_PATH)
+    cluster['origin_time'] = str(UTCDateTime(cluster['timestamp']) - prediction[4])
 
     event = {
         'cluster': cluster,
@@ -195,7 +195,7 @@ def get_locmag(cluster_data):
                         "created_at": UTCDateTime().now().datetime
                     }
 
-                    db_event_data['cluster'] = ObjectId(cluster_data['id'])
+                    db_event_data['cluster'] = ObjectId(cluster_data['_id'])
                     db_event_data['arrival_ids'] = [
                         ObjectId(arrival_pick['_id'])
                         for arrival_pick in arrivals['picks']
@@ -218,12 +218,10 @@ def get_locmag(cluster_data):
                     redis_client.delete(f"arrival_pick:{pick_id}")
 
                     return event
-                else:
-                    pass
-                    # print("id", cluster_data['id'], "pick", pick_id,": no arrival")
             if not redis_client.exists(f"cluster:{cluster_data['_id']}"):
                 print(f"Exiting cluster {cluster_data['_id']}")
                 break
+            time.sleep(ARRIVAL_POLL_SEC)
 
     except Exception as e:
         print("Error get_locmag:", e)
@@ -234,9 +232,9 @@ def check_cluster(cluster_id=None):
     try:
         print(f"Cluster: Checking cluster {cluster_id}")
         cache_data = redis_client.get(f"cluster:{cluster_id}")
-        if cache_data != None:
-            cluster_data = json.loads(cache_data)
-        event = get_locmag(cluster_data)
+        if cache_data is None:
+            return
+        event = get_locmag(json.loads(cache_data))
         
         if event != None:
             producer.send(EVENT_TOPIC, json.dumps(event).encode())
@@ -255,9 +253,10 @@ def check_cluster(cluster_id=None):
 def process_cluster(message):
     data = json.loads(message.value.decode('utf-8'))
     for cluster_data in data:
-        print(f"Cluster {cluster_data['id']}")
-        redis_client.set(f"cluster:{cluster_data['id']}", json.dumps(cluster_data), ex=BUFFER_SIZE_SEC)
-        check_cluster(cluster_id=cluster_data['id'])        
+        cluster_id = cluster_data['_id']
+        print(f"Cluster {cluster_id}")
+        redis_client.set(f"cluster:{cluster_id}", json.dumps(cluster_data), ex=BUFFER_SIZE_SEC)
+        check_cluster(cluster_id=cluster_id)
    
 
 if __name__ == "__main__":
