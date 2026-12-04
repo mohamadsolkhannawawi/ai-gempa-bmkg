@@ -6,287 +6,280 @@ os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
 os.environ.setdefault("TF_FORCE_GPU_ALLOW_GROWTH", "false")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 
-import numpy as np
-import pandas as pd
-import os, json, redis
-from dotenv import load_dotenv
-from kafka import KafkaConsumer, KafkaProducer
-import asyncio
-import traceback
-from obspy import UTCDateTime
-import tensorflow as tf
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import gc
+import json
+import math
 import time
+import traceback
+
+import numpy as np
 import pymongo
+import redis
+import tensorflow as tf
 from bson import ObjectId
+from dotenv import load_dotenv
 from joblib import load
+from kafka import KafkaConsumer, KafkaProducer
+from obspy import UTCDateTime
 
+from seisra_pipeline.context import enabled, result_fields, stage_params
+from seisra_pipeline.meta import execution_meta
+from seisra_pipeline.registry import adapter, keras_path, simulate
 
-# env constant
+# LocMag per tier (DESIGN §5.2). Every tier uses the CNN on the 8 s, 3-component window each
+# pick carries (P-Pick puts it there, so LocMag also runs when Phase Arrival is off):
+#   low: one pass on the first station, depth fixed;  medium: one pass with the scaler;
+#   high: one pass per station, weighted mean, spread -> erh/erz/magnitude uncertainty;
+#   extra_high: bootstrap over stations and pick-time jitter -> error ellipse.
+
 load_dotenv("./.env")
 KAFKA_HOST = os.getenv("kafka_host")
 KAFKA_PORT = os.getenv("kafka_port")
 REDIS_HOST = os.getenv("redis_host")
 REDIS_PORT = os.getenv("redis_port")
-
 MONGO_HOST = os.getenv("database_host")
 MONGO_PORT = os.getenv("database_port")
-
 DB_NAME = os.getenv("database_name")
-
-# Kafka topics
 CLUSTER_TOPIC = os.getenv("cluster_topic")
-ARRIVAL_PICK_TOPIC = os.getenv("arrival_pick_topic")
 EVENT_TOPIC = os.getenv("event_topic")
 
-# Other constant
 SAMPLE_RATE = 20
-BUFFER_SIZE_SEC = 60
-BUFFER_SIZE = BUFFER_SIZE_SEC * SAMPLE_RATE # 100 second
+WINDOW = 160  # model input: 160 x 3
 MODEL_PATH = "./models/cnnset_locmag_new.h5"
 SCALER_PATH = "./models/minmax_scaler_new.joblib"
-THMAG_PATH = "./models/th_mag.joblib"
 DEGRE_CONVERSION = 111.139
-MAX_WORKERS = 5
+ARRIVAL_WAIT_SEC = 40  # how long to wait for Phase Arrival when it is enabled
 ARRIVAL_POLL_SEC = 0.5
+CHI2_2D = {0.68: 2.279, 0.9: 4.605, 0.95: 5.991, 0.99: 9.210}  # chi-square, 2 degrees of freedom
 
 redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
 mongodb_client = pymongo.MongoClient(host=MONGO_HOST, port=int(MONGO_PORT), directConnection=True)
 db = mongodb_client[DB_NAME]
 event_col = db['event']
 magnitude_col = db['magnitude']
-
-# Lazy-load TF model to avoid GPU detection during startup
-tf_model = None
-def _load_tf_model():
-    global tf_model
-    if tf_model is None:
-        print("[LocMag] Loading TF model...")
-        tf_model = tf.keras.models.load_model(MODEL_PATH, compile=False)
-        print("[LocMag] TF model loaded.")
-    return tf_model
-
-scaler = load(SCALER_PATH)
-
 producer = KafkaProducer(bootstrap_servers=[f"{KAFKA_HOST}:{KAFKA_PORT}"])
-cluster_consumer = KafkaConsumer(CLUSTER_TOPIC, 
-                                    bootstrap_servers=f"{KAFKA_HOST}:{KAFKA_PORT}",
-                                    group_id=os.getenv("locmag_group", "seisra-locmag"),
-                                    auto_offset_reset='latest',
-                                    enable_auto_commit=True)
+cluster_consumer = KafkaConsumer(CLUSTER_TOPIC,
+                                 bootstrap_servers=f"{KAFKA_HOST}:{KAFKA_PORT}",
+                                 group_id=os.getenv("locmag_group", "seisra-locmag"),
+                                 auto_offset_reset='latest',
+                                 enable_auto_commit=True)
+scaler = load(SCALER_PATH)
+tf_models = {}  # path -> loaded keras model
+_stations = {}
 
-# Logging DEBUG
-TEXT = ""
-datestring_insr = lambda t: t.strftime("%Y%m%d%H%M%S") + f"{int(t.microsecond//(1e+4) - (t.microsecond//(1e+4))%(100/SAMPLE_RATE)):02d}"
-datestring = lambda t: t.strftime("%Y%m%d%H%M%S") + f"{int(t.microsecond//(1e+4)):02d}"
 
-def run_async_func_in_thread(async_func, message):
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    loop.run_until_complete(async_func(message))
-    loop.close()
+def _load_tf_model(tier=None):
+    """Lazy-load the tier's CNN (a registered model file, else the builtin one) to avoid GPU
+    detection during startup. A registered model must keep the builtin's input and output shape."""
+    path = keras_path('locmag', tier, MODEL_PATH) if tier else MODEL_PATH
+    if path not in tf_models:
+        tf_models[path] = tf.keras.models.load_model(path, compile=False)
+    return tf_models[path]
 
-# Open a file in write mode then closed
-def write(text, TEXT, filename='detection_logging'):
-    TEXT += text+'\n'
-    file = open(filename+".txt", "w")
-    file.write(TEXT)
-    file.close()
-    return TEXT
 
-def preprocessing(data):
-    return data
+def station_coords(network, code):
+    key = (network, code)
+    if key not in _stations:
+        doc = db['station'].find_one({'network': network, 'code': code}, {'latitude': 1, 'longitude': 1})
+        _stations[key] = (doc['latitude'], doc['longitude']) if doc and doc.get('latitude') is not None else None
+    return _stations[key]
 
-# TODO: currently only handles modeling algorithm
-def modeling(cluster, arrivals):
-    # TODO: handle data.value()
-    waveform = np.array([waveform for waveform in arrivals["waveform"].values()]).T
-    print(waveform.shape)
-    if len(waveform.shape)==1:
-        waveform = np.expand_dims(waveform, axis=-1)
-    if waveform.shape[-1]!=3:
-        waveform = np.concatenate([waveform, waveform, waveform], axis=-1)
-    
-    ## Normalization
-    normalize = lambda x: (x - x[0]) / 1000
-    waveform = normalize(waveform)
 
-    waveform = np.expand_dims(waveform, axis=0)
-    print("waveform shape:", waveform.shape)
-    
-    # Lazy-load TF model on first use
-    model = _load_tf_model()
-    prediction = model.predict(waveform)
-    denorm_value = scaler.inverse_transform(prediction)[0]
+def window_array(window: dict, shift: int = 0) -> np.ndarray:
+    """(160, 3) Z/N/E array; a missing component repeats Z (as before). `shift` moves the pick by samples."""
+    base = window.get('Z') or next(iter(window.values()))
+    rows = np.stack([np.asarray(window.get(c, base), dtype=float)[:WINDOW] for c in ('Z', 'N', 'E')], axis=-1)
+    if len(rows) < WINDOW:
+        rows = np.pad(rows, ((0, WINDOW - len(rows)), (0, 0)), mode='edge')
+    if shift:
+        rows = np.roll(rows, shift, axis=0)
+        if shift > 0:
+            rows[:shift] = rows[shift]
+        else:
+            rows[shift:] = rows[shift - 1]
+    return (rows - rows[0]) / 1000  # same normalisation as the previous LocMag
 
-    prediction = [round(float(pred), 4) for pred in denorm_value]
-    
-    db_station = db["station"]
 
-    station_data = db_station.find_one({'code': cluster['station']})
-    print("station_datas", station_data)
+def predict(arrays, tier=None):
+    """[dx_km, dy_km, depth_km, magnitude, origin_offset_s] for each (160, 3) array."""
+    output = _load_tf_model(tier).predict(np.stack(arrays), verbose=0)
+    return scaler.inverse_transform(output)
 
-    print("prediction", prediction)
-    cluster['origin_time'] = str(UTCDateTime(cluster['timestamp']) - prediction[4])
 
+def to_estimate(pick, prediction):
+    lat0, lon0 = pick['coords']
+    return {
+        'longitude': lon0 + prediction[0] / DEGRE_CONVERSION,
+        'latitude': lat0 + prediction[1] / DEGRE_CONVERSION,
+        'depth': float(prediction[2]),
+        'mag': float(prediction[3]),
+        'origin_time': UTCDateTime(pick['timestamp']) - float(prediction[4]),
+    }
+
+
+def km_offsets(estimates, centre):
+    """(east_km, north_km) of each estimate from `centre`."""
+    lat0 = math.radians(centre['latitude'])
+    return np.array([[(e['longitude'] - centre['longitude']) * DEGRE_CONVERSION * math.cos(lat0),
+                      (e['latitude'] - centre['latitude']) * DEGRE_CONVERSION] for e in estimates])
+
+
+def weighted_mean(estimates, weights):
+    w = np.asarray(weights, dtype=float)
+    w = w / w.sum()
+    out = {k: float(np.dot(w, [e[k] for e in estimates])) for k in ('longitude', 'latitude', 'depth', 'mag')}
+    out['origin_time'] = UTCDateTime(float(np.dot(w, [e['origin_time'].timestamp for e in estimates])))
+    return out
+
+
+def locate(params, picks, tier=None):
+    """Location, depth, magnitude and the tier's extra fields."""
+    algorithm = params['algorithm']
+    if algorithm in ('cnn_single', 'cnn_scaled'):
+        first = picks[0]
+        result = to_estimate(first, predict([window_array(first['window'])], tier)[0])
+        if algorithm == 'cnn_single':
+            result['depth'] = float(params['fixed_depth_km'])
+            result['depth_fixed'] = True
+        else:
+            result['station_magnitude'] = [{'station': f"{first['network']}.{first['station']}", 'value': round(result['mag'], 2)}]
+        return result
+
+    single = [to_estimate(p, pred) for p, pred in zip(picks, predict([window_array(p['window']) for p in picks], tier))]
+    weights = [p.get('confidence', 1.0) for p in picks]
+    if algorithm == 'cnn_multi_station':
+        result = weighted_mean(single, weights)
+        offsets = km_offsets(single, result)
+        result['erh_km'] = round(float(np.sqrt(np.average((offsets ** 2).sum(axis=1), weights=weights))), 2)
+        result['erz_km'] = round(float(np.sqrt(np.average((np.array([e['depth'] for e in single]) - result['depth']) ** 2, weights=weights))), 2)
+        result['mag_uncertainty'] = round(float(np.std([e['mag'] for e in single])), 2)
+        result['station_magnitude'] = [{'station': f"{p['network']}.{p['station']}", 'value': round(e['mag'], 2)}
+                                       for p, e in zip(picks, single)]
+        return result
+
+    # cnn_bootstrap
+    rng = np.random.default_rng(int(UTCDateTime(picks[0]['timestamp']).timestamp))
+    jitter = int(round(params['pick_jitter_sec'] * SAMPLE_RATE))
+    draws = []
+    for _ in range(params['n_bootstrap']):
+        chosen = rng.integers(0, len(picks), len(picks))
+        shifts = rng.integers(-jitter, jitter + 1, len(picks))
+        arrays = [window_array(picks[i]['window'], int(s)) for i, s in zip(chosen, shifts)]
+        estimates = [to_estimate(picks[i], pred) for i, pred in zip(chosen, predict(arrays, tier))]
+        draws.append(weighted_mean(estimates, [weights[i] for i in chosen]))
+    result = weighted_mean(draws, [1.0] * len(draws))
+    offsets = km_offsets(draws, result)
+    covariance = np.cov(offsets.T)
+    eigenvalues, eigenvectors = np.linalg.eigh(covariance)
+    scale = math.sqrt(CHI2_2D.get(params['confidence_level'], CHI2_2D[0.9]))
+    major = int(np.argmax(eigenvalues))
+    result['error_ellipse'] = {
+        'major_km': round(scale * math.sqrt(max(eigenvalues[major], 0.0)), 2),
+        'minor_km': round(scale * math.sqrt(max(eigenvalues[1 - major], 0.0)), 2),
+        'azimuth_deg': round((math.degrees(math.atan2(eigenvectors[0, major], eigenvectors[1, major])) + 360) % 180, 1),
+    }
+    result['confidence_level'] = params['confidence_level']
+    result['erh_km'] = round(float(np.sqrt(np.trace(covariance))), 2)
+    result['erz_km'] = round(float(np.std([d['depth'] for d in draws])), 2)
+    result['mag_uncertainty'] = round(float(np.std([d['mag'] for d in draws])), 2)
+    result['station_residuals'] = [
+        {'station': f"{p['network']}.{p['station']}", 'residual_km': round(float(np.hypot(*o)), 2)}
+        for p, o in zip(picks, km_offsets(single, result))
+    ]
+    return result
+
+
+def collect_arrivals(ctx, picks):
+    """Phase Arrival results for the picks, or the P picks themselves when it is off."""
+    if not enabled(ctx, 'phase_arrival'):
+        return [{'_id': p['_id'], 'timestamp': p['timestamp'], 'type': 'P', 'arrival_source': 'p_pick'} for p in picks], 'p_pick'
+    found = {}
+    deadline = time.monotonic() + ARRIVAL_WAIT_SEC
+    while len(found) < len(picks) and time.monotonic() < deadline:
+        for p in picks:
+            if p['_id'] not in found:
+                raw = redis_client.get(f"arrival_pick:{p['_id']}")
+                if raw is not None:
+                    found[p['_id']] = json.loads(raw)['picks']
+        if len(found) < len(picks):
+            time.sleep(ARRIVAL_POLL_SEC)
+    return [a for p in picks for a in found.get(p['_id'], [])], 'phase_arrival'
+
+
+def process_cluster_data(cluster):
+    ctx = cluster.get('pipeline_ctx')
+    if not ctx or not enabled(ctx, 'locmag'):
+        return None
+    params = stage_params(ctx, 'locmag')
+    picks = []
+    for p in cluster['picks']:
+        coords = station_coords(p['network'], p['station'])
+        if p.get('window') and coords:
+            picks.append({**p, 'coords': coords})
+    if not picks:
+        print(f"[LocMag] cluster {cluster['_id']}: no pick with a waveform window and station coordinates")
+        return None
+    arrivals, arrival_source = collect_arrivals(ctx, picks)
+    tier = ctx['tiers']['locmag']
+    started = time.perf_counter()
+    # a registered adapter takes (params, picks) and returns the same dict as `locate`
+    result = (adapter('locmag', tier) or (lambda pr, pk: locate(pr, pk, tier)))(params, picks)
+    latency_ms = (time.perf_counter() - started) * 1000
+    extra = {k: v for k, v in result.items() if k not in ('longitude', 'latitude', 'depth', 'mag', 'origin_time')}
+    simulated = simulate(ctx, 'locmag', extra, cluster['_id'])
+    if 'mag_uncertainty' in extra:
+        result['mag_uncertainty'] = extra['mag_uncertainty']
+    meta = execution_meta(ctx, 'locmag', metrics={'stations_used': len(picks)}, simulated=simulated,
+                          latency_ms=latency_ms)
+    magnitude = {'type': 'Mw', 'value': round(result['mag'], 2), 'modified_by': None}
+    if 'mag_uncertainty' in result:
+        magnitude['uncertainty'] = result['mag_uncertainty']
+    magnitude_id = magnitude_col.insert_one({**magnitude, 'created_at': UTCDateTime().now().datetime,
+                                             **result_fields(ctx)}).inserted_id
     event = {
-        'cluster': cluster,
-        'arrivals': arrivals['picks'],
-        'longitude': round(station_data['longitude'] + (prediction[0] / DEGRE_CONVERSION), 6),
-        'latitude': round(station_data['latitude'] + (prediction[1] / DEGRE_CONVERSION), 6),
-        'depth': prediction[2],
-        'magnitudes': [
-            {
-                'type': 'Mw',
-                # 'value': prediction[3] if prediction[3]>=5 else reg_th_mag.predict(waveform.reshape((-1, 160*3)))[0],  
-                'value': prediction[3],  
-                'modified_by': None,
-            }
-        ],
+        'cluster': {'_id': cluster['_id'], 'pick_ids': [p['_id'] for p in picks],
+                    'network': picks[0]['network'], 'station': picks[0]['station'],
+                    'timestamp': picks[0]['timestamp'], 'origin_time': str(result['origin_time'])},
+        'arrivals': arrivals,
+        'arrival_source': arrival_source,
+        'longitude': round(result['longitude'], 6),
+        'latitude': round(result['latitude'], 6),
+        'depth': round(result['depth'], 3),
+        **extra,
         'modified_by': None,
     }
-    return event
+    db_event = {
+        'name': "Earthquake " + str(result['origin_time']),
+        **event,
+        'cluster': ObjectId(cluster['_id']),
+        'origin_time': result['origin_time'].datetime,
+        'arrival_ids': [ObjectId(a['_id']) for a in arrivals if a.get('arrival_source') != 'p_pick'],
+        'magnitude_ids': [magnitude_id],
+        'created_at': UTCDateTime().now().datetime,
+        **result_fields(ctx),
+        'execution_meta': meta,
+    }
+    event_id = event_col.insert_one(db_event).inserted_id
+    message = {**event, '_id': str(event_id), 'magnitudes': [{**magnitude, '_id': str(magnitude_id)}],
+               'pipeline_ctx': ctx, 'execution_meta': meta}
+    producer.send(EVENT_TOPIC, json.dumps(message, default=str).encode())
+    print(f"[LocMag] lane {ctx['lane_id']}: event {event_id} M{magnitude['value']}")
+    return message
 
-
-def get_locmag(cluster_data):
-    try: 
-        while True: # Loop check picks with delay
-            for pick in cluster_data['picks']: 
-                # Get pick ID
-                pick_id = pick['_id']
-
-                if redis_client.exists(f'arrival_pick:{pick_id}'): # P and S exists
-                    # Get other data
-                    network = pick['network']
-                    station = pick['station']
-                    timestamp = pick['timestamp']
-                    origin_time = cluster_data['origin_time']
-
-                    # Load arrival data and preprocess the waveform
-                    arrival_data = json.loads(redis_client.get(f'arrival_pick:{pick_id}')) 
-                    print("_id", cluster_data['_id'], "pick", pick_id, ": arrival exists!")
-                    arrivals = preprocessing(arrival_data)
-                    cluster = {
-                        "_id": cluster_data['_id'],
-                        "pick_ids": [pick_id],
-                        "network": network,
-                        "station": station,
-                        "timestamp": timestamp,
-                        "origin_time": origin_time
-                    }
-                    event = modeling(cluster, arrivals)
-                    
-                    # Insert magnitude to DB
-                    db_magnitude_data = [
-                        {
-                            **magnitude_data,
-                            "created_at": UTCDateTime().now().datetime
-                        }
-                        for magnitude_data in event['magnitudes']
-                    ]
-                    magnitude_ids = magnitude_col.insert_many(db_magnitude_data).inserted_ids
-
-                    # Insert event to DB
-                    db_event_data = {
-                        # "name": geocoder.osm([event["latitude"], event["longitude"]], method='reverse'),
-                        "name": "Earthquake " + str(UTCDateTime(timestamp) - 10),
-                        **event,
-                        "created_at": UTCDateTime().now().datetime
-                    }
-
-                    db_event_data['cluster'] = ObjectId(cluster_data['_id'])
-                    db_event_data['arrival_ids'] = [
-                        ObjectId(arrival_pick['_id'])
-                        for arrival_pick in arrivals['picks']
-                    ]
-                    db_event_data['magnitude_ids'] = magnitude_ids
-                    del db_event_data['magnitudes']
-
-                    event_id = event_col.insert_one(db_event_data).inserted_id
-
-                    # Insert id to kafka data
-                    event['_id'] = str(event_id)
-                    for i, magnitude_id in enumerate(magnitude_ids):
-                        event['magnitudes'][i]['_id'] = str(magnitude_id)
-
-                    # Send data to kafka
-                    print(event)
-                    print("Sending to kafka...")
-                    print("Done")
-                    redis_client.delete(f"cluster:{cluster_data['_id']}")
-                    redis_client.delete(f"arrival_pick:{pick_id}")
-
-                    return event
-            if not redis_client.exists(f"cluster:{cluster_data['_id']}"):
-                print(f"Exiting cluster {cluster_data['_id']}")
-                break
-            time.sleep(ARRIVAL_POLL_SEC)
-
-    except Exception as e:
-        print("Error get_locmag:", e)
-        traceback.print_exc()
-
-                    
-def check_cluster(cluster_id=None):
-    try:
-        print(f"Cluster: Checking cluster {cluster_id}")
-        cache_data = redis_client.get(f"cluster:{cluster_id}")
-        if cache_data is None:
-            return
-        event = get_locmag(json.loads(cache_data))
-        
-        if event != None:
-            producer.send(EVENT_TOPIC, json.dumps(event).encode())
-
-    except Exception as e:
-        print("Error check_cluster:", e)
-        traceback.print_exc()
-        
-# async def process_phase_arrival(message):
-#     # Now only inserts the phase arrival to redis
-#     data = json.loads(message.value.decode('utf-8'))
-#     print(f"Phase {data['pick_source']}")
-
-#     redis_client.set(f"arrival_pick:{data['pick_source']}", message.value, BUFFER_SIZE_SEC)
 
 def process_cluster(message):
-    data = json.loads(message.value.decode('utf-8'))
-    for cluster_data in data:
-        cluster_id = cluster_data['_id']
-        print(f"Cluster {cluster_id}")
-        redis_client.set(f"cluster:{cluster_id}", json.dumps(cluster_data), ex=BUFFER_SIZE_SEC)
-        check_cluster(cluster_id=cluster_id)
-   
+    for cluster in json.loads(message.value.decode('utf-8')):
+        try:
+            process_cluster_data(cluster)
+        except Exception as e:
+            print("Error locmag:", e)
+            traceback.print_exc()
+
 
 if __name__ == "__main__":
+    from concurrent.futures import ThreadPoolExecutor
+
     print("Processing locmag")
-   
-    try:
-        jobs = []
-        with ThreadPoolExecutor(MAX_WORKERS) as executor:
-            for message in cluster_consumer:
-                job = executor.submit(process_cluster, message)
-                jobs.append(job)
-
-                if len(jobs) >= MAX_WORKERS:
-                    # Using as_completed still produce memory leak because it copies the tasks in its process
-                    # Would rather just wait all the available jobs in the workers instead
-                    for job in jobs:
-                        print("Deleting JOBS")
-                        # Ensure job is finished
-                        job.result()
-                        jobs.remove(job)
-
-                    # Delete all references to job
-                    del jobs
-                    jobs = []
-
-                    # Collect garbages
-                    gc.collect()
-    except Exception as e:
-        print("Error consume_clusters:", e)
-        traceback.print_exc()
-    finally:
-        if job != None:
-            job.result()
+    # clusters wait for Phase Arrival, so several run side by side
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        for message in cluster_consumer:
+            executor.submit(process_cluster, message)

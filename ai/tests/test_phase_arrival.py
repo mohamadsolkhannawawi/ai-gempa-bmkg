@@ -1,36 +1,88 @@
 import json
-from types import SimpleNamespace
+import time
 
+import numpy as np
 from bson import ObjectId
+from obspy import UTCDateTime
 
-from conftest import load_worker
+from conftest import ctx, load_worker
 
 arrival = load_worker("phase-arrival/phase-arrival_consumer.py", "phase_arrival_consumer")
+PICK = UTCDateTime("2026-12-04T01:00:10")
 
 
-def test_new_chunk_is_appended_to_cached_waveform():
-    pick_id, station_id = str(ObjectId()), str(ObjectId())
-    cached = [float(i) for i in range(100)]
-    arrival.redis_client.set(
-        f"arrival_waveform:IA.MNAI_{pick_id}",
-        json.dumps(
-            {
-                "station_id": station_id,
-                "network": "IA",
-                "station": "MNAI",
-                "starttime": "2026-12-04T01:00:00.000000Z",
-                "delta": 0.05,
-                "waveform": {"Z": cached},
-            }
-        ),
-    )
-    chunk = [1000.0 + i for i in range(100)]
-    message = {"network": "IA", "station": "MNAI", "channel": "BHZ", "waveform": chunk}
+def message(the_ctx):
+    return {"type": "pick", "scope": "live", "pick_id": str(ObjectId()), "station_id": str(ObjectId()),
+            "network": "IA", "station": "AAA", "timestamp": str(PICK), "pipeline_ctx": the_ctx}
 
-    arrival.consume_arrival_waveform(SimpleNamespace(value=json.dumps(message).encode()))
 
+def synthetic(seconds=40, p_at=15.0, s_at=22.0):
+    """Noise with a P onset on Z and a stronger S onset on N/E, sampled at 20 Hz."""
+    rng = np.random.default_rng(1)
+    t = np.arange(int(seconds * 20)) / 20
+    def burst(onset, amp, freq):
+        return np.where(t >= onset, amp * np.sin(2 * np.pi * freq * (t - onset)) * np.exp(-(t - onset) / 4), 0.0)
+    z = rng.normal(0, 1, t.size) + burst(p_at, 40, 5)
+    n = rng.normal(0, 1, t.size) + burst(p_at, 8, 5) + burst(s_at, 80, 2)
+    e = rng.normal(0, 1, t.size) + burst(p_at, 8, 5) + burst(s_at, 80, 2.5)
+    return {"Z": z, "N": n, "E": e}
+
+
+def test_low_reports_p_only_straight_away():
+    arrival.consume(json.dumps(message(ctx(p_pick="low", phase_arrival="low"))))
     topic, value = arrival.producer.sent[-1]
-    sent = json.loads(value)["waveform"]["Z"]
-    assert len(sent) == arrival.WINDOW_SIZE
-    assert sent[:100] == cached
-    assert sent[100:] == chunk[: arrival.WINDOW_SIZE - 100]
+    picks = json.loads(value)["picks"]
+    assert [p["type"] for p in picks] == ["P"] and picks[0]["p_source"] == "p_pick"
+
+
+def test_without_horizontal_components_no_s_is_reported():
+    params = arrival.stage_params(ctx(phase_arrival="medium"), "phase_arrival")
+    out = arrival.refine(message(ctx(phase_arrival="medium")), params, {"Z": np.zeros(600)}, PICK - 5)
+    assert [a[0] for a in out] == ["P"]
+
+
+def test_ar_picker_finds_p_and_s_on_synthetic_data():
+    params = arrival.stage_params(ctx(phase_arrival="medium"), "phase_arrival")
+    t0 = PICK - 15
+    p_time, s_time, dp, ds = arrival.pick_times(synthetic(), params, t0)
+    assert abs(p_time - PICK) < 1.0
+    assert s_time is not None and s_time > p_time
+    assert dp is None  # one band: no spread
+
+
+def test_high_drops_s_failing_the_sp_check(monkeypatch):
+    params = arrival.stage_params(ctx(phase_arrival="high"), "phase_arrival")
+    monkeypatch.setattr(arrival, "pick_times", lambda w, p, t0: (PICK, PICK + 0.1, None, None))
+    window = {c: np.zeros(600) for c in "ZNE"}
+    out = arrival.refine(message(ctx(phase_arrival="high")), params, window, PICK - 5)
+    assert [a[0] for a in out] == ["P"]  # S-P of 0.1 s is below sp_min_sec
+
+
+def test_extra_high_reports_band_spread():
+    params = arrival.stage_params(ctx(phase_arrival="extra_high"), "phase_arrival")
+    p_time, s_time, dp, ds = arrival.pick_times(synthetic(), params, PICK - 15)
+    assert dp is not None and dp >= 0.05
+
+
+def test_pending_pick_is_processed_once_the_buffer_covers_the_window():
+    msg = message(ctx(p_pick="medium", phase_arrival="medium"))
+    scope, station_key = arrival.consume(json.dumps(msg))
+    data = synthetic(seconds=40, p_at=15.0, s_at=22.0)
+    for comp, samples in data.items():
+        arrival.buffer.append("live", "IA.AAA", comp, PICK - 15, samples[:200].tolist())  # only 10 s so far
+    arrival.evaluate(scope, station_key)
+    assert arrival.redis_client.hget(arrival.pending_key(scope, station_key), msg["pick_id"]) is not None
+    for comp, samples in data.items():
+        arrival.buffer.append("live", "IA.AAA", comp, PICK - 5, samples[200:].tolist())
+    arrival.evaluate(scope, station_key)
+    assert arrival.redis_client.hget(arrival.pending_key(scope, station_key), msg["pick_id"]) is None
+    saved = list(arrival.arrival_col.find({"pick_source_id": ObjectId(msg["pick_id"])}))
+    assert {d["phase_type"] for d in saved} >= {"P"}
+    assert all(d["execution_meta"]["tiers"]["phase_arrival"] == "medium" for d in saved)
+
+
+def test_pending_pick_gives_up_after_timeout():
+    msg = message(ctx(p_pick="medium", phase_arrival="medium"))
+    scope, station_key = arrival.consume(json.dumps(msg))
+    arrival.evaluate(scope, station_key, now=time.time() + arrival.GIVE_UP_SEC + 1)
+    assert arrival.redis_client.hget(arrival.pending_key(scope, station_key), msg["pick_id"]) is None

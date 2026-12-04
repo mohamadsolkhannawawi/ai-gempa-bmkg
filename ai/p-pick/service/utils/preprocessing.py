@@ -11,17 +11,17 @@ EXPIRY_TIME = 10 * 60
 def detect_pick_station(segment, ncheck):
     return detect_pick(segment[...,-1], ncheck)
 
-def detect_pick(segment, ncheck):
+def detect_pick(segment, ncheck, threshold=THRESHOLD):
+    """AIC range per window; a pick where it exceeds `threshold` for `ncheck` windows (tier parameter)."""
     picks = []
     for seg in segment:
         aic = aic_simple(seg)
         picks.append(np.max(aic[np.isfinite(aic)]) - np.min(aic[np.isfinite(aic)]))
     picks = np.array(picks)
-    print(picks.max())
-    if picks.max() > THRESHOLD:
+    if picks.max() > threshold:
         # Applied ncheck
         kernel = np.ones(ncheck)
-        picks = np.where(picks >= THRESHOLD, 1, 0)
+        picks = np.where(picks >= threshold, 1, 0)
         picks = (np.convolve(np.pad(picks, len(kernel), mode="maximum")[len(kernel):-1], kernel, mode="valid")/len(kernel)).astype(int)
         # First pick only
         picks = np.pad(picks, 1)
@@ -50,10 +50,11 @@ def trace_processing(data, sampling_rate):
     return trace
 
 
-def single_channel_processing(trace, window_size, center, ncheck, r):
+def single_channel_processing(trace, window_size, center, ncheck, r, threshold=THRESHOLD, prefix=""):
+    """`prefix` keeps each lane's rolling buffer apart (DESIGN §3.4); `threshold` is the tier's AIC threshold."""
     starttime = UTCDateTime(trace.stats.starttime)
     next_starttime = starttime + (trace.stats.delta*(trace.stats.npts))
-    redis_key = f"ai_pick_{trace.stats.network}.{trace.stats.station}.{trace.stats.location}.{trace.stats.channel}" 
+    redis_key = f"{prefix}ai_pick_{trace.stats.network}.{trace.stats.station}.{trace.stats.location}.{trace.stats.channel}" 
     redis_value = {"time": [str(starttime), str(next_starttime)],
                    "data": trace.data[:].tolist(), 
                    "flag": (trace.data[:] * 0).tolist(),
@@ -165,7 +166,7 @@ def single_channel_processing(trace, window_size, center, ncheck, r):
 
             # Assign the label
             label = np.zeros(len(concatenated_flag))
-            label[-len(segment)-center+1:-center+1] = detect_pick(segment, ncheck)
+            label[-len(segment)-center+1:-center+1] = detect_pick(segment, ncheck, threshold)
             for idx in np.where(label)[0]:
                 timestamp = str(UTCDateTime(list_taken_time[0][0]) + (trace.stats.delta * idx))
                 segment_data.append({"station":trace.id, "timestamp":timestamp})

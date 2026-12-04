@@ -13,6 +13,17 @@ import fakeredis
 import mongomock
 
 AI_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(AI_DIR / "shared"))  # seisra_pipeline, mounted at /opt/seisra in containers
+
+
+def ctx(lane="lane-1", source="live", run_id=None, **tiers):
+    """A pipeline_ctx with the given tiers enabled (others disabled)."""
+    return {
+        "lane_id": lane, "org_ids": ["6b0000000000000000000001"], "run_id": run_id, "source": source,
+        "profile_version": 1, "mode": "custom", "preset": None,
+        "stages": [s for s in ("p_pick", "phase_arrival", "association", "locmag") if s in tiers],
+        "tiers": tiers, "tier_status": {s: "available" for s in tiers}, "weight": 8, "billing_weight": 8, "degraded": None,
+    }
 
 os.environ.update(
     {

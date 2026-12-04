@@ -16,13 +16,16 @@ from flask import Flask, request, jsonify
 from utils.messaging import json_serializer, \
                             send_picks_to_kafka, \
                             send_picks_to_db, \
-                            send_arrival_waveform_to_kafka
+                            send_arrival_picks
 
 from utils.preprocessing import trace_processing,\
-                                single_channel_processing, \
-                                multi_channel_processing \
-                                
+                                single_channel_processing
+from utils.tiers import StationBuffer, enrich_pick
+
+from seisra_pipeline.context import LaneDirectory, ctx_from_lane, enabled, stage_params
+from seisra_pipeline.registry import keras_path
 from config import *
+
 
 app = Flask(__name__)
 
@@ -35,10 +38,12 @@ db = None
 pick_col = None
 station_col = None
 pool = None
+lanes = None
+buffer = None
 
 def _init_clients():
     """Initialize clients inside the worker process, AFTER fork."""
-    global redis_client, producer, mongodb_client, db, pick_col, station_col, pool
+    global redis_client, producer, mongodb_client, db, pick_col, station_col, pool, lanes, buffer
     if redis_client is not None:
         return
     print("[pick_service] Initializing clients in worker process...")
@@ -59,18 +64,21 @@ def _init_clients():
     pick_col = db['pick']
     station_col = db['station']
     pool = ThreadPool(min(MAX_WORKERS, 10))
+    lanes = LaneDirectory(db)
+    buffer = StationBuffer(redis_client)
     print("[pick_service] Clients initialized.")
 
-model : tf.keras.models.Model = None
-def _load_model():
-    """Lazy-load TF model only when first prediction request arrives.
-    This allows the service to boot faster and avoid GPU detection during startup."""
-    global model
-    if model is None:
-        print("Loading TF model...")
-        model = tf.keras.models.load_model("./models/cnnset_8s_20hz_0.h5", compile=False)
-        print("TF model loaded.")
-    return model
+BUILTIN_MODEL = "./models/cnnset_8s_20hz_0.h5"
+models = {}  # path -> loaded keras model
+
+def _load_model(tier):
+    """Lazy-load the tier's CNN (a registered model file, else the builtin one) on first use,
+    so the service boots fast and skips GPU detection during startup."""
+    path = keras_path('p_pick', tier, BUILTIN_MODEL)
+    if path not in models:
+        print(f"Loading TF model {path} ...")
+        models[path] = tf.keras.models.load_model(path, compile=False)
+    return models[path]
 
 def task(message):
     try:
@@ -89,43 +97,46 @@ def task(message):
         if db_station == None:
             print("Station not found:", station_metadata)
             return
-    
-        # Produce to pick_waveform for phase pick if waveform station in pick cache
-        if redis_client.sismember('picked_station', station_as_key):
-            arrival_waveform_data = {
-                'station_id': str(db_station['_id']),
-                'network': station_metadata['network'],
-                'station': station_metadata['station'],
-                'channel': data['channel'],
-                'starttime': data['starttime'],
-                'endtime': data['endtime'],
-                'delta': data['delta'],
-                'waveform': data['waveform']
-            }
-            producer.send(ARRIVAL_WAVEFORM_TOPIC, json.dumps(arrival_waveform_data, default=str).encode())
-        
+
+        # A Workbench run carries its own context; live data runs once per lane watching the station
+        ctx_in = data.get('pipeline_ctx')
+        contexts = [ctx_in] if ctx_in else [ctx_from_lane(lane) for lane in lanes.for_station(db_station['_id'])]
+        if not contexts:
+            return 0
+        scope = ctx_in['run_id'] if ctx_in else 'live'
+
         trace = trace_processing(data, SAMPLE_RATE)
-        # station_channels = [trace.stats.channel[:-1]+ch for ch in ['E','N','Z']]
-        # station_channels = STATION_CHANNELS[trace.stats.station]
-        full_waveform, picks = single_channel_processing(trace, WINDOW_SIZE, CENTER, NCHECK, redis_client)
-        # picks = multi_channel_processing(trace, station_channels, WINDOW_SIZE, CENTER, NCHECK, redis_client)
+        component = trace.stats.channel[-1]
+        samples = trace.data.tolist()
+        buffer.append(scope, station_as_key, component, trace.stats.starttime, samples)  # Phase Arrival reads it too
 
-        print(trace.id, trace.stats.endtime, picks)
-        if picks:
-            print(full_waveform)
+        for ctx in contexts:
+            if not enabled(ctx, 'p_pick'):
+                continue
+            params = stage_params(ctx, 'p_pick')
+            if component not in params['channels']:
+                continue
+            started = time.perf_counter()
+            tier = ctx['tiers']['p_pick']
+            _, candidates = single_channel_processing(
+                trace, WINDOW_SIZE, CENTER, params['ncheck'], redis_client,
+                threshold=params['aic_threshold'], prefix=f"{ctx['lane_id']}:",
+            )
+            picks = []
+            for candidate in candidates:
+                pick = enrich_pick(candidate['timestamp'], params, buffer, scope, station_as_key,
+                                   lambda: _load_model(tier))
+                if pick is not None:
+                    picks.append({**pick, 'channel': trace.stats.channel})
+            if not picks:
+                continue
+            print(trace.id, ctx['lane_id'], [p['timestamp'] for p in picks])
+            latency_ms = (time.perf_counter() - started) * 1000
+            pick_ids = send_picks_to_db(db_station, pick_col, picks, ctx, latency_ms)
+            send_picks_to_kafka(db_station, picks, pick_ids, producer, ctx)
+            if enabled(ctx, 'phase_arrival'):
+                send_arrival_picks(db_station, picks, pick_ids, producer, ctx, scope)
 
-            pick_ids = send_picks_to_db(db_station, pick_col, picks)
-            send_picks_to_kafka(db_station, picks, pick_ids, producer)
-
-            # Insert station data to redis to store waveforms in the future
-            redis_client.sadd('picked_station', station_as_key)
-
-            # TODO: Add flow to arrival_waveform
-            send_arrival_waveform_to_kafka(db_station, full_waveform, float(trace.stats.delta), picks, pick_ids, producer)
-
-        print(f"{UTCDateTime.now()}: Picking done!")
-
-   
         gc.collect()
         return 0
     except Exception as e:
