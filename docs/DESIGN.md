@@ -89,6 +89,8 @@ Route baru:
 | `/workbench` | Data Workbench | operator+ | operator+ |
 | `/workbench/runs/:id` | Detail / compare run | operator+ | operator+ |
 | `/accept-invite` | Terima undangan (publik) | — | — |
+| `/verify-email` | Verifikasi email self-signup (publik) | — | — |
+| `/signup` | Daftar organisasi baru (publik, hanya jika `ALLOW_SELF_SIGNUP=true`) | — | — |
 
 - Setiap route diberi `meta.roles`. Guard `beforeEach` membaca profil dari `useGetProfile`;
   jika ditolak, kembali ke `/` dengan toast "Anda tidak punya akses ke halaman ini".
@@ -131,44 +133,60 @@ dan `org_ids` hanya berisi org peminta.
 
 ### 3.2 `execution_meta`
 
-Ada di setiap dokumen hasil, respons endpoint hasil, dan pesan WebSocket.
+Ada di setiap dokumen hasil (`pick`, `arrival`, `cluster`, `event`), pesan Kafka/WebSocket
+hasil, dan respons endpoint hasil. Dibuat oleh `ai/shared/seisra_pipeline/meta.py`.
 
 ```json
 {
   "source": "live",
-  "lane_id": "std-9f2c",
+  "lane_id": "std-4be1a2",
   "run_id": null,
-  "profile_version": 7,
+  "profile_version": 3,
+  "profile_versions": {"<org_id>": 7},
   "mode": "default",
   "preset": "standard",
   "stages_executed": ["p_pick", "phase_arrival", "association", "locmag"],
   "stages_skipped": [],
   "tiers": {"p_pick": "medium", "phase_arrival": "medium", "association": "medium", "locmag": "medium"},
   "tier_status": {"p_pick": "available", "phase_arrival": "available", "association": "available", "locmag": "available"},
-  "model_variants": {"p_pick": "aic_v1[medium]", "locmag": "cnnset_locmag_new[medium]"},
-  "metrics": {"latency_ms": 412, "picks_detected": 14, "clusters_formed": 2},
+  "model_variants": {"p_pick": "aic[medium]", "locmag": "cnn_scaled[medium]"},
+  "metrics": {"stations_used": 3},
   "credits": {"weight_per_station_hour": 8, "billing_weight": 8},
-  "degraded": null
+  "degraded": null,
+  "latency_ms": {"p_pick": 41.2, "phase_arrival": 180.5},
+  "simulated": {"phase_arrival": ["dt_p"]},
+  "scenario": true
 }
 ```
 
-- `degraded` = `{"reason": "quota_exhausted", "requested_profile_version": 7}` saat
-  fallback berjalan.
-- **Kepatuhan:** `tiers` dan `profile_version` harus sama dengan profil aktif org, kecuali
-  saat `degraded`.
+- `model_variants[stage]` = nama model terdaftar (§5.4) atau `<algoritma>[<tier>]` bawaan.
+- `latency_ms` = waktu proses per fase (diukur di worker) untuk fase sampai dokumen ini.
+- `simulated` (PRD D9) = field per fase yang diisi dari profil simulasi, bukan dihitung.
+  Hanya ada di Workbench atau saat `SIMULATE_TIERS=1`.
+- `scenario: true` = seluruh dokumen dibuat skenario Workbench (runner tidak menemukan hasil).
+
+- `stages_executed` = fase aktif sampai fase yang membuat dokumen itu; `stages_skipped` = fase
+  yang mati di pipeline. `profile_version` = versi lane; `profile_versions` = versi profil
+  tiap organisasi di lane itu.
+- `degraded` = `{"reason": "quota_exhausted"}` saat lane fallback; `billing_weight` lane
+  fallback = 0.
+- **Kepatuhan:** `tiers` harus sama dengan profil aktif tiap organisasi saat hasil dibuat,
+  kecuali `degraded` (dicek job `compliance_audit`).
 
 **Field bertingkat:** field yang tidak dihitung **tidak dikirim** (bukan `null`, bukan
-angka karangan).
+angka karangan). Nama field event mengikuti event lama (`longitude`, `latitude`, `depth`).
 
 ```json
-// locmag low
-{ "lat": -8.41, "lon": 116.32, "depth_km": 10, "depth_fixed": true, "mag": 4.6 }
-// locmag extra_high
-{ "lat": -8.437, "lon": 116.305, "depth_km": 14.2, "mag": 4.71, "mag_uncertainty": 0.12,
+// event, locmag low
+{ "latitude": -8.41, "longitude": 116.32, "depth": 10, "depth_fixed": true, "arrival_source": "p_pick" }
+// event, locmag extra_high
+{ "latitude": -8.437, "longitude": 116.305, "depth": 14.2, "mag_uncertainty": 0.12,
   "erh_km": 3.1, "erz_km": 5.4, "confidence_level": 0.9,
   "error_ellipse": {"major_km": 3.8, "minor_km": 2.2, "azimuth_deg": 41},
-  "station_residuals": [{"station": "IA.MNAI", "residual_s": 0.21}] }
+  "station_residuals": [{"station": "IA.MNAI", "residual_km": 2.1}], "arrival_source": "phase_arrival" }
 ```
+
+Magnitudo tetap di koleksi `magnitude` (`type`, `value`, dan `uncertainty` bila dihitung).
 
 ### 3.3 Koleksi MongoDB
 
@@ -176,72 +194,65 @@ Koleksi yang sudah ada dan berubah:
 
 | Koleksi | Perubahan |
 |---|---|
-| `user` | + `org_id`, `role: superadmin\|org_admin\|operator\|viewer`, `must_change_password`, `email`, `email_verified`, `invited_by`. Field `stations[]`/`disable_stations[]` digantikan `org_stations`. |
-| `station` | + `owner_org_id` (null = katalog bersama). Seed tidak menghapus stasiun ber-`owner_org_id`. |
-| `pick`, `arrival`, `cluster`, `event`, `magnitude` | + `org_ids[]`, `source: live\|sandbox`, `run_id`, `execution_meta`, field bertingkat §3.2. |
-| `pipeline_config` | Digantikan `pipeline_profiles`; dibaca sekali untuk migrasi lalu dibiarkan. |
+| `user` | + `org_id`, `role: superadmin\|org_admin\|operator\|viewer`, `is_active`, `must_change_password`, `email`, `email_verified`, `invited_by`, `legacy_role` (migrasi). `stations[]` dimigrasikan ke `org_stations`. |
+| `station` | + `owner_org_id` (null = katalog bersama), `seeded` (dibuat seed CSV). Seed hanya menghapus dokumen `seeded`. |
+| `pick`, `arrival`, `cluster`, `event`, `magnitude` | + `org_ids[]`, `source: live\|sandbox`, `run_id`, `lane_id`, `execution_meta`, field bertingkat §5.2. Data lama di-backfill ke org Default (`migrate_orgs.py`). |
+| `pipeline_config` | Tidak dipakai lagi (digantikan `pipeline_profiles`). |
 
 Koleksi baru:
 
-| Koleksi | Field utama | Index |
-|---|---|---|
-| `organizations` | `name, slug, created_at, status: active\|frozen, settings{workbench_max_credits_per_run, fallback_station_ids[]}` | `slug` unik |
-| `org_stations` | `org_id, station_id, enabled, added_at` | (`org_id`,`station_id`) unik |
-| `invites` | `org_id, email_or_username, role, token_hash, expires_at, accepted_at` | `token_hash` unik |
-| `plans` | `plan_id, name, price_idr, monthly_credits, station_quota, max_tier, is_default, is_free, active` | `plan_id` unik |
-| `pricing_catalog` | `stage, tier, weight, status: available\|preview\|planned, version, updated_by, updated_at` | (`stage`,`tier`) unik |
-| `model_registry` | `stage, tier, model_id, version, metrics{}, benchmark_version, status, released_at` | (`stage`,`tier`,`version`) |
-| `subscriptions` | `org_id, plan_id, period_start, period_end, status: active\|past_due\|canceled, provider, price_snapshot_idr` | `org_id` |
-| `pipeline_profiles` | `org_id, mode: default\|custom, preset, spec, spec_hash, version, billing_weight, active, lane_id, draft_spec` | (`org_id`,`active`) |
-| `credit_ledger` | `org_id, period, type: grant\|usage\|topup\|reservation\|release\|adjustment, millicredits (±), ref, at` | (`org_id`,`period`,`at`) |
-| `subscription_events` | `org_id, type, from, to, actor_id, at` | (`org_id`,`at`) |
-| `quotes` | `quote_id, org_id, items[], total_idr, catalog_version, expires_at` | `quote_id` unik, TTL `expires_at` |
-| `invoices` | `org_id, quote_id, amount_idr, status: pending\|paid\|void, provider, provider_ref, paid_at, marked_by` | (`org_id`,`status`) |
-| `analysis_runs` | `run_id, org_id, created_by, source_type: upload\|fdsn\|snapshot, inputs{}, spec, compare_group_id, status, progress{}, credits_reserved, credits_charged, execution_meta, created_at, finished_at` | (`org_id`,`created_at`) |
-| `notifications` | `org_id, type: credits_80\|credits_100\|fallback_on\|fallback_off, read_by[], at` | (`org_id`,`at`) |
+| Koleksi | Field utama |
+|---|---|
+| `organizations` | `name, slug, created_at, status: active\|frozen, credits_exhausted, settings{workbench_max_credits_per_run, fallback_station_ids[]}` |
+| `org_stations` | `org_id, station_id, enabled, added_at` |
+| `invites` | `org_id, email_or_username, role, token_hash, invited_by, expires_at, accepted_at` |
+| `plans` | `plan_id, name, price_idr, monthly_credits, station_quota, max_tier, is_default, is_free, purchasable, contact_only, active, sort` (+ baris `topup`: `price_idr_per_10k`) |
+| `pricing_catalog` | `stage, tier, weight, status: available\|preview\|planned, version, updated_by, updated_at` |
+| `model_registry` | `stage, tier, model_id, version, metrics{}, benchmark_version, status, released_at, registered_by` |
+| `subscriptions` | `org_id, plan_id, pending_plan_id, period_start, period_end, status, provider, price_snapshot_idr, migrated` |
+| `pipeline_profiles` | `org_id, mode: default\|custom, preset, spec, spec_hash, version, weight, billing_weight, active, draft_spec, created_by, created_at` |
+| `pipeline_lanes` | `lane_id, source: live, spec, spec_hash, mode, preset, weight, billing_weight, tier_status, degraded, stations[], org_ids[], profile_versions{}, version, updated_at` — dibaca worker AI |
+| `credit_ledger` | `org_id, period, bucket: plan\|topup, type: grant\|usage\|topup\|reservation\|release\|adjustment, millicredits (±), kind: live\|workbench, ref, at` (append-only) |
+| `subscription_events` | `org_id, type, from, to, actor_id, at` |
+| `quotes` | `quote_id, org_id, items[], total_idr, catalog_version, expires_at` |
+| `invoices` | `number, org_id, quote_id, items[], amount_idr, status: pending\|paid\|void, provider, provider_ref, marked_by, marked_at` |
+| `uploads` | `upload_id, org_id, created_by, dir, summary{stations[], start, end, station_hours, *_csv}` |
+| `analysis_runs` | `run_id, org_id, created_by, source_type: upload\|fdsn\|snapshot, inputs{}, spec, spec_hash, tier_status, weight, billing_weight, compare_group_id, status: queued\|running\|done\|failed, progress{}, station_hours, credits_reserved, credits_charged, refunded, error, created_at, finished_at, label` |
+| `station_imports` | `preview_id, org_id, rows[], created_by, expires_at` |
+| `notifications` | `org_id, type: credits_80\|credits_100\|fallback_on\|fallback_off, period, read_by[], at` |
+| `alerts` | `type: compliance_mismatch\|ledger_duplicate\|ledger_negative_plan, …, resolved` |
 
-Index koleksi hasil: (`org_ids`,`source`,`timestamp`) dan (`run_id`).
+Index dibuat oleh `services/api/scripts/ensure_indexes.py`.
 
 **Aturan nilai:**
-- Uang = integer Rupiah. Kredit = integer **mili-kredit** (1 kredit = 1000).
-- Waktu = UTC ISO-8601.
+- Uang = integer Rupiah. Kredit = integer **mili-kredit** (1 kredit = 1000); API
+  menampilkan kredit (desimal maks. 3 digit).
+- Waktu = UTC.
 
 ### 3.4 Key Redis
 
-Key pipeline AI ada di `redis-ai` (tanpa eviksi, wajib TTL). `credits:*` dan `*_history`
-ada di Redis utama.
+Key pipeline AI ada di `redis-ai` (tanpa eviksi, wajib TTL). `*_history` ada di Redis utama.
+Profil lane **tidak** di Redis: worker membaca koleksi `pipeline_lanes` (cache 10 detik).
 
 | Key | Isi | TTL |
 |---|---|---|
-| `pipeline:lane:{lane_id}` | `{version, spec, stations[], org_ids[]}` | tanpa TTL; dihapus saat lane tidak dipakai |
-| `{lane_id}:ai_pick_{N.S.L.C}` | Buffer pick per lane (menggantikan `ai_pick_*`) | 600 s |
-| `{lane_id}:arrival_pick:{pick_id}` | Arrival per lane | 60 s |
-| `{lane_id}:cluster:{id}` | Cluster per lane | 60 s |
-| `picked_station` | Set stasiun yang baru di-pick (sudah ada; nanti per lane) | tanpa TTL; ukurannya dibatasi jumlah stasiun |
-| `credits:{org_id}` | Saldo mili-kredit (cache ledger) | 5 menit |
-| `{N.S.L.C}_history` | Waveform terbaru (sudah ada) | dikelola flusher |
+| `{lane_id}:ai_pick_{N.S.L.C}` | Stream buffer detektor AIC per lane | 600 s |
+| `buf:{scope}:{N.S}:{Z\|N\|E}` | Waveform 20 Hz terakhir per stasiun (`scope` = `live` atau run id); ditulis P-Pick, dibaca P-Pick & Phase Arrival | 600 s; isi 60 s (live) / 300 s (run) |
+| `pa:pending:{scope}:{N.S}` | Hash pick yang menunggu jendela Phase Arrival | 300 s |
+| `arrival_pick:{pick_id}` | Hasil Phase Arrival untuk LocMag (pick id sudah unik per lane) | 60 s |
+| `{lane_id}:assoc:picks` | Sorted set pick yang menunggu asosiasi (medium/high) | 4 × `window_sec` |
+| `{N.S.L.C}_history` | Waveform terbaru dari seedlink (sudah ada) | dikelola flusher |
 
 ### 3.5 Profil tier bersama (`shared/tier-profiles.json`)
 
-Satu sumber untuk worker, API, dan fixture preview.
-
-```json
-{
-  "version": 1,
-  "weights": {"low": 1, "medium": 2, "high": 4, "extra_high": 7},
-  "stages": {
-    "p_pick": {
-      "low":    {"algorithm": "aic", "channels": ["Z"], "aic_threshold": 800, "ncheck": 6},
-      "medium": {"algorithm": "aic", "channels": ["Z","N","E"], "aic_threshold": 500, "ncheck": 4},
-      "high":   {"algorithm": "cnn", "model": "cnnset_8s_20hz_0", "prob_threshold": 0.5, "overlap": 0.75},
-      "extra_high": {"algorithm": "aic+cnn", "prob_threshold": 0.5, "require_components": 3}
-    }
-  }
-}
-```
-
-Angka di atas adalah titik awal untuk dikalibrasi pada replay F0. Struktur lengkap untuk
-keempat fase mengikuti §5.
+Satu sumber untuk worker, API (`PricingService`, compiler), dan fixture preview. Isinya:
+`stages`, `tiers`, `weights`, `default_status` (status awal saat seed katalog), `presets`
+(`hemat`/`standard`/`presisi`), `fallback` (`tier: low`, `max_stations: 5`), dan `params`
+per fase × tier (lihat §5.2). Parameter `ar_pick` disetel untuk data 20 Hz. Tambahan
+mode demo (§5.4): `models` (model terlatih terdaftar per fase × tier, awalnya kosong),
+`simulation` (rentang nilai field per fase × tier; `[a, b]` = uniform, list lain = pilih
+satu, skalar = tetap; Phase Arrival per fase `P`/`S`), dan `scenario` (Vp, Vs, rentang
+magnitudo per tier LocMag, rentang kedalaman).
 
 ## 4. Kontrak API
 
@@ -252,7 +263,7 @@ Semua endpoint butuh token kecuali yang ditandai **publik**.
 
 | Method & path | Role | Request → Response (`data`) |
 |---|---|---|
-| `GET /pipeline/catalog` | semua | `{stages: {p_pick: {low: {weight, status, model_card?}, …}}, presets[]}` |
+| `GET /pipeline/catalog` | semua | `{stages: {p_pick: {low: {weight, status, model_card?, model?}, …}}, presets[], simulate_live}`. `model` = `model_id`/`file`/`entry` yang terdaftar di `models` (API tidak memeriksa file; worker yang tidak menemukan file kembali ke algoritma bawaan dan mencatat log); tanpa `model` = algoritma bawaan. |
 | `GET /pipeline/profile` | semua | Profil aktif org + `draft_spec` |
 | `POST /pipeline/compile` | semua | `{stages, context: live\|workbench}` → `{valid, errors[], warnings[], spec_hash, tier_status}` |
 | `POST /pipeline/estimate` | semua | `{stages}` → `{weight_per_station_hour, lines[], monthly_credits_estimate, credits_left, exhaust_date_estimate}` |
@@ -299,6 +310,7 @@ Contoh `compile`:
 | `POST /billing/quote` | org_admin | `{plan_id}` atau `{topup_credits}` → `{quote_id, items[], total_idr, expires_at}` (15 menit) |
 | `POST /billing/checkout` | org_admin | `{quote_id}` → invoice `pending` lewat `PaymentProvider` |
 | `GET /billing/invoices` | org_admin, superadmin | Daftar invoice |
+| `GET /billing/notifications`, `POST /billing/notifications/{id}/read` | semua | Notifikasi kredit periode ini |
 | `POST /billing/invoices/{id}/mark` | superadmin | `{status: paid\|void}` → terapkan plan/top-up jika `paid` |
 | `POST /billing/webhook/{provider}` | **publik** (verifikasi signature) | Disiapkan untuk gateway; belum aktif |
 
@@ -316,21 +328,32 @@ Contoh `compile`:
 | `GET /org/members`, `PUT /org/members/{id}`, `DELETE /org/members/{id}` | org_admin | Kelola anggota & role |
 | `POST /org/members/{id}/reset-password` | org_admin | Password sementara (tampil sekali) + `must_change_password` |
 | `GET/PUT /org/settings` | org_admin | `settings` organisasi |
-| `GET/POST/PUT /admin/orgs`, `/admin/plans`, `/admin/catalog`, `/admin/models` | superadmin | Kelola katalog |
+| `GET/POST /admin/orgs`, `PUT /admin/orgs/{id}` (`status` dan/atau `plan_id` kontrak) | superadmin | Kelola organisasi |
+| `GET /admin/plans`, `PUT /admin/plans/{plan_id}` | superadmin | Harga, kredit, kuota, `max_tier` |
+| `GET /admin/catalog`, `PUT /admin/catalog/{stage}/{tier}` | superadmin | Bobot & status tier; naik ke `available` butuh model card `available` |
+| `GET/POST /admin/models` | superadmin | Model card (§5.3) |
+| `GET /admin/alerts`, `PUT /admin/alerts/{id}` | superadmin | Temuan audit kepatuhan & ledger |
 
-Contoh `GET /user/me`:
+Contoh `GET /user/me`. Field user tetap di level atas, sehingga frontend lama tidak rusak.
+`org`, `plan`, `credits`, dan `pipeline` ditambahkan di sebelahnya; isi `plan`/`credits`/`pipeline`
+sama dengan `GET /billing/summary`.
 
 ```json
-{ "user": {"username": "…", "role": "org_admin", "must_change_password": false},
-  "org": {"id": "org_a", "name": "…"},
-  "plan": {"id": "free", "name": "Gratis", "max_tier": "medium", "station_quota": 5,
-           "stations_used": 5, "period_end": "2027-01-04"},
-  "credits": {"monthly": 30000, "topup": 0, "used": 21400, "left": 8600,
-              "exhaust_date_estimate": "2026-12-29", "exhausted": false},
+{ "_id": "…", "username": "…", "role": "org_admin", "region": "…", "org_id": "…",
+  "must_change_password": false,
+  "org": {"id": "org_a", "name": "…", "slug": "…"},
+  "plan": {"id": "free", "name": "Gratis", "price_idr": 0, "max_tier": "medium", "station_quota": 5,
+           "stations_used": 5, "period_start": "…", "period_end": "2027-01-04", "pending_plan_id": null},
+  "credits": {"monthly": 30000, "topup": 0, "used": 21400, "left": 8600, "used_pct": 71,
+              "rate_per_hour": 40, "exhaust_date_estimate": "2026-12-29", "exhausted": false},
   "pipeline": {"mode": "default", "preset": "standard", "version": 7,
+               "spec": {"p_pick": {"enabled": true, "tier": "medium"}, "…": {}},
                "tiers": {"p_pick": "medium", "phase_arrival": "medium", "association": "medium", "locmag": "medium"},
-               "weight_per_station_hour": 8} }
+               "weight_per_station_hour": 8, "billing_weight": 8, "draft_spec": null},
+  "simulate_live": false }
 ```
+
+`simulate_live` = server memakai `SIMULATE_TIERS=1` (PRD D9); UI menampilkan banner demo.
 
 Kredit di respons API ditampilkan dalam satuan kredit (desimal maks. 3 digit). Ledger
 menyimpan mili-kredit.
@@ -354,12 +377,17 @@ lalu dihapus.
 
 | Method & path | Role | Fungsi |
 |---|---|---|
-| `POST /runs/estimate` | operator+ | `{source, inputs, spec}` → `{station_hours, weight, credits, credits_left}` |
-| `POST /runs` | operator+ | multipart (file + JSON) atau JSON (FDSN/snapshot) → `{run_id, status: queued}`; kredit dicadangkan; saldo kurang → `402 CREDITS_EXHAUSTED` |
+| `POST /runs/upload` | operator+ | multipart `file` (`.mseed/.miniseed/.sac/.zip`) → `{upload_id, summary{stations[], start, end, station_hours, *_csv}, unknown_stations[]}` |
+| `POST /runs/estimate` | operator+ | `{source_type, inputs{upload_id \| stations[]+start+end+server \| stations[]+minutes}, spec \| specs[2]}` → `{runs[{valid, errors, warnings, station_hours, credits}], credits_left}` |
+| `POST /runs` | operator+ | sama dengan estimate + `label` → run dibuat (`queued`), kredit dicadangkan. Dua `specs` = mode bandingkan (`compare_group_id` sama). Error: `402 CREDITS_EXHAUSTED`, `400 RUN_TOO_EXPENSIVE`, `400 UNKNOWN_STATIONS` |
 | `GET /runs?compare_group&page` | operator+ | Daftar run org |
-| `GET /runs/{id}` | operator+ | Status, progres per fase, `execution_meta`, kredit |
-| `GET /runs/{id}/results` | operator+ | Pick/arrival/cluster/event milik run |
-| `DELETE /runs/{id}` | pembuat, org_admin | Hapus run + file |
+| `GET /runs/{id}` | operator+ | Status (`queued/running/done/failed`), progres, kredit, `error` |
+| `GET /runs/{id}/results` | operator+ | `{pick[], arrival[], cluster[], event[]}` milik run. Pick/arrival diberi `station` (`NET.CODE`), event diberi `magnitudes[]` (dokumen koleksi `magnitude`) |
+| `GET /runs/{id}/waveform?station=` | operator+ | `[{station, components: {Z\|N\|E: {start, delta, data[]}}}]` dari `/archive/runs/{id}/input.mseed` (disimpan runner, 20 Hz). Diringkas min/max ke ≤ 1.500 titik, maks. 12 stasiun |
+| `DELETE /runs/{id}` | pembuat, org_admin | Hapus run, hasilnya (termasuk magnitudo dan folder run), dan file unggahan bila tidak dipakai run lain |
+
+Run gagal → kredit dikembalikan oleh job `settle_runs`. Run selesai → `credits_charged` =
+`credits_reserved` (biaya ditentukan oleh durasi data, bukan jumlah hasil).
 
 **Input yang diterima:**
 
@@ -378,7 +406,9 @@ Ekstraksi zip menolak path traversal dan symlink.
 
 Endpoint hasil yang ada (`/pick/*`, `/arrival/*`, `/cluster/*`, `/event/*`, `/origin/*`)
 mendapat:
-- filter otomatis `org_ids ∋ org user` dan `source=live` (kecuali diberi `run_id`);
+- filter otomatis `org_ids ∋ org user` dan `source ≠ sandbox` lewat `auth.scope.scoped(db, user)`
+  (superadmin melihat semua organisasi); hasil Workbench hanya lewat `/runs/{id}/results`;
+- commit event memeriksa event itu terlihat oleh user;
 - field `execution_meta` di setiap item;
 - auth wajib, termasuk `GET /pick/getbystation`.
 
@@ -392,8 +422,14 @@ mendapat:
 ### 4.8 Error
 
 ```json
-{ "status": false, "code": "TIER_ABOVE_PLAN", "message": "Tier High tidak tersedia di plan Gratis.", "detail": {"stage": "p_pick"} }
+{ "status": false, "success": false, "code": "TIER_ABOVE_PLAN", "message": "Tier ini tidak tersedia di plan Anda.", "detail": {"…": "hasil compile"} }
 ```
+
+Error tanpa kode khusus (mis. dari auth) memakai status HTTP sebagai `code` (`401`, `403`).
+`ApiError` (`services/api/utils/errors.py`) membawa kode string. Kode tambahan yang dipakai:
+`INVITE_INVALID`, `TOKEN_INVALID`, `EMAIL_NOT_VERIFIED` (pesan login), `MODEL_CARD_REQUIRED`,
+`PLAN_NOT_AVAILABLE`, `PLAN_ALREADY_ACTIVE`, `TOPUP_MULTIPLE_OF_10000`, `INVOICE_NOT_PENDING`,
+`NOT_IMPLEMENTED`.
 
 | HTTP | Kode |
 |---|---|
@@ -402,7 +438,7 @@ mendapat:
 | 403 | `FORBIDDEN`, `ORG_FROZEN` |
 | 402 | `CREDITS_EXHAUSTED` |
 | 404 | `NOT_FOUND` |
-| 409 | `STATION_QUOTA_EXCEEDED`, `QUOTE_EXPIRED`, `CATALOG_CHANGED`, `DUPLICATE` |
+| 409 | `STATION_QUOTA_EXCEEDED`, `QUOTE_EXPIRED`, `CATALOG_CHANGED`, `DUPLICATE`, `LANES_FULL`, `RUN_ACTIVE` |
 | 413 | `UPLOAD_TOO_LARGE` |
 
 Exception handler global diperbaiki agar mengembalikan status HTTP yang sebenarnya.
@@ -419,44 +455,50 @@ Exception handler global diperbaiki agar mengembalikan status HTTP yang sebenarn
 
 ### 5.2 Matriks per fase
 
-Kolom **Target** = status setelah F3. Model khusus per tier (F6) menggantikan baris ini
-lewat registry tanpa mengubah kontrak.
+Status = nilai awal di `default_status` (bisa diubah superadmin). Parameter persisnya ada di
+`shared/tier-profiles.json`. Model khusus per tier (F6) menggantikan baris ini tanpa mengubah
+kontrak. Setiap pick membawa jendela waveform 8 s × 3 komponen ke LocMag lewat Kafka (tidak
+disimpan di MongoDB).
 
-**P-Pick**
+**P-Pick** (`ai/p-pick/service`)
 
-| Tier | Algoritma & parameter | Field tambahan | Target |
+| Tier | Algoritma | Field tambahan | Status |
 |---|---|---|---|
-| low | AIC, threshold dinaikkan, kanal Z saja, `ncheck` lebih besar | — | available |
-| medium | AIC parameter saat ini, 3 kanal | `snr_db` | available |
-| high | CNN `cnnset_8s_20hz_0`, ambang probabilitas, overlap 75% | `confidence`, `pick_quality` (A/B/C) | preview |
-| extra_high | Konsensus AIC + CNN + cek 3 komponen | + `uncertainty_sec` | preview |
+| low | AIC, ambang 800, `ncheck` 6, kanal Z saja | — | available |
+| medium | AIC, ambang 500, `ncheck` 4, 3 kanal (perilaku lama) | `snr_db` | available |
+| high | Kandidat AIC (ambang 300) dikonfirmasi CNN `cnnset_8s_20hz_0` (prob ≥ 0,5) | + `confidence`, `pick_quality` (A/B/C) | preview |
+| extra_high | Seperti high, prob ≥ 0,7, wajib 3 komponen | + `uncertainty_sec` (sebaran minimum AIC antar komponen) | preview |
 
-**Phase Arrival**
+**Phase Arrival** (`ai/phase-arrival`)
 
-| Tier | Algoritma & parameter | Field tambahan | Target |
+| Tier | Algoritma | Field tambahan | Status |
 |---|---|---|---|
-| low | Konfirmasi P dari pick; S tidak dihitung | `p_time` | available |
-| medium | `obspy.signal.trigger.ar_pick` (P+S) pada Z/N/E | `s_time` | available |
-| high | `ar_pick` jendela rapat + cek konsistensi S−P dan Vp/Vs | + `sp_interval`, `vpvs_ratio` | available |
-| extra_high | high + refinement korelasi silang sub-sampel | + `dt_p`, `dt_s` | preview |
+| low | Konfirmasi P dari pick; S tidak dihitung | `p_source` | available |
+| medium | `obspy.signal.trigger.ar_pick` (P+S) pada Z/N/E, jendela −5…+25 s; P di luar ±2 s dari pick → P pick dipakai | + S bila terdeteksi | available |
+| high | Seperti medium dengan jendela STA/LTA lebih rapat + uji 0,5 ≤ S−P ≤ 60 s | + `sp_interval` | available |
+| extra_high | high diulang pada 3 pita frekuensi; median sebagai waktu tiba | + `dt_p`, `dt_s` (sebaran antar pita) | preview |
 
-**Association**
+Tanpa komponen horizontal, semua tier hanya melaporkan P (S tidak dikirim).
 
-| Tier | Algoritma & parameter | Field tambahan | Target |
+**Association** (`ai/association`)
+
+| Tier | Algoritma | Field tambahan | Status |
 |---|---|---|---|
-| low | Per-pick (perilaku saat ini): event 1 stasiun | `n_stations` = 1 | available |
-| medium | Grouping jendela waktu + jarak stasiun, `min_stations=3` | `n_stations`, `station_ids` | available |
-| high | DBSCAN ruang-waktu dengan travel-time 1D, `min_stations=3` | + `azimuth_gap`, `rms_residual` | available |
-| extra_high | Probabilistik (GaMMA/PyOcto) + pruning outlier | + `association_score` | planned |
+| low | Per-pick (perilaku lama): cluster 1 stasiun | `n_stations` = 1 | available |
+| medium | Pick dalam 30 s dari stasiun ≤ 300 km dari stasiun pertama, min. 3 stasiun | `n_stations`, `station_ids` | available |
+| high | DBSCAN pada estimasi waktu asal t − d/Vp (Vp 6 km/s, eps 2 s), min. 3 stasiun ≤ 500 km | + `azimuth_gap`, `rms_residual` | available |
+| extra_high | DBSCAN travel-time lebih rapat (eps 1,5 s, jendela 60 s, ≤ 600 km). Pengganti sementara model probabilistik (GaMMA/PyOcto, F6) | sama dengan high; `association_probability` hanya dari simulasi (§5.4) | preview |
 
-**LocMag**
+**LocMag** (`ai/locmag`)
 
-| Tier | Algoritma & parameter | Field tambahan | Target |
+| Tier | Algoritma | Field tambahan | Status |
 |---|---|---|---|
-| low | CNN single-pass, kedalaman tetap 10 km | `depth_fixed: true` | available |
-| medium | CNN + `minmax_scaler_new` (perilaku saat ini setelah perbaikan) | `station_magnitude` | available |
-| high | CNN per stasiun dalam cluster → rata-rata berbobot | + `erh_km`, `erz_km`, `mag_uncertainty` | available |
-| extra_high | Bootstrap perturbasi waktu pick → elips error | + `error_ellipse`, `confidence_level`, `station_residuals[]` | preview |
+| low | CNN satu kali pada stasiun pertama, kedalaman tetap 10 km | `depth_fixed: true` | available |
+| medium | CNN + scaler pada stasiun pertama (perilaku lama) | `station_magnitude` | available |
+| high | CNN per stasiun → rata-rata berbobot (bobot = `confidence` pick) | + `erh_km`, `erz_km`, `mag_uncertainty` | available |
+| extra_high | Bootstrap 20× (stasiun diambil ulang, waktu pick digeser ±0,1 s) | + `error_ellipse`, `confidence_level`, `station_residuals[]` | preview |
+
+Semua event membawa `arrival_source`: `phase_arrival` atau `p_pick` (Phase Arrival mati).
 
 ### 5.3 Model card & benchmark
 
@@ -475,6 +517,42 @@ lewat registry tanpa mengubah kontrak.
 
 Status naik ke `available` hanya jika metrik utama lebih baik secara bermakna dari tier
 `available` di bawahnya, pada dataset benchmark beku yang sama.
+
+### 5.4 Registry model, simulasi & skenario (PRD D9)
+
+`ai/shared/seisra_pipeline/registry.py` memilih eksekusi per (fase, tier):
+
+1. **Model terdaftar** di `models` (`shared/tier-profiles.json`), file-nya ada di
+   `MODELS_DIR` (compose: `./models:/models:ro`). File hilang → log + lanjut ke langkah 2.
+2. **Algoritma bawaan** (§5.2).
+3. **Simulasi** melengkapi field di `simulation[stage][tier]` yang **belum** ada di dokumen,
+   hanya untuk `source=sandbox` atau `SIMULATE_TIERS=1`. Nilai deterministik (seed sha256
+   dari id dokumen), dicatat di `execution_meta.simulated`. Cluster association hanya
+   disimulasikan bila > 1 stasiun.
+
+Format pendaftaran (detail di `models/README.md`):
+
+```json
+"models": {
+  "p_pick": {"high": {"file": "p_pick_high_v1.h5"}},
+  "association": {"extra_high": {"entry": "gamma_adapter:associate", "model_id": "gamma-v1"}}
+}
+```
+
+| Fase | `file` (Keras) | `entry` (`modul:fungsi` Python di `MODELS_DIR`) |
+|---|---|---|
+| P-Pick | input (n, 160, 3) → probabilitas P (n, 1); menggantikan CNN bawaan | — |
+| Phase Arrival | — | `fn(pick, params, window, t0) → [(phase, UTCDateTime, fields)]` |
+| Association | — | `fn(ctx, params, candidates) → [(picks, origin_time, fields)]` |
+| LocMag | input (n, 160, 3) → 5 nilai ter-skala (seperti model bawaan) | `fn(params, picks) → dict` seperti `locate()` |
+
+**Skenario Workbench** (`services/runner/scenario.py`, `RUNNER_SCENARIO=1`, default aktif):
+bila setelah pipeline selesai sebuah koleksi run masih kosong, runner membuat hasil contoh
+dari waveform yang diunggah, sesuai fase aktif dan tier: pick di puncak STA/LTA kanal Z,
+arrival P (+S dari jarak ke centroid stasiun bila Phase Arrival ≥ medium dan ada N/E),
+cluster (low: satu per pick), event + `magnitude` (low: kedalaman tetap 10 km). Semua
+dokumen membawa `scenario: true` di dokumen dan `execution_meta`. Live tidak pernah
+memakai skenario.
 
 ## 6. Desain halaman
 
@@ -564,12 +642,21 @@ Status naik ke `available` hanya jika metrik utama lebih baik secara bermakna da
   diletakkan di atas waveform.
 - Status run (`queued`/`running`/`done`/`failed`) dengan progres per fase. Polling
   `GET /runs/{id}` tiap 3 detik sampai selesai.
+- **Terimplementasi (F5.8):** `/workbench` (panel input + riwayat run) dan
+  `/workbench/runs/:id` (kartu per run, tabel metrik A|B yang dihitung dari hasil
+  tersimpan, tabel event dengan ketidakpastian hanya bila tier menghitungnya).
+- **Ditambah (D9):** tabel metrik per fase (jumlah pick, confidence rata-rata, latensi tiap
+  fase dari `execution_meta.latency_ms`, arrival P/S, cluster, stasiun per cluster, event,
+  magnitudo, ERH); fase mati tampil "fase mati"; catatan field simulasi dan fase skenario;
+  waveform Z/N/E (`RunWaveform`, SVG) per stasiun dengan garis P (`--pick-p`) dan S
+  (`--pick-s`), run B putus-putus; tabel event (magnitudo, ketidakpastian, `TierBadges`);
+  tabel pick & arrival per stasiun.
 
 ### 6.5 Stasiun, anggota, organisasi
 
 | Halaman | Isi |
 |---|---|
-| `/config/station` | Tab **Katalog** (peta + tabel + filter, centang aktif), **Stasiun Org** (status Online/Terlambat/Mati, toggle aktif), **Import** (upload → tabel pratinjau valid/duplikat/error → konfirmasi). Header berisi progress kuota (`progress progress-primary`, `12 / 15 stasiun`). Form manual memakai `station-form.vue` + tombol "Tes koneksi" yang menampilkan kanal tersedia. |
+| `/config/station` | Tab **Katalog** (peta + tabel + filter, centang aktif), **Stasiun Org** (status Online/Terlambat/Mati, toggle aktif), **Import** (upload → tabel pratinjau valid/duplikat/error → konfirmasi). Header berisi progress kuota (`progress progress-primary`, `12 / 15 stasiun`). Form manual (modal di halaman yang sama; `station-form.vue` lama dihapus) + tombol "Tes koneksi" yang menampilkan kanal tersedia. |
 | `/config/user` | Tabel anggota (username, role, status undangan), tombol "Undang" (modal: email/username + role → link salin), aksi ubah role, nonaktifkan, reset password (password sementara tampil sekali). |
 | `/config/organization` | Nama org, batas kredit per run Workbench, urutan stasiun prioritas fallback (drag list maks. 5). |
 | Onboarding | Org baru: banner "Plan Gratis aktif · 30.000 kredit/bulan · pipeline Standard" → modal 2 langkah: pilih maks. 5 stasiun (estimasi kredit tampil), lalu selesai. |
@@ -583,21 +670,43 @@ Status naik ke `available` hanya jika metrik utama lebih baik secara bermakna da
 | stage di `stages_skipped` | Panel diganti `EmptyState`: "Fase ini tidak aktif di pipeline organisasi Anda" + tombol ke `/config/pipeline` |
 | field opsional tidak ada | Baris `.app-dl` disembunyikan (bukan "—") |
 | `degraded` | `badge badge-error badge-outline`: `Fallback Low` |
+| `simulated` ada | badge `Simulasi` (tooltip: daftar field per fase dari profil simulasi) |
+| `scenario: true` | badge `Skenario` (hasil contoh Workbench) |
+| `/user/me` `simulate_live` | banner info di semua halaman: hasil live memuat nilai simulasi |
 
-Perubahan per halaman:
-- **Home**: kartu "Plan & Kredit" + badge tier di feed.
-- **Events**: badge di `EventDetailDrawer` + elips error di peta bila ada.
-- **Trace**: garis S hanya bila dihitung.
-- **Origin Locator**: `EmptyState` untuk LocMag yang di-skip.
+`TierBadges` (`compact`, `hideSkipped`) juga menampilkan fase mati sebagai chip coret
+"· mati".
+
+Perubahan per halaman (status F5.9):
+- **Home**: kartu "Plan & Kredit" (plan, sisa kredit, perkiraan habis, tier pipeline aktif)
+  + `TierBadges` di kartu gempa terbaru.
+- **Events**: `TierBadges` + baris galat/elips/sumber arrival di `EventDetailDrawer` bila
+  ada. Elips error digambar di peta event (`createErrorEllipseFeature`) bila tier
+  menghitungnya.
+- **Trace**: chip tier pipeline live org di header (dari `/user/me`; tier low + Fallback
+  saat kredit habis; disembunyikan di ponsel). Garis S hanya muncul bila ada arrival S.
+- **Picking**: `TierBadges` event + catatan "Phase Arrival tidak aktif: waktu tiba P diambil
+  dari P-Pick dan fase S tidak dihitung" + link `/config/pipeline` bila fase itu mati.
+- **Stasiun**: peta katalog (`catalog-station-map`) di tab Katalog.
+- **Origin Locator**: `TierBadges` di header event. Jika LocMag di-skip, event tidak
+  pernah dibuat, sehingga halaman ini tidak terjangkau; `EmptyState` khusus tidak perlu.
 
 ### 6.7 `dev:preview`
 
-- Fixture baru di `web/src/preview/fixtures.ts`: `plans`, `pricingCatalog`, `billingSummary`,
-  `pipelineProfile`, `modelCards`, `runs`, `invites`, `orgMembers`. Rute mock baru
-  ditambahkan di `web/src/preview/mock-adapter.ts` untuk setiap endpoint §4.
-- `web/src/preview/tier-fixtures.ts` membangkitkan hasil pick/arrival/cluster/event
-  secara deterministik dari `shared/tier-profiles.json`, sehingga setiap preset
-  menghasilkan angka berbeda sesuai aturan §5.
-- Query pengalih: `?role=viewer|operator|org_admin|superadmin`, `plan=free|basic|pro`,
-  `credits=0|80|full`, `degraded=1`.
+- `web/src/preview/platform.ts` adalah backend tiruan untuk semua endpoint §4 (org,
+  billing, pipeline, stasiun org, Workbench, admin). Bobot dan status tier dibaca dari
+  `shared/tier-profiles.json` lewat `import.meta.glob` (konteks build Docker `web/` tidak
+  berisi `../shared`, jadi glob kosong tidak memecahkan build). Aturan compile/estimasi/
+  billing ditiru agar semua status UI bisa dicoba; ini bukan implementasi kedua.
+- Hasil run Workbench dibangkitkan deterministik dari tier per fase: tier lebih tinggi →
+  lebih banyak pick, S muncul mulai Phase Arrival Medium, `erh_km/erz_km` mulai LocMag High,
+  elips mulai Extra High. Field yang tercantum di `simulation` dilaporkan di
+  `execution_meta.simulated`; dokumen membawa `station`, `latency_ms`, dan event membawa
+  `magnitudes`. `GET /runs/:id/waveform` mengembalikan trace sintetis Z/N/E. Event live di
+  preview membawa `execution_meta` lane org.
+- `mock-adapter.ts` memasang rute `platform.ts` sebelum rute lama; mock `/pipeline/config`
+  lama dihapus. Dev server mode preview mengizinkan `../shared` lewat `server.fs.allow`.
+- Query pengalih (diingat per tab di `sessionStorage`): `?role=viewer|operator|org_admin|superadmin`,
+  `plan=free|basic|pro|institusi`, `credits=<sisa kredit, mis. 0>`, `degraded=1`,
+  `demo=1` (`simulate_live`, banner demo).
 - Build produksi tidak boleh memuat kode preview. CI memeriksa `preview-admin` tidak ada di `dist`.

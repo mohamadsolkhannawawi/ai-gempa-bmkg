@@ -137,12 +137,20 @@ Lintas worker:
   identik berbagi lane, jadi compute dibatasi jumlah profil unik, bukan jumlah org.
 - `lane_id` = prefix preset + 4 karakter hash spec (mis. `std-9f2c`). Lane dihapus saat
   tidak dipakai lagi. Jumlah lane custom aktif dibatasi env `MAX_CUSTOM_LANES`.
-- Saat pipeline diterapkan, API menulis `pipeline:lane:{lane_id}` =
-  `{version, spec, stations[], org_ids[]}` ke Redis. Worker membacanya dengan cache 10 detik,
-  jadi perubahan berlaku tanpa restart (NFR7).
+- `services/api/services/lane_service.py` menghitung lane dari profil aktif, `org_stations`,
+  dan status kredit, lalu menulis koleksi `pipeline_lanes` setiap profil, stasiun, plan, atau
+  status org berubah. Worker membacanya lewat `LaneDirectory` dengan cache 10 detik, jadi
+  perubahan berlaku tanpa restart (NFR7). Mongo dipilih (bukan Redis) karena worker sudah
+  punya koneksinya dan API tidak bergantung pada `redis-ai`.
 - `services/seedlink` meng-ingest **union** stasiun aktif semua org (`org_stations.enabled`),
-  menggantikan env `regional` (`seedlink_scheduler_roy.py:277-283`).
-- p-pick memproses setiap chunk sekali per lane yang memantau stasiun itu.
+  menggantikan env `regional`. Daftar dibaca saat start; stasiun baru berlaku setelah seedlink
+  di-restart.
+- p-pick memproses setiap chunk sekali per lane yang memantau stasiun itu, dan menulis buffer
+  20 Hz 3 komponen `buf:{scope}:{N.S}:{C}` di `redis-ai` yang juga dibaca Phase Arrival.
+- Phase Arrival menerima pesan `{"type": "pick"}`, menyimpannya sebagai pending, dan memprosesnya
+  saat buffer sudah mencakup jendela pick−5…+25 s (atau setelah 90 s dengan data yang ada).
+- Setiap pick membawa jendela 8 s × 3 komponen sampai ke LocMag, jadi LocMag tetap jalan saat
+  Phase Arrival mati.
 
 ### 4.2 Envelope `pipeline_ctx`
 
@@ -174,26 +182,51 @@ Fase yang tidak berjalan dicatat di `execution_meta.stages_skipped`.
 |---|---|
 | `profiles.py` | Resolver `(stage, tier) → params`, dibaca dari `shared/tier-profiles.json`. |
 | `context.py` | Parse/validasi `pipeline_ctx`, prefix key Redis per lane, cache profil lane. |
-| `registry.py` | `BaseStageAdapter` + registry `(stage, tier) → adapter`. Model baru cukup didaftarkan di sini. |
-| `meta.py` | Builder `execution_meta`. |
+| `buffer.py` | `StationBuffer`: buffer waveform 20 Hz per scope/stasiun di `redis-ai`. |
+| `meta.py` | Builder `execution_meta` (termasuk `latency_ms`, `simulated`, `scenario`). |
+| `registry.py` | Model terdaftar per (fase, tier) dari `models` + `MODELS_DIR`, adapter Python, dan simulasi field (PRD D9, DESIGN §5.4). |
+
+Pemilihan algoritma per tier ada di tiap worker, berdasarkan `params[stage][tier].algorithm`
+(mis. `aic`, `aic+cnn`, `ar_pick`, `dbscan_traveltime`, `cnn_bootstrap`). Model khusus baru
+(F6) **tidak** perlu mengubah worker: file `.h5` atau adapter Python ditaruh di `./models`
+(di-mount ke `/models`, read-only) dan didaftarkan di `models` pada `shared/tier-profiles.json`;
+`registry` memakainya sebelum algoritma bawaan. Simulasi field hanya aktif untuk sandbox atau
+`SIMULATE_TIERS=1`.
 
 - `shared/tier-profiles.json` di root repo adalah **satu sumber** profil tier. Dipakai oleh
   worker AI, API (`PricingService`, compiler), dan fixture `dev:preview`.
-- Build context compose worker AI diubah ke root repo agar `ai/shared` dan `shared/` bisa di-`COPY`.
+- Compose me-mount `./shared` ke `/shared` (read-only) di container yang membutuhkannya, dan
+  `./ai/shared` ke `/opt/seisra` untuk worker AI (`PYTHONPATH`). Build context tidak diubah,
+  jadi Dockerfile lama tetap berlaku. `TIER_PROFILES_PATH` dapat menimpa lokasi JSON.
 
 ### 4.6 Runner Workbench `services/runner/`
 
-- Membaca sumber run (file upload, FDSN, snapshot), me-resample ke 20 Hz, lalu mem-publish
-  pesan berbentuk seedlink ke `waveform_seedlink` dengan
-  `pipeline_ctx.source = "sandbox"` dan `run_id`.
-- Pola dasarnya sudah ada di `services/fdsn/engines/waveform_missing.py:93-112`.
-- File upload disimpan di `/archive/uploads/{org_id}/{run_id}/` dan dihapus setelah 30 hari
-  (diperluas di `scripts/prune.sh`).
+- API menyimpan unggahan di `/archive/uploads/{org_id}/{upload_id}/` (zip diekstrak aman) dan
+  meringkasnya dengan ObsPy; `POST /runs` membuat `analysis_runs` berstatus `queued` dan
+  mencadangkan kredit.
+- Runner mengklaim run antrean dari Mongo, membaca sumber (unggahan, FDSN, atau arsip SDS untuk
+  snapshot), lalu mem-publish potongan 5 s berbentuk pesan seedlink ke `waveform_seedlink`
+  dengan `pipeline_ctx` (`source: sandbox`, `lane_id` = `run_id`). Laju diputar
+  `RUNNER_SPEEDUP` (default 10×) agar buffer `redis-ai` sempat dibaca Phase Arrival.
+- Alur E: `picks.csv`/`clusters.csv` dikirim langsung ke topic pick/cluster beserta jendela
+  waveform yang dipotong runner dari data unggahan.
+- Sebelum publish, runner menyimpan input (20 Hz) ke `/archive/runs/{run_id}/input.mseed`
+  untuk `GET /runs/{id}/waveform`.
+- Setelah publish + `RUNNER_SETTLE_SEC`, runner menjalankan skenario (`scenario.fill`, hanya
+  bila `RUNNER_SCENARIO=1` dan ada koleksi run yang kosong), menghitung hasil, dan menandai
+  `done`; gagal → `failed`, kredit dikembalikan job `settle_runs`.
+- Unggahan dan folder run dihapus setelah 30 hari (`scripts/prune.sh`).
 
 ### 4.7 Auth & isolasi
 
-- Modul `services/api/auth/` menyediakan `get_current_user`, `require_role(*roles)`, dan
-  `require_same_org(org_id)`. Salinan lama di setiap route dihapus.
+- Modul `services/api/auth/` menyediakan `get_current_user`, `require_role(*roles)`,
+  `require_same_org(user, org_id)`, `org_filter(user)`, dan `user_from_token(token)` (dipakai
+  WebSocket). Salinan lama di setiap route sudah dihapus (F1.1).
+- `get_current_user` juga menegakkan dua aturan global: `viewer` ditolak untuk request
+  non-GET (kecuali ganti password, compile, estimate), dan user dari org berstatus `frozen`
+  mendapat 403 `ORG_FROZEN`.
+- Kode baru memakai satu handle DB bersama `configuration.database.get_db()`; route lama
+  masih membuat koneksinya sendiri.
 - Otorisasi selalu membaca user dari DB; payload JWT hanya petunjuk untuk UI.
 - Semua query data difilter `org_id` (dan `source`). Satu-satunya pengecualian adalah
   `superadmin`.
@@ -204,6 +237,13 @@ Fase yang tidak berjalan dicatat di `execution_meta.stages_skipped`.
 
 - `PricingService` (`services/api/services/pricing_service.py`) adalah satu-satunya tempat
   menghitung bobot, estimasi, dan biaya. Dipakai oleh estimasi, meter, dan Workbench.
+- `billing_service` memegang subscription, ledger, quote, dan invoice. Ledger punya dua
+  bucket: `plan` (per periode 30 hari, tidak diakumulasi) dan `topup` (satu pool yang
+  kedaluwarsa 12 bulan setelah top-up terakhir). Pemakaian mengambil `plan` dulu. Periode
+  baru dijalankan otomatis saat subscription dibaca (`subscription()`), jadi tetap benar
+  walau job terlambat.
+- Org baru → hook `on_org_created` → plan Gratis + grant kredit + pipeline Standard.
+  `pipeline_service.save_profile` memanggil hook `on_profile_changed` (lane manager, F3.2).
 - Service baru `jobs` (image yang sama dengan `api`, entrypoint berbeda) menjalankan:
 
   | Job | Jadwal | Fungsi |
@@ -212,9 +252,13 @@ Fase yang tidak berjalan dicatat di `execution_meta.stages_skipped`.
   | `credit_guard` | setelah meter | Notifikasi 80%/100%; aktifkan/cabut fallback. |
   | `period_rollover` | harian | `grant` kredit untuk org yang periodenya berganti. |
   | `compliance_audit` | tiap jam | Bandingkan `execution_meta` hasil dengan profil aktif; alert jika selisih. |
-  | `ledger_reconcile` | harian | Bandingkan ledger dengan meter. |
+  | `ledger_reconcile` | harian | Satu entri meter per jam per org; bucket plan tidak negatif. |
+  | `settle_runs` | tiap menit | Kembalikan kredit run Workbench yang gagal (sekali). |
 
-- Saldo dihitung dari `credit_ledger` dan di-cache di Redis `credits:{org_id}`.
+- Saldo dihitung langsung dari `credit_ledger` (tanpa cache).
+- Meter menghitung stasiun "mengirim data" bila potongan terbaru di `{N.S.L.C}_history` lebih
+  baru dari awal jam yang ditagih (dari `expiration_timestamp − 1800`).
+- Temuan audit & ledger masuk koleksi `alerts` (`GET /admin/alerts`).
 
 ### 4.9 Payment provider
 
@@ -227,7 +271,7 @@ berubah ketika invoice berstatus `paid`, sehingga menambah gateway tidak menguba
 | Area | Aturan |
 |---|---|
 | Kafka | Topic dari `.env`; jangan hardcode nama baru. Setiap consumer punya `group_id` sendiri. Pesan setelah ingest wajib membawa `pipeline_ctx`. |
-| Redis | Key per lane wajib berprefix `{lane_id}:`. Key global baru harus didaftarkan di DESIGN §3.4. Buffer AI ada di `redis-ai` (tanpa eviksi), jadi setiap key buffer wajib punya TTL. |
+| Redis | Key yang isinya berbeda per lane wajib berprefix `{lane_id}:`. Key global baru harus didaftarkan di DESIGN §3.4. Buffer AI ada di `redis-ai` (tanpa eviksi), jadi setiap key buffer wajib punya TTL. |
 | Mongo | Dokumen hasil (`pick`, `arrival`, `cluster`, `event`, `magnitude`) wajib punya `org_ids`, `source`, `run_id`, `execution_meta`. Index baru didefinisikan di script index (`services/api/scripts/ensure_indexes.py`). |
 | API | Respons pakai envelope `get_response` (`{status, message, data}`). Error memakai kode di DESIGN §4.8. Semua endpoint lewat modul auth. |
 | Uang & kredit | Integer Rupiah dan integer mili-kredit. Hanya `PricingService` yang menghitung. `credit_ledger` append-only. |
@@ -240,6 +284,9 @@ berubah ketika invoice berstatus `paid`, sehingga menambah gateway tidak menguba
   API (38007).
 - Server kampus `riset-01` adalah sistem bersama. Lihat [local-development.md](local-development.md)
   dan [AGENTS.md](../AGENTS.md).
+- Mode demo (PRD D9): `SIMULATE_TIERS=1` di `.env` menambah nilai simulasi ke hasil live
+  (default `0`); `RUNNER_SCENARIO=0` mematikan skenario Workbench. Folder `./models` (isi
+  di-gitignore kecuali `README.md`) berisi model terlatih per tier.
 - Celah yang diketahui:
   - MongoDB 4.4 sudah end-of-life.
   - `seedlink`/`archiver` membaca nomor replika lewat Docker socket.

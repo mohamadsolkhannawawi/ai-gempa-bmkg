@@ -36,7 +36,10 @@ in English. UI strings are Indonesian.
 
 - **Tiers are real.** Never add a tier, badge or field that the backend does not actually
   compute. Fields that were not computed are omitted, never filled with `null` or made-up
-  numbers. Every result carries `execution_meta` (DESIGN §3.2).
+  numbers. Every result carries `execution_meta` (DESIGN §3.2). The only exception is demo
+  mode (PRD D9): simulated values come from `simulation` in `shared/tier-profiles.json`
+  through `registry.simulate`, never overwrite real values, and are always listed in
+  `execution_meta.simulated` (scenario results carry `scenario: true`).
 - **Money and credits:** integers only (Rupiah, milli-credits). Only `PricingService`
   computes weights, estimates and charges. `credit_ledger` is append-only. The frontend
   never computes prices or credits.
