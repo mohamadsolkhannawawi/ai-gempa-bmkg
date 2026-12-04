@@ -1,0 +1,397 @@
+{
+  "version": 1,
+  "stages": [
+    "p_pick",
+    "phase_arrival",
+    "association",
+    "locmag"
+  ],
+  "tiers": [
+    "low",
+    "medium",
+    "high",
+    "extra_high"
+  ],
+  "weights": {
+    "low": 1,
+    "medium": 2,
+    "high": 4,
+    "extra_high": 7
+  },
+  "default_status": {
+    "p_pick": {
+      "low": "available",
+      "medium": "available",
+      "high": "preview",
+      "extra_high": "preview"
+    },
+    "phase_arrival": {
+      "low": "available",
+      "medium": "available",
+      "high": "available",
+      "extra_high": "preview"
+    },
+    "association": {
+      "low": "available",
+      "medium": "available",
+      "high": "available",
+      "extra_high": "preview"
+    },
+    "locmag": {
+      "low": "available",
+      "medium": "available",
+      "high": "available",
+      "extra_high": "preview"
+    }
+  },
+  "presets": {
+    "hemat": {
+      "name": "Hemat",
+      "tier": "low"
+    },
+    "standard": {
+      "name": "Standard",
+      "tier": "medium",
+      "default": true
+    },
+    "presisi": {
+      "name": "Presisi",
+      "tier": "high"
+    }
+  },
+  "fallback": {
+    "tier": "low",
+    "max_stations": 5
+  },
+  "params": {
+    "p_pick": {
+      "low": {
+        "algorithm": "aic",
+        "channels": [
+          "Z"
+        ],
+        "aic_threshold": 800,
+        "ncheck": 6
+      },
+      "medium": {
+        "algorithm": "aic",
+        "channels": [
+          "Z",
+          "N",
+          "E"
+        ],
+        "aic_threshold": 500,
+        "ncheck": 4,
+        "snr": true
+      },
+      "high": {
+        "algorithm": "aic+cnn",
+        "model": "cnnset_8s_20hz_0",
+        "channels": [
+          "Z",
+          "N",
+          "E"
+        ],
+        "aic_threshold": 300,
+        "ncheck": 3,
+        "prob_threshold": 0.5,
+        "snr": true,
+        "quality": true
+      },
+      "extra_high": {
+        "algorithm": "aic+cnn",
+        "model": "cnnset_8s_20hz_0",
+        "channels": [
+          "Z",
+          "N",
+          "E"
+        ],
+        "aic_threshold": 300,
+        "ncheck": 3,
+        "prob_threshold": 0.7,
+        "require_components": 3,
+        "snr": true,
+        "quality": true,
+        "uncertainty": true
+      }
+    },
+    "phase_arrival": {
+      "low": {
+        "algorithm": "p_only"
+      },
+      "medium": {
+        "algorithm": "ar_pick",
+        "f1": 1.0,
+        "f2": 9.0,
+        "lta_p": 2.0,
+        "sta_p": 0.5,
+        "lta_s": 4.0,
+        "sta_s": 1.0,
+        "m_p": 2,
+        "m_s": 4,
+        "l_p": 0.5,
+        "l_s": 1.0,
+        "window_before_sec": 5,
+        "window_after_sec": 25
+      },
+      "high": {
+        "algorithm": "ar_pick",
+        "f1": 1.0,
+        "f2": 9.0,
+        "lta_p": 1.5,
+        "sta_p": 0.3,
+        "lta_s": 4.0,
+        "sta_s": 1.0,
+        "m_p": 2,
+        "m_s": 6,
+        "l_p": 0.4,
+        "l_s": 0.8,
+        "window_before_sec": 5,
+        "window_after_sec": 25,
+        "sp_min_sec": 0.5,
+        "sp_max_sec": 60
+      },
+      "extra_high": {
+        "algorithm": "ar_pick",
+        "f1": 1.0,
+        "f2": 9.0,
+        "lta_p": 1.5,
+        "sta_p": 0.3,
+        "lta_s": 4.0,
+        "sta_s": 1.0,
+        "m_p": 2,
+        "m_s": 6,
+        "l_p": 0.4,
+        "l_s": 0.8,
+        "window_before_sec": 5,
+        "window_after_sec": 25,
+        "sp_min_sec": 0.5,
+        "sp_max_sec": 60,
+        "bands": [
+          [
+            1.0,
+            7.0
+          ],
+          [
+            1.0,
+            9.0
+          ],
+          [
+            0.5,
+            8.0
+          ]
+        ]
+      }
+    },
+    "association": {
+      "low": {
+        "algorithm": "per_pick"
+      },
+      "medium": {
+        "algorithm": "time_window",
+        "window_sec": 30,
+        "max_distance_km": 300,
+        "min_stations": 3
+      },
+      "high": {
+        "algorithm": "dbscan_traveltime",
+        "vp_km_s": 6.0,
+        "eps_sec": 2.0,
+        "window_sec": 60,
+        "max_distance_km": 500,
+        "min_stations": 3
+      },
+      "extra_high": {
+        "algorithm": "dbscan_traveltime",
+        "vp_km_s": 6.0,
+        "eps_sec": 1.5,
+        "window_sec": 60,
+        "max_distance_km": 600,
+        "min_stations": 3
+      }
+    },
+    "locmag": {
+      "low": {
+        "algorithm": "cnn_single",
+        "fixed_depth_km": 10
+      },
+      "medium": {
+        "algorithm": "cnn_scaled"
+      },
+      "high": {
+        "algorithm": "cnn_multi_station"
+      },
+      "extra_high": {
+        "algorithm": "cnn_bootstrap",
+        "n_bootstrap": 20,
+        "pick_jitter_sec": 0.1,
+        "confidence_level": 0.9
+      }
+    }
+  },
+  "models": {},
+  "simulation": {
+    "p_pick": {
+      "low": {},
+      "medium": {
+        "snr_db": [
+          6,
+          18
+        ]
+      },
+      "high": {
+        "snr_db": [
+          8,
+          22
+        ],
+        "confidence": [
+          0.62,
+          0.9
+        ],
+        "pick_quality": [
+          "B",
+          "A"
+        ]
+      },
+      "extra_high": {
+        "snr_db": [
+          10,
+          28
+        ],
+        "confidence": [
+          0.78,
+          0.97
+        ],
+        "pick_quality": [
+          "A",
+          "A",
+          "B"
+        ],
+        "uncertainty_sec": [
+          0.03,
+          0.09
+        ]
+      }
+    },
+    "phase_arrival": {
+      "low": {},
+      "medium": {},
+      "high": {},
+      "extra_high": {
+        "P": {
+          "dt_p": [
+            0.05,
+            0.2
+          ]
+        },
+        "S": {
+          "dt_s": [
+            0.08,
+            0.35
+          ]
+        }
+      }
+    },
+    "association": {
+      "low": {},
+      "medium": {},
+      "high": {
+        "azimuth_gap": [
+          60,
+          220
+        ],
+        "rms_residual": [
+          0.2,
+          1.5
+        ]
+      },
+      "extra_high": {
+        "azimuth_gap": [
+          40,
+          180
+        ],
+        "rms_residual": [
+          0.1,
+          0.9
+        ],
+        "association_probability": [
+          0.8,
+          0.99
+        ]
+      }
+    },
+    "locmag": {
+      "low": {},
+      "medium": {},
+      "high": {
+        "erh_km": [
+          3,
+          15
+        ],
+        "erz_km": [
+          5,
+          20
+        ],
+        "mag_uncertainty": [
+          0.1,
+          0.35
+        ]
+      },
+      "extra_high": {
+        "erh_km": [
+          2,
+          9
+        ],
+        "erz_km": [
+          3,
+          12
+        ],
+        "mag_uncertainty": [
+          0.05,
+          0.25
+        ],
+        "error_ellipse": {
+          "major_km": [
+            3,
+            10
+          ],
+          "minor_km": [
+            1,
+            4
+          ],
+          "azimuth_deg": [
+            0,
+            180
+          ]
+        },
+        "confidence_level": 0.9
+      }
+    }
+  },
+  "scenario": {
+    "vp_km_s": 6.0,
+    "vs_km_s": 3.5,
+    "magnitude": {
+      "low": [
+        3.0,
+        4.0
+      ],
+      "medium": [
+        3.5,
+        4.5
+      ],
+      "high": [
+        4.0,
+        5.0
+      ],
+      "extra_high": [
+        4.2,
+        5.2
+      ]
+    },
+    "depth_km": [
+      8,
+      40
+    ]
+  }
+}
