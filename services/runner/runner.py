@@ -1,0 +1,320 @@
+"""Workbench runner (ARCHITECTURE §4.6, F4.1).
+
+Claims queued runs from `analysis_runs`, reads their waveform (upload, FDSN or the archive for
+a snapshot) and publishes it to the waveform topic exactly like the seedlink service does, but
+with `pipeline_ctx.source = "sandbox"` and the run id, so the AI workers process it with the
+run's own pipeline and their results never mix with live data. Uploaded pick/cluster CSV files
+(flow E) are sent straight to the pick/cluster topics with their waveform windows."""
+import csv
+import json
+import os
+import time
+import traceback
+from datetime import datetime, timezone
+
+import numpy as np
+from bson import ObjectId
+from dotenv import load_dotenv
+from kafka import KafkaProducer
+from obspy import Stream, UTCDateTime, read
+from pymongo import MongoClient, ReturnDocument
+
+import scenario
+from seisra_pipeline.context import result_fields
+from seisra_pipeline.meta import execution_meta
+from seisra_pipeline.profiles import STAGES
+
+load_dotenv("./.env")
+WAVEFORM_TOPIC = os.getenv("waveform_topic", "waveform_seedlink")
+PICK_TOPIC = os.getenv("pick_topic", "pick")
+CLUSTER_TOPIC = os.getenv("cluster_topic", "cluster")
+ARRIVAL_WAVEFORM_TOPIC = os.getenv("arrival_waveform_topic", "arrival_waveform")
+SPEEDUP = float(os.getenv("RUNNER_SPEEDUP", "10"))  # stream time advanced per wall-clock second
+CHUNK_SEC = 5
+SETTLE_SEC = int(os.getenv("RUNNER_SETTLE_SEC", "90"))  # wait for the last results before counting them
+ARCHIVE = os.getenv("ARCHIVE_DIR", "/archive")
+FDSN_LOCAL = os.getenv("FDSN_LOCAL_URL", "http://fdsn-api:8002")
+SAMPLE_RATE = 20
+WINDOW = 160
+BEFORE_SEC = 5
+CHANNEL_PREFIXES = ("BH", "HH", "SH")
+# fill stages that produced nothing with scenario output until per-tier models exist (PRD D9)
+SCENARIO = os.getenv("RUNNER_SCENARIO", "1").strip().lower() in ("1", "true", "yes")
+
+db = MongoClient(host=os.getenv("database_host"), port=int(os.getenv("database_port", "27017")))[os.getenv("database_name")]
+producer = None
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def context(run) -> dict:
+    spec = run["spec"]
+    return {
+        "lane_id": run["run_id"],
+        "org_ids": [str(run["org_id"])],
+        "run_id": run["run_id"],
+        "source": "sandbox",
+        "profile_version": None,
+        "mode": "custom",
+        "preset": None,
+        "stages": [s for s in STAGES if spec.get(s, {}).get("enabled")],
+        "tiers": {s: e["tier"] for s, e in spec.items() if e.get("enabled")},
+        "tier_status": run.get("tier_status", {}),
+        "weight": run.get("weight"),
+        "billing_weight": run.get("billing_weight"),
+        "degraded": None,
+    }
+
+
+# ------------------------------------------------------------------ sources
+
+
+def load_stream(run) -> Stream:
+    inputs = run["inputs"]
+    if run["source_type"] == "upload":
+        stream = Stream()
+        for name in sorted(os.listdir(inputs["dir"])):
+            if name.lower().endswith((".mseed", ".miniseed", ".sac")):
+                stream += read(os.path.join(inputs["dir"], name))
+        upsert_uploaded_stations(run)
+    elif run["source_type"] == "fdsn":
+        from obspy.clients.fdsn import Client
+
+        stream = Stream()
+        start, end = UTCDateTime(inputs["start"]), UTCDateTime(inputs["end"])
+        for station in inputs["stations"]:
+            url = FDSN_LOCAL if inputs.get("server", "local") == "local" else station.get("server_fdsn")
+            if not url:
+                continue
+            url = url if "://" in url else f"http://{url}"
+            stream += Client(url, timeout=30).get_waveforms(station["network"], station["code"], "*", "?H?", start, end)
+    else:  # snapshot: the last N minutes from the SDS archive written by the archiver
+        from obspy.clients.filesystem.sds import Client
+
+        archive = Client(ARCHIVE)
+        end = UTCDateTime()
+        start = end - 60 * int(inputs["minutes"])
+        stream = Stream()
+        for station in inputs["stations"]:
+            stream += archive.get_waveforms(station["network"], station["code"], "*", "?H?", start, end)
+    stream = Stream([t for t in stream if t.stats.channel.upper().startswith(CHANNEL_PREFIXES)])
+    stream.merge(method=1, fill_value="interpolate")
+    return stream
+
+
+def upsert_uploaded_stations(run):
+    """stations.csv in an upload adds stations owned by the organization (not enabled for live)."""
+    path = os.path.join(run["inputs"]["dir"], "stations.csv")
+    if not os.path.isfile(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            network, code = row.get("network", "").strip(), row.get("code", "").strip()
+            if not network or not code:
+                continue
+            try:
+                lat, lon = float(row["latitude"]), float(row["longitude"])
+            except (KeyError, ValueError):
+                continue
+            db.station.update_one(
+                {"network": network, "code": code, "owner_org_id": run["org_id"]},
+                {"$setOnInsert": {"name": row.get("name") or code, "latitude": lat, "longitude": lon,
+                                  "elevation": float(row.get("elevation") or 0), "channel": [],
+                                  "owner_org_id": run["org_id"], "status": "enabled", "created_at": now()}},
+                upsert=True,
+            )
+
+
+# ------------------------------------------------------------------ publishing
+
+
+def chunks(stream):
+    """(starttime, message) for every CHUNK_SEC piece of every trace, in time order."""
+    out = []
+    for trace in stream:
+        step = int(CHUNK_SEC * trace.stats.sampling_rate)
+        data = np.asarray(trace.data, dtype=float)
+        for i in range(0, len(data), step):
+            piece = data[i:i + step]
+            start = trace.stats.starttime + i * trace.stats.delta
+            out.append((start.timestamp, {
+                "starttime": str(start),
+                "endtime": str(start + (len(piece) - 1) * trace.stats.delta),
+                "sampling_rate": trace.stats.sampling_rate,
+                "delta": trace.stats.delta,
+                "npts": len(piece),
+                "network": trace.stats.network,
+                "station": trace.stats.station,
+                "location": trace.stats.location or "",
+                "channel": trace.stats.channel,
+                "waveform": piece.tolist(),
+            }))
+    return sorted(out, key=lambda item: item[0])
+
+
+def window_for(stream, network, code, pick_time):
+    """8 s window from 5 s before the pick, per component at 20 Hz (what LocMag expects)."""
+    window = {}
+    t0 = UTCDateTime(pick_time) - BEFORE_SEC
+    for trace in stream.select(network=network, station=code):
+        tr = trace.copy()
+        if tr.stats.sampling_rate != SAMPLE_RATE:
+            tr.interpolate(SAMPLE_RATE)
+        tr.trim(t0, t0 + (WINDOW - 1) / SAMPLE_RATE, pad=True, fill_value=0)
+        if tr.stats.npts >= WINDOW:
+            window[tr.stats.channel[-1]] = tr.data[:WINDOW].astype(float).tolist()
+    return window
+
+
+def station_doc(network, code, org_id):
+    return db.station.find_one({"network": network, "code": code,
+                                "$or": [{"owner_org_id": None}, {"owner_org_id": {"$exists": False}}, {"owner_org_id": org_id}]})
+
+
+def external_picks(run, ctx, stream):
+    """Flow E: picks from picks.csv become pick messages (and Phase Arrival requests)."""
+    path = os.path.join(run["inputs"].get("dir", ""), "picks.csv")
+    if run["spec"]["p_pick"].get("enabled") or not os.path.isfile(path):
+        return []
+    events = []
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if (row.get("phase") or "P").upper() != "P":
+                continue
+            station = station_doc(row["network"], row["station"], run["org_id"])
+            if station is None:
+                continue
+            when = UTCDateTime(row["time_utc"])
+            pick = {"timestamp": str(when), "external": True,
+                    "window": window_for(stream, row["network"], row["station"], when), "window_start": str(when - BEFORE_SEC)}
+            if row.get("uncertainty_s"):
+                pick["uncertainty_sec"] = float(row["uncertainty_s"])
+            pick_id = db.pick.insert_one({"station_id": station["_id"], "timestamp": when.datetime,
+                                          "created_at": now(), "external": True, **result_fields(ctx),
+                                          "execution_meta": execution_meta(ctx, "p_pick")}).inserted_id
+            message = {"station_id": str(station["_id"]), "network": station["network"], "station": station["code"],
+                       "picks": [{"_id": str(pick_id), **pick}], "pipeline_ctx": ctx}
+            # send once the stream has passed the pick, so the station buffer holds the window
+            events.append((when.timestamp + 30, PICK_TOPIC, message))
+            if "phase_arrival" in ctx["stages"]:
+                events.append((when.timestamp + 30, ARRIVAL_WAVEFORM_TOPIC, {
+                    "type": "pick", "scope": run["run_id"], "pick_id": str(pick_id), "station_id": str(station["_id"]),
+                    "network": station["network"], "station": station["code"], "timestamp": str(when), "pipeline_ctx": ctx}))
+    return events
+
+
+def external_clusters(run, ctx, stream):
+    """Flow E: clusters.csv rows grouped by cluster_id go straight to LocMag."""
+    path = os.path.join(run["inputs"].get("dir", ""), "clusters.csv")
+    if run["spec"]["association"].get("enabled") or not os.path.isfile(path):
+        return []
+    groups = {}
+    with open(path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            groups.setdefault(row["cluster_id"], []).append(row)
+    events = []
+    for rows in groups.values():
+        picks = []
+        for row in rows:
+            station = station_doc(row["network"], row["station"], run["org_id"])
+            if station is None or (row.get("phase") or "P").upper() != "P":
+                continue
+            when = UTCDateTime(row["time_utc"])
+            pick_id = db.pick.insert_one({"station_id": station["_id"], "timestamp": when.datetime, "created_at": now(),
+                                          "external": True, **result_fields(ctx)}).inserted_id
+            picks.append({"_id": str(pick_id), "station_id": str(station["_id"]), "network": station["network"],
+                          "station": station["code"], "timestamp": str(when),
+                          "window": window_for(stream, station["network"], station["code"], when)})
+        if not picks:
+            continue
+        first = min(UTCDateTime(p["timestamp"]) for p in picks)
+        cluster_id = db.cluster.insert_one({"pick_ids": [ObjectId(p["_id"]) for p in picks], "origin_time": (first - 10).datetime,
+                                            "created_at": now(), "external": True, "n_stations": len(picks),
+                                            **result_fields(ctx)}).inserted_id
+        message = [{"_id": str(cluster_id), "origin_time": [str(first - 10)], "rank": 1, "picks": picks,
+                    "modified_by": None, "n_stations": len(picks), "pipeline_ctx": ctx}]
+        events.append((first.timestamp + 30, CLUSTER_TOPIC, message))
+    return events
+
+
+def publish(run, stream):
+    ctx = context(run)
+    timeline = [(t, WAVEFORM_TOPIC, {**m, "pipeline_ctx": ctx}) for t, m in chunks(stream)]
+    timeline += external_picks(run, ctx, stream) + external_clusters(run, ctx, stream)
+    timeline.sort(key=lambda item: item[0])
+    if not timeline:
+        return 0
+    t_first, wall_first = timeline[0][0], time.monotonic()
+    for i, (t, topic, message) in enumerate(timeline):
+        wait = (t - t_first) / SPEEDUP - (time.monotonic() - wall_first)
+        if wait > 0:
+            time.sleep(wait)
+        producer.send(topic, json.dumps(message, default=str).encode())
+        if i % 200 == 0:
+            db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.published": round(100 * i / len(timeline))}})
+    producer.flush()
+    return len(timeline)
+
+
+def finish(run):
+    counts = {name: db[name].count_documents({"run_id": run["run_id"]}) for name in ("pick", "arrival", "cluster", "event")}
+    db.analysis_runs.update_one(
+        {"_id": run["_id"]},
+        {"$set": {"status": "done", "finished_at": now(), "progress.published": 100, "progress.counts": counts,
+                  "credits_charged": run["credits_reserved"]}},
+    )
+
+
+def save_input(run, stream):
+    """Keep the run's waveform at 20 Hz for the result page (GET /runs/{id}/waveform)."""
+    folder = os.path.join(ARCHIVE, "runs", run["run_id"])
+    os.makedirs(folder, exist_ok=True)
+    copy = stream.copy()
+    for trace in copy:
+        if trace.stats.sampling_rate != SAMPLE_RATE:
+            trace.interpolate(SAMPLE_RATE)
+        trace.data = trace.data.astype(np.float32)
+    copy.write(os.path.join(folder, "input.mseed"), format="MSEED")
+
+
+def process(run):
+    try:
+        stream = load_stream(run)
+        if len(stream) == 0:
+            raise ValueError("no waveform data for the requested stations and time")
+        db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.traces": len(stream)}})
+        save_input(run, stream)
+        publish(run, stream)
+        time.sleep(SETTLE_SEC)
+        if SCENARIO:
+            added = scenario.fill(db, run, context(run), stream, station_doc)
+            if added:
+                db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.scenario": added}})
+        finish(run)
+        print(f"[runner] {run['run_id']} done")
+    except Exception as exc:
+        traceback.print_exc()
+        # the jobs service gives the reserved credits back for failed runs
+        db.analysis_runs.update_one({"_id": run["_id"]},
+                                    {"$set": {"status": "failed", "error": str(exc)[:300], "finished_at": now()}})
+
+
+def claim():
+    return db.analysis_runs.find_one_and_update(
+        {"status": "queued"}, {"$set": {"status": "running", "started_at": now()}},
+        sort=[("created_at", 1)], return_document=ReturnDocument.AFTER,
+    )
+
+
+if __name__ == "__main__":
+    producer = KafkaProducer(bootstrap_servers=f"{os.getenv('kafka_host')}:{os.getenv('kafka_port')}",
+                             max_request_size=10 * 1024 * 1024)
+    print("[runner] waiting for runs")
+    while True:
+        run = claim()
+        if run is None:
+            time.sleep(2)
+            continue
+        process(run)
