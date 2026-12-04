@@ -23,8 +23,7 @@ class RebalanceListener(ConsumerRebalanceListener):
 
 
 
-async def event_send_messages(websocket: WebSocket):
-    await websocket.accept()
+async def event_send_messages(websocket: WebSocket, visible=lambda message: True):
     await websocket.send_json({"status": "connected"})
     
     consumer = AIOKafkaConsumer(
@@ -39,7 +38,8 @@ async def event_send_messages(websocket: WebSocket):
             try:
                 decoded_message = json.loads(msg.value.decode('utf-8'))
                 logging.info(f"Received message: {decoded_message}")
-                await websocket.send_json(decoded_message)
+                if visible(decoded_message):
+                    await websocket.send_json(decoded_message)
             except json.JSONDecodeError as e:
                 logging.error(f"Failed to decode message: {e}")
     finally:

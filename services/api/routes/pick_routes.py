@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, status, Request, File, Form, UploadFile
+from auth import get_current_user
+from auth.scope import scoped
 from fastapi.exceptions import HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from passlib.context import CryptContext
@@ -50,31 +52,6 @@ db = get_database_connection(
 router = APIRouter(prefix="/api/v1/pick")
 
 
-async def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    # db: Session = Depends(get_database_session)
-):
-    print(token)
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str = payload.get("sub")
-        expires = payload.get("exp")
-        print("expired token", expires)
-        if username is None:
-            raise credentials_exception
-        # token_data = TokenData(username=username)
-    except JWTError:
-        raise credentials_exception
-    user = user_find_by_username_repository(db, username=username)
-
-    if user is None:
-        raise credentials_exception
-    return user
 
 
 @router.get("/getdetail")
@@ -87,7 +64,7 @@ async def pick_get_by_detail(
 
     pick_id = req_info["pick_id"]
 
-    response = pick_get_detail_service(db, pick_id, current_user)
+    response = pick_get_detail_service(scoped(db, current_user), pick_id, current_user)
 
     return response
 
@@ -100,7 +77,7 @@ async def pick_get_by_station_id(request: Request, current_user: dict = Depends(
     start_date = req_info.get("start_date")
     end_date = req_info.get("end_date")
 
-    response = pick_get_by_station_id_service(db, station_id, start_date, end_date)
+    response = pick_get_by_station_id_service(scoped(db, current_user), station_id, start_date, end_date)
 
     return response
 
@@ -111,7 +88,7 @@ async def pick_get_all(
     # db: Session = Depends(get_database_session),
 ):
 
-    response = pick_get_all_service(db, current_user)
+    response = pick_get_all_service(scoped(db, current_user), current_user)
 
     return response
 

@@ -54,6 +54,10 @@ echo "[CONTROLLER] Running IA stations seed..."
 python3 /app/seed_ia_stations.py
 
 echo "[CONTROLLER]"
+echo "[CONTROLLER] Migrating users into organizations..."
+python3 /app/scripts/migrate_orgs.py || echo "[CONTROLLER] ✗ Organization migration failed, continuing"
+
+echo "[CONTROLLER]"
 echo "[CONTROLLER] Ensuring MongoDB indexes..."
 python3 /app/scripts/ensure_indexes.py || echo "[CONTROLLER] ✗ Index creation failed, continuing"
 

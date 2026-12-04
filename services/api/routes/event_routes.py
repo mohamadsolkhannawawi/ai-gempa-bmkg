@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, status, Request, File, Form, UploadFile
+from auth import get_current_user
+from auth.scope import scoped
 from fastapi.exceptions import HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from passlib.context import CryptContext
@@ -52,31 +54,6 @@ db = get_database_connection(
 router = APIRouter(prefix="/api/v1/event")
 
 
-async def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    # db: Session = Depends(get_database_session)
-):
-    print(token)
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str = payload.get("sub")
-        expires = payload.get("exp")
-        print("expired token", expires)
-        if username is None:
-            raise credentials_exception
-        # token_data = TokenData(username=username)
-    except JWTError:
-        raise credentials_exception
-    user = user_find_by_username_repository(db, username=username)
-
-    if user is None:
-        raise credentials_exception
-    return user
 
 
 @router.get("/getdetail")
@@ -89,7 +66,7 @@ async def event_get_by_detail(
 
     event_id = req_info["event_id"]
 
-    response = event_get_detail_service(db, event_id, current_user)
+    response = event_get_detail_service(scoped(db, current_user), event_id, current_user)
 
     return response
 
@@ -109,7 +86,7 @@ async def event_get_all(
     end_date = req_info["end_date"]
 
     response = event_get_all_service(
-        db, page, total_per_page, start_date, end_date, current_user
+        scoped(db, current_user), page, total_per_page, start_date, end_date, current_user
     )
 
     return response
@@ -125,7 +102,7 @@ async def event_arrival_list(
 
     event_id = req_info["event_id"]
 
-    response = event_get_arrival_list_service(db, event_id, current_user)
+    response = event_get_arrival_list_service(scoped(db, current_user), event_id, current_user)
 
     return response
 
@@ -164,7 +141,7 @@ async def event_get_between_date(
     end_date = req_info["end_date"]
 
     response = event_find_all_between_date_service(
-        db,
+        scoped(db, current_user),
         start_date,
         end_date,
     )
@@ -185,7 +162,7 @@ async def event_update(
     phase = req_info["phase"]
     timestamp = req_info["timestamp"]
 
-    response = event_update_service(db, event_id, station_id, phase, timestamp)
+    response = event_update_service(scoped(db, current_user), event_id, station_id, phase, timestamp)
 
     return response
 
@@ -201,6 +178,15 @@ async def event_update(
     arrival_list = req_info["arrival_list"]
     event_id = req_info["event_id"]
     origin_id = req_info["origin_id"]
+
+    from bson import ObjectId
+    from bson.errors import InvalidId
+    try:
+        visible = scoped(db, current_user)["event"].find_one({"_id": ObjectId(event_id)}, {"_id": 1})
+    except InvalidId:
+        visible = None
+    if visible is None:  # another organization's event, or a Workbench result
+        raise HTTPException(status_code=404, detail="event not found")
 
     response = await event_commit_service(
         arrival_list, event_id, origin_id, str(current_user["_id"])

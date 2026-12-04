@@ -4,6 +4,7 @@ from module_websockets.picking_websocket import picking_send_messages
 from module_websockets.arrival_picking_websocket import arrival_pick_send_messages
 from module_websockets.cluster_websocket import cluster_send_messages
 from module_websockets.event_websocket import event_send_messages
+from module_websockets.access import authenticate, visible_to
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio
 # Load environment variables
@@ -19,21 +20,29 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+async def _serve(websocket: WebSocket, sender):
+    """Accept, check `?token=` (close 4401 without a valid one), then stream only what the user may see."""
+    await websocket.accept()
+    user = await authenticate(websocket)
+    if user is not None:
+        await sender(websocket, visible_to(user))
+
+
 @app.websocket("/wspicking")
 async def websocket_picking(websocket: WebSocket):
-    await picking_send_messages(websocket)
+    await _serve(websocket, picking_send_messages)
 
 @app.websocket("/wsarrivalpick")
 async def websocket_arrival_pick(websocket: WebSocket):
-    await arrival_pick_send_messages(websocket)
+    await _serve(websocket, arrival_pick_send_messages)
 
 @app.websocket("/wscluster")
 async def websocket_cluster(websocket: WebSocket):
-    await cluster_send_messages(websocket)
+    await _serve(websocket, cluster_send_messages)
 
 @app.websocket("/wsevent")
 async def websocket_event(websocket: WebSocket):
-    await event_send_messages(websocket)
+    await _serve(websocket, event_send_messages)
 
 # Add this part if running the app directly with Uvicorn or another ASGI server
 if __name__ == '__main__':

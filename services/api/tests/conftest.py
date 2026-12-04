@@ -18,6 +18,8 @@ os.environ.update(
         "database_port": "27017",
         "database_name": "seisra-test",
         "ssh_port": "22",
+        "redis_host": "127.0.0.1",  # nothing listens here: status lookups fail fast
+        "redis_port": "6390",
     }
 )
 _mongo = mongomock.MongoClient()
@@ -57,6 +59,19 @@ def make_user(username="alice", password="secret-pass", role="user", **extra):
     }
     doc["_id"] = db.user.insert_one(doc).inserted_id
     return doc
+
+
+def make_org(name="Org A"):
+    """An organization with the free plan and default pipeline (the new-org hooks run)."""
+    from services.org_service import create_org
+
+    return create_org(db, name)
+
+
+def member(client, org, username, role, password="member-pass"):
+    """Create a user in `org` and return an Authorization header for them."""
+    make_user(username, password, role=role, org_id=org["_id"])
+    return {"Authorization": f"Bearer {login(client, username, password)}"}
 
 
 def login(client, username="alice", password="secret-pass"):

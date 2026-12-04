@@ -5,6 +5,9 @@ import controller_api
 
 PUBLIC = {
     ("POST", "/api/v1/user/login"),
+    ("POST", "/api/v1/auth/signup"),
+    ("POST", "/api/v1/auth/verify-email"),
+    ("POST", "/api/v1/auth/accept-invite"),
     ("GET", "/"),
 }
 
@@ -31,9 +34,11 @@ def test_every_route_requires_auth():
 def test_open_endpoints_reject_anonymous(client):
     for method, path in [
         ("get", "/api/v1/pipeline/catalog"),
-        ("get", "/api/v1/pipeline/config"),
-        ("post", "/api/v1/pipeline/config"),
+        ("get", "/api/v1/pipeline/profile"),
+        ("post", "/api/v1/pipeline/apply"),
         ("post", "/api/v1/pipeline/compile"),
+        ("get", "/api/v1/billing/summary"),
+        ("get", "/api/v1/org/members"),
         ("get", "/api/v1/user/getall"),
         ("get", "/api/v1/pick/getbystation?station_id=x"),
     ]:

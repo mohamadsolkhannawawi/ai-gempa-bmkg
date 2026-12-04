@@ -1,6 +1,9 @@
 import os
 import secrets
+from bson import ObjectId
 from repositories.user_repository import user_register_repository
+from services.org_service import ensure_default_org, org_summary
+from services.pricing_service import simulate_live
 from repositories.user_repository import user_find_by_username_repository
 from repositories.user_repository import user_find_by_id_repository
 from repositories.user_repository import user_update_by_id_repository
@@ -47,22 +50,34 @@ def user_login_service(db, username, password):
         return get_response(False, "please check your credentials", None)
     if not verify_password(pwd_context, password, user_data["password"]):
         return get_response(False, "please check your credentials", None)
+    if user_data.get("is_active") is False:
+        return get_response(False, "account is disabled", None)
+    if user_data.get("email_verified") is False:
+        return get_response(False, "EMAIL_NOT_VERIFIED", None)
 
+    org_id = user_data.get("org_id")
     access_token = create_access_token(
-        data={"sub": user_data["username"]},
+        data={
+            "sub": user_data["username"],
+            "user_id": str(user_data["_id"]),
+            "org_id": str(org_id) if org_id else None,
+            "role": user_data.get("role"),
+        },
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
     )
 
     user_login_data = {
         "id": str(user_data["_id"]),
         "username": user_data["username"],
-        "region": user_data["region"],
+        "region": user_data.get("region"),
+        "role": user_data.get("role"),
+        "must_change_password": bool(user_data.get("must_change_password")),
         "access_token": access_token,
     }
     return get_response(True, "user login successfully", user_login_data)
 
 
-def user_register_service(db, username, password, region, current_user):
+def user_register_service(db, username, password, region, current_user, org_id=None, role="operator"):
 
     if current_user["role"] != "superadmin":
         return get_response(
@@ -71,14 +86,18 @@ def user_register_service(db, username, password, region, current_user):
             None,
             # user_register_data
         )
+    if role not in ("superadmin", "org_admin", "operator", "viewer"):
+        return get_response(False, "unknown role", None)
 
     user_data = user_find_by_username_repository(db, username)
     if user_data != None:
         return get_response(False, "user already exist", None)
 
+    if org_id is None:
+        org_id = ensure_default_org(db)["_id"]
     password = get_password_hash(pwd_context, password)
     user_register_status, user_register_data = user_register_repository(
-        db, username, password, region
+        db, username, password, region, ObjectId(org_id), role
     )
 
     if user_register_status:
@@ -112,24 +131,25 @@ def user_update_password_service(db, user_id, old_password, new_password, curren
         if not verify_password(pwd_context, old_password, user_data["password"]):
             return get_response(False, "please check your credentials", None)
 
-        new_password = get_password_hash(pwd_context, new_password)
-        user_update = user_update_by_id_repository(
-            db,
-            str(user_data["_id"]),
-            user_data["username"],
-            new_password,
-            user_data["region"],
-            user_data["modules"],
-            user_data["stations"],
-            user_data["disable_stations"],
+        if len(new_password) < 8:
+            return get_response(False, "password must have at least 8 characters", None)
+        db.user.update_one(
+            {"_id": user_data["_id"]},
+            {"$set": {"password": get_password_hash(pwd_context, new_password), "must_change_password": False}},
         )
-
-        if user_update:
-            return get_response(True, "update password success", None)
-
-        return get_response(False, "update password failed", None)
+        return get_response(True, "update password success", None)
     except Exception as e:
         return get_response(False, "update password failed " + str(e), None)
+
+
+def set_temporary_password(db, user) -> str:
+    """Give `user` a random password that must be changed at the next login (F1.6)."""
+    temporary_password = secrets.token_urlsafe(9)  # shown once to the admin
+    db.user.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"password": get_password_hash(pwd_context, temporary_password), "must_change_password": True}},
+    )
+    return temporary_password
 
 
 def user_reset_password_service(db, user_id, current_user):
@@ -149,22 +169,8 @@ def user_reset_password_service(db, user_id, current_user):
         if user_data == None:
             return get_response(False, "cannot reset password", None)
 
-        temporary_password = secrets.token_urlsafe(9)  # shown once to the admin
-        user_update = user_update_by_id_repository(
-            db,
-            str(user_data["_id"]),
-            user_data["username"],
-            get_password_hash(pwd_context, temporary_password),
-            user_data["region"],
-            user_data["modules"],
-            user_data["stations"],
-            user_data["disable_stations"],
-        )
-
-        if user_update:
-            return get_response(True, "reset password success", {"temporary_password": temporary_password})
-
-        return get_response(False, "reset password failed", None)
+        temporary_password = set_temporary_password(db, user_data)
+        return get_response(True, "reset password success", {"temporary_password": temporary_password})
     except Exception as e:
         return get_response(False, "reset password failed " + str(e), None)
 
@@ -174,12 +180,29 @@ def user_get_detail_me_service(db, current_user):
     user_data = user_find_by_id_repository(db, user_id=str(current_user["_id"]))
 
     if user_data != None:
+        org_id = user_data.get("org_id")  # read before convert_object_id turns it into a string
         json_str = convert_object_id(user_data)
-        json_str["password"] = ""
-        del json_str["password"]
+        json_str.pop("password", None)
+        json_str["must_change_password"] = bool(user_data.get("must_change_password"))
+        # DESIGN §4.3: user fields stay at the top level; organization, plan, credits and
+        # pipeline are added next to them.
+        org = db.organizations.find_one({"_id": org_id}) if org_id else None
+        json_str["org"] = org_summary(org)
+        json_str.update(account_summary(db, org))
+        # demo servers simulate tier output on live data too (PRD D9); the UI shows a banner
+        json_str["simulate_live"] = simulate_live()
         return get_response(True, "get user detail success", json_str)
 
     return get_response(False, "cannot get user detail", None)
+
+
+def account_summary(db, org) -> dict:
+    """Plan, credits and pipeline of an organization for /user/me (filled by billing_service)."""
+    if org is None:
+        return {"plan": None, "credits": None, "pipeline": None}
+    from services.billing_service import org_account_summary
+
+    return org_account_summary(db, org["_id"])
 
 
 def user_get_detail_service(db, user_id, current_user):
