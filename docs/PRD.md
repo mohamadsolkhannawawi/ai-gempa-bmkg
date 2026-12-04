@@ -61,10 +61,12 @@ Matriks izin lengkap: [DESIGN.md §2.2](DESIGN.md#22-matriks-izin).
 | D6 | Pemakaian dihitung dengan **kredit berbobot**: jam-stasiun × bobot tier tiap fase aktif, untuk live dan Workbench. |
 | D7 | **Kredit habis** → live turun ke tier `low` (gratis, maks. kuota stasiun Gratis), Workbench berhenti, notifikasi di 80% dan 100%. |
 | D8 | Setiap fase akan punya **model AI terpisah per tier** dengan akurasi terukur. Sebelum tervalidasi, tier itu Preview dan memakai bobot tier di bawahnya. |
+| D9 | **Mode demo (2026-12-04)**, sampai model per tier siap. Workbench selalu boleh melengkapi field tier yang belum dihitung algoritma dengan **nilai simulasi** dari `simulation` di `shared/tier-profiles.json`. Live hanya jika server memakai `SIMULATE_TIERS=1`. Nilai simulasi tidak pernah menimpa nilai nyata, deterministik, dan dicatat di `execution_meta.simulated`; UI menandainya "Simulasi". Bila runner Workbench tidak menemukan apa pun, **skenario** (`RUNNER_SCENARIO=1`) membuat hasil contoh dari waveform yang diunggah dengan tanda `scenario: true` / badge "Skenario"; live tidak pernah memakai skenario. Model terlatih (`.h5` atau adapter Python) didaftarkan di `models` dan menggantikan algoritma bawaan per tier tanpa mengubah kontrak (DESIGN §5.4). |
 
 **Prinsip yang tidak boleh dilanggar:**
 1. Label tier = perilaku nyata. Tidak boleh ada tier yang hanya berupa label UI, data
-   palsu, atau field yang diisi angka karangan.
+   palsu, atau field yang diisi angka karangan. Satu-satunya pengecualian adalah mode demo
+   D9, yang selalu ditandai `simulated`/`scenario` di data dan "Simulasi"/"Skenario" di UI.
 2. Sistem menjalankan persis konfigurasi yang dipilih, dan setiap hasil membuktikannya.
    Satu-satunya pengecualian adalah fallback kredit habis, yang selalu ditandai `degraded`.
 3. Status model ditampilkan jujur kepada pengguna.
@@ -151,6 +153,9 @@ Aturan validasi lengkap: [DESIGN.md §4.1](DESIGN.md#41-pipeline).
 | Institusi | negosiasi | kontrak | kontrak | extra_high |
 | Top-up | Rp 100.000 / 10.000 kredit | — | — | — |
 
+- Organisasi lama hasil migrasi ("Seisra Default") dipindahkan ke plan **Institusi**
+  (seed 500 stasiun, 5.000.000 kredit/bulan) agar operasi live yang sudah berjalan tidak
+  turun ke fallback. Angkanya diatur superadmin per kontrak.
 - Kredit plan tidak diakumulasi ke bulan berikutnya.
 - Kredit top-up berlaku 12 bulan dan dipakai setelah kredit plan habis.
 - Satu bulan dihitung 720 jam.
