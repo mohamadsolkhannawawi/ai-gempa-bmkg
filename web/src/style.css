@@ -309,6 +309,9 @@ body {
   --pick-p: #dc2626;
   --pick-s: #2563eb;
   --pick-generic: #b45309;
+  /* chart series, validated with the dataviz palette script (slot 1 blue, slot 2 orange) */
+  --viz-series-1: #257de0;
+  --viz-series-2: #f47230;
 }
 
 [data-theme='seisra-dark'],
@@ -319,4 +322,6 @@ body {
   --pick-p: #f87171;
   --pick-s: #60a5fa;
   --pick-generic: #fbbf24;
+  --viz-series-1: #338ced;
+  --viz-series-2: #e76624;
 }

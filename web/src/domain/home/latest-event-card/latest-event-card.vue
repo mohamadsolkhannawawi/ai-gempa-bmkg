@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { OLPreviewMap } from '@src/components/ol-preview-map'
+import { TierBadges } from '@src/components/tier-badges'
 import { EarthQuakeEvent } from '@src/types/event'
 import { getDepthColor } from '@src/utils/event'
 import {
@@ -65,6 +66,7 @@ const facts = computed(() => [
           <dd :title="fact.value">{{ fact.value }}</dd>
         </template>
       </dl>
+      <TierBadges v-if="event.execution_meta" :meta="event.execution_meta" compact />
       <div class="mt-auto flex flex-wrap gap-2">
         <RouterLink :to="`/origin-locator-view/location/${event._id}`" class="btn btn-sm btn-primary">Analisis kejadian</RouterLink>
         <RouterLink to="/eq-view" class="btn btn-sm btn-ghost border-base-300">Lihat di peta</RouterLink>

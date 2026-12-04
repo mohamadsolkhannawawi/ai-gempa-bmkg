@@ -2,9 +2,12 @@
 import useGetProfile from '@src/hooks/use-get-profile'
 import useGetStationList from '@src/hooks/use-get-station-list'
 import useRecentEvents, { originMs, RECENT_EVENT_DAYS } from '@src/hooks/use-recent-events'
+import { STAGE_LABEL, TIER_LABEL } from '@src/types/platform'
+import { fmtCredits, fmtDate } from '@src/utils/platform'
 import { formatMagnitude, formatTimeUTC, getDisplayMagnitude } from '@src/utils/string'
 import { useNow } from '@vueuse/core'
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { ActivityChart } from '../activity-chart'
 import { HOMEPAGE_MENUS } from '../constants'
@@ -105,6 +108,37 @@ const tiles = computed(() => [
         <div class="truncate text-xs text-base-content/55" :title="tile.hint">{{ tile.hint }}</div>
       </div>
     </section>
+
+    <!-- Plan, credits and the active pipeline (PRD FR-P1) -->
+    <RouterLink
+      v-if="profile?.plan && profile.credits"
+      to="/config/plan"
+      class="app-card flex flex-wrap items-center gap-x-6 gap-y-2 p-4 transition-colors hover:bg-base-200/40">
+      <div>
+        <div class="text-xs font-medium text-base-content/60">Plan</div>
+        <div class="font-semibold">{{ profile.plan.name }}</div>
+      </div>
+      <div>
+        <div class="text-xs font-medium text-base-content/60">Sisa kredit</div>
+        <div class="font-mono font-semibold tabular-nums" :class="{ 'text-error': profile.credits.exhausted }">
+          {{ fmtCredits(profile.credits.left) }} / {{ fmtCredits(profile.credits.monthly) }}
+        </div>
+      </div>
+      <div>
+        <div class="text-xs font-medium text-base-content/60">Perkiraan habis</div>
+        <div class="font-mono tabular-nums">{{ fmtDate(profile.credits.exhaust_date_estimate) }}</div>
+      </div>
+      <div v-if="profile.pipeline" class="min-w-0">
+        <div class="text-xs font-medium text-base-content/60">
+          Pipeline {{ profile.pipeline.mode === 'default' ? 'default' : 'custom' }}
+        </div>
+        <span class="flex flex-wrap gap-1">
+          <span v-for="(tier, stage) in profile.pipeline.tiers" :key="stage" class="app-chip text-[11px]">
+            {{ STAGE_LABEL[stage] }} · {{ TIER_LABEL[tier!] }}
+          </span>
+        </span>
+      </div>
+    </RouterLink>
 
     <!-- Latest event + activity | recent feed -->
     <div class="grid gap-4 lg:grid-cols-3">

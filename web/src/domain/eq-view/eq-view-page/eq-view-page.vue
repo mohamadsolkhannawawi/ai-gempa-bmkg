@@ -3,7 +3,12 @@ import { getAllEventListAPI, getEventDetailAPI } from '@src/api-service/event'
 import { GetAllEventListQuery } from '@src/api-service/event/types'
 import { OLMap } from '@src/components/ol-map'
 import { EarthQuakeEvent } from '@src/types/event'
-import { createEventStationLine, createMagnitudeFeature, createSelectedEventStationFeatures } from '@src/utils/ol-map'
+import {
+  createErrorEllipseFeature,
+  createEventStationLine,
+  createMagnitudeFeature,
+  createSelectedEventStationFeatures
+} from '@src/utils/ol-map'
 import { useMediaQuery, useToggle } from '@vueuse/core'
 import { endOfDay, startOfDay, subWeeks } from 'date-fns'
 import { Feature, Map, MapBrowserEvent } from 'ol'
@@ -21,6 +26,9 @@ const eventSource = new VectorSource()
 const eventLayer = new VectorLayer({
   source: eventSource
 })
+// Error ellipse of the selected event, drawn only when the backend computed one.
+const ellipseSource = new VectorSource()
+const ellipseLayer = new VectorLayer({ source: ellipseSource })
 
 const map = ref<Map | null>(null)
 const totalPerPage = ref(1000)
@@ -72,6 +80,7 @@ const eventList = computed(() => data.value ?? [])
 
 const closeEventDetailDrawer = () => {
   selectedEvent.value = null
+  ellipseSource.clear()
 
   if (selectedStationsLayer.value && map.value) {
     map.value.removeLayer(selectedStationsLayer.value)
@@ -102,6 +111,7 @@ const onNewEvent = () => {
 
 const onMapCreated = (createdMap: Map) => {
   map.value = createdMap
+  createdMap.addLayer(ellipseLayer)
   createdMap.addLayer(eventLayer)
 }
 
@@ -165,6 +175,8 @@ const selectEvent = (event: EarthQuakeEvent) => {
 
   setTimeout(() => {
     selectedEvent.value = event
+    const ellipse = createErrorEllipseFeature(event)
+    if (ellipse) ellipseSource.addFeature(ellipse)
     animateToEvent(event)
     renderSelectedEventStations(event)
   }, 100)

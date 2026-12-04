@@ -35,14 +35,14 @@ const hasError = ref(false)
       <input
         type="date"
         :value="formatDate(range?.start ?? new Date(), 'yyyy-MM-dd')"
-        @input="(e: Event) => { const d = new Date((e.target as HTMLInputElement).value); if (!isNaN(d.getTime())) range.start = d }"
-        class="input input-sm input-bordered" />
+        class="input input-sm input-bordered"
+        @input="(e: Event) => { const d = new Date((e.target as HTMLInputElement).value); if (!isNaN(d.getTime())) range.start = d }" />
       <span>–</span>
       <input
         type="date"
         :value="formatDate(range?.end ?? new Date(), 'yyyy-MM-dd')"
-        @input="(e: Event) => { const d = new Date((e.target as HTMLInputElement).value); if (!isNaN(d.getTime())) range.end = d }"
-        class="input input-sm input-bordered" />
+        class="input input-sm input-bordered"
+        @input="(e: Event) => { const d = new Date((e.target as HTMLInputElement).value); if (!isNaN(d.getTime())) range.end = d }" />
     </div>
   </div>
 </template>

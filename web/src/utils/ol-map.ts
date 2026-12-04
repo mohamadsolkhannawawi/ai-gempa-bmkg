@@ -10,6 +10,7 @@ import trenchJson from '@src/geo-json/trench.json'
 import volcanoesJson from '@src/geo-json/volcanoes.json'
 import { EarthQuakeEvent } from '@src/types/event'
 import { Magnitude } from '@src/types/magnitude'
+import { CatalogStation } from '@src/types/platform'
 import { Station } from '@src/types/station'
 import { WSEvent } from '@src/types/ws-event'
 import { Feature, Graticule, Map, MapBrowserEvent, View } from 'ol'
@@ -17,7 +18,7 @@ import { OverviewMap } from 'ol/control'
 import { easeOut } from 'ol/easing'
 import { FeatureLike } from 'ol/Feature'
 import GeoJSON from 'ol/format/GeoJSON'
-import { Geometry, LineString, Point } from 'ol/geom'
+import { Geometry, LineString, Point, Polygon } from 'ol/geom'
 import TileLayer from 'ol/layer/Tile'
 import VectorLayer from 'ol/layer/Vector'
 import { unByKey } from 'ol/Observable'
@@ -101,14 +102,14 @@ const styles = {
   })
 }
 
-export const createStationIcon = (text: string, hasPick = false) => {
+export const createStationIcon = (text: string, hasPick = false, color = 'green') => {
   return new Style({
     image: new RegularShape({
       points: 6,
       radius: 16,
-      fill: new Fill({ color: 'green' }),
+      fill: new Fill({ color }),
       stroke: new Stroke({
-        color: hasPick ? 'yellow' : 'green',
+        color: hasPick ? 'yellow' : color,
         width: 4
       }),
       rotation: 0,
@@ -272,6 +273,39 @@ export const createStationCluster = (stations: Station[]) => {
   })
 
   return { clusters, clusterSource }
+}
+
+/** Catalog stations as one marker each, labelled with the code; stations not active for the org are grey. */
+export const createCatalogStationFeatures = (stations: CatalogStation[]) =>
+  stations.map((station) => {
+    const feature = new Feature(new Point(fromLonLat([station.longitude, station.latitude])))
+    feature.setProperties({ station })
+    feature.setStyle(createStationIcon(station.code, false, station.enabled ? 'green' : 'gray'))
+    return feature
+  })
+
+/**
+ * Location error ellipse around the epicentre (semi-axes in km, azimuth of the major axis in
+ * degrees clockwise from north). Ground metres are scaled by 1/cos(lat) for Web Mercator.
+ */
+export const createErrorEllipseFeature = (event: EarthQuakeEvent) => {
+  const ellipse = event.error_ellipse
+  if (!ellipse) return null
+  const [cx, cy] = fromLonLat([event.longitude, event.latitude])
+  const scale = 1000 / Math.cos((event.latitude * Math.PI) / 180)
+  const az = (ellipse.azimuth_deg * Math.PI) / 180
+  const ring = Array.from({ length: 65 }, (_, i) => {
+    const t = (i / 64) * 2 * Math.PI
+    const major = ellipse.major_km * Math.cos(t)
+    const minor = ellipse.minor_km * Math.sin(t)
+    // major axis points along (sin az, cos az) in (east, north); minor axis is perpendicular
+    const east = major * Math.sin(az) + minor * Math.cos(az)
+    const north = major * Math.cos(az) - minor * Math.sin(az)
+    return [cx + east * scale, cy + north * scale]
+  })
+  const feature = new Feature(new Polygon([ring]))
+  feature.setStyle(new Style({ stroke: new Stroke({ color: 'red', width: 1.5, lineDash: [6, 4] }) }))
+  return feature
 }
 
 export const createSelectedEventStationFeatures = (event: EarthQuakeEvent) => {

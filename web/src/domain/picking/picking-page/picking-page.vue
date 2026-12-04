@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TierBadges } from '@src/components/tier-badges'
 import { TRACEVIEW_FILTERED_CHANNEL } from '@src/constants/waveform'
 import { usePickerStore } from '@src/stores/picker'
 import { Arrival } from '@src/types/arrival'
@@ -10,7 +11,7 @@ import * as d3 from 'd3'
 import { addMilliseconds, addMinutes, differenceInMilliseconds, differenceInMinutes, subMinutes } from 'date-fns'
 import { intersection, union } from 'lodash'
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import { ArrivalPickerWaveformItem } from '../arrival-picker-waveform-item'
 import { PickingArrivalWaveformItem } from '../picking-arrival-waveform-item'
@@ -233,6 +234,14 @@ watch(
         @confirm="onConfirm()"
         @close="goBack()"
         @change-order-phase="(newPhase) => (orderPhase = newPhase)" />
+    </div>
+    <!-- Which pipeline made these arrivals (PRD FR-R1), and why S may be missing (FR-R2) -->
+    <div v-if="event.execution_meta" class="flex flex-wrap items-center gap-2 border-b border-base-300 px-4 py-2 text-xs text-base-content/70">
+      <TierBadges :meta="event.execution_meta" compact />
+      <span v-if="event.execution_meta.stages_skipped.includes('phase_arrival')">
+        Phase Arrival tidak aktif: waktu tiba P diambil dari P-Pick dan fase S tidak dihitung.
+        <RouterLink to="/config/pipeline" class="link link-primary">Atur pipeline</RouterLink>
+      </span>
     </div>
 
     <div ref="container" class="w-full">

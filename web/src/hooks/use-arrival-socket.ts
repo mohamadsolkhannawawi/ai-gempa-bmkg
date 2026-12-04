@@ -1,5 +1,5 @@
-import { SOCKET_BASE_URL } from '@src/constants/env'
 import { RealtimeArrival, WebsocketArrivalResponse } from '@src/types/waveform'
+import { socketUrl } from '@src/utils/socket-url'
 import { onMounted, onUnmounted, ref } from 'vue'
 
 function useArrivalSocket() {
@@ -101,7 +101,7 @@ function useArrivalSocket() {
   }
 
   const connectPickingWebSocket = () => {
-    pickingWebSocket.value = new WebSocket(`${SOCKET_BASE_URL}/wsarrivalpick`)
+    pickingWebSocket.value = new WebSocket(socketUrl('/wsarrivalpick'))
 
     pickingWebSocket.value.addEventListener('open', onSocketOpen)
     pickingWebSocket.value.addEventListener('message', onMessageReceived)

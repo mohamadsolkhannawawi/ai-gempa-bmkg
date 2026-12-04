@@ -1,5 +1,5 @@
-import { SOCKET_BASE_URL } from '@src/constants/env'
 import { WebsocketPickingResponse } from '@src/types/waveform'
+import { socketUrl } from '@src/utils/socket-url'
 import { onMounted, onUnmounted, ref } from 'vue'
 
 function usePickingSocket(onPick?: (pick: WebsocketPickingResponse) => void) {
@@ -91,7 +91,7 @@ function usePickingSocket(onPick?: (pick: WebsocketPickingResponse) => void) {
   }
 
   const connectPickingWebSocket = () => {
-    pickingWebSocket.value = new WebSocket(`${SOCKET_BASE_URL}/wspicking`)
+    pickingWebSocket.value = new WebSocket(socketUrl('/wspicking'))
     // pickingWebSocket.value = new WebSocket(`http://localhost:3535/wspicking`)
 
     pickingWebSocket.value.addEventListener('open', onSocketOpen)

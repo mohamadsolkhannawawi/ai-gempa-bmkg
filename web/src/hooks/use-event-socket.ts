@@ -1,5 +1,5 @@
-import { SOCKET_BASE_URL } from '@src/constants/env'
 import { WSEvent } from '@src/types/ws-event'
+import { socketUrl } from '@src/utils/socket-url'
 import { onMounted, onUnmounted, ref } from 'vue'
 
 function useEventSocket(messageHandler: (data: WSEvent) => void) {
@@ -63,7 +63,7 @@ function useEventSocket(messageHandler: (data: WSEvent) => void) {
   }
 
   const connectWebsocket = () => {
-    const ws = new WebSocket(`${SOCKET_BASE_URL}/wsevent`)
+    const ws = new WebSocket(socketUrl('/wsevent'))
     // const ws = new WebSocket(`http://localhost:3535/wsevent`)
 
     isConnecting.value = true

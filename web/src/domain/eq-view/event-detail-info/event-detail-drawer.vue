@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { SidePanel } from '@src/components/side-panel'
+import { TierBadges } from '@src/components/tier-badges'
 import { PickingArrivalWaveformItem } from '@src/domain/picking/picking-arrival-waveform-item'
 import { TimestampAxis } from '@src/domain/trace-view/timestamp-axis'
 import useGetEventDetail from '@src/hooks/use-get-event-detail'
@@ -61,9 +62,16 @@ const facts = computed(() => [
     label: 'Magnitudo',
     value: magnitude.value ? `${formatMagnitude(magnitude.value.value)} ${magnitude.value.type}` : '-'
   },
-  { label: 'Kedalaman', value: `${formatDepth(event.depth)} km` },
+  { label: 'Kedalaman', value: `${formatDepth(event.depth)} km${event.depth_fixed ? ' (tetap)' : ''}` },
   { label: 'Koordinat', value: `${formatLatLon(event.latitude)}, ${formatLatLon(event.longitude)}` },
-  { label: 'Stasiun', value: eventDetail.value ? String(stationCount.value) : '…' }
+  { label: 'Stasiun', value: eventDetail.value ? String(stationCount.value) : '…' },
+  // only what the event's LocMag tier computed (DESIGN §6.6)
+  ...(event.erh_km !== undefined ? [{ label: 'Galat horizontal', value: `${event.erh_km} km` }] : []),
+  ...(event.erz_km !== undefined ? [{ label: 'Galat kedalaman', value: `${event.erz_km} km` }] : []),
+  ...(event.error_ellipse
+    ? [{ label: 'Elips galat', value: `${event.error_ellipse.major_km} × ${event.error_ellipse.minor_km} km, ${event.error_ellipse.azimuth_deg}°` }]
+    : []),
+  ...(event.arrival_source === 'p_pick' ? [{ label: 'Waktu tiba', value: 'P dari P-Pick (Phase Arrival mati)' }] : [])
 ])
 
 watch(
@@ -95,6 +103,9 @@ watch(
           <dd :title="fact.value">{{ fact.value }}</dd>
         </template>
       </dl>
+      <div v-if="event.execution_meta" class="border-b border-base-300 px-4 py-2">
+        <TierBadges :meta="event.execution_meta" compact />
+      </div>
 
       <div class="flex items-center justify-between px-4 pb-1 pt-3">
         <span class="app-section-title">Rekaman di stasiun</span>
