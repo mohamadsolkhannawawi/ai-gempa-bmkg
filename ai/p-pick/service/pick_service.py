@@ -26,8 +26,6 @@ from config import *
 
 app = Flask(__name__)
 
-gc_counter = 0
-
 # Clients are instantiated lazily to survive gunicorn fork.
 # Module-level instantiation breaks ThreadPool after fork (threads don't survive fork).
 redis_client = None
@@ -165,11 +163,6 @@ def process_waveform():
                 print(f"Task failed: {type(e).__name__}: {e}")
                 import traceback
                 traceback.print_exc()
-            
-            if gc_counter > MAX_WORKERS:
-                gc.collect()
-                gc_counter = 0
-            gc_counter += 1
 
             response = {
                 "success": True,

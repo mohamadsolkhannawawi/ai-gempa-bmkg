@@ -129,6 +129,7 @@ def single_channel_processing(trace, window_size, center, ncheck, r):
                 # print("MISSING =================")
                 # Store to redis
                 r.xadd(redis_key, {"data": json.dumps(redis_value)})
+                r.expire(redis_key, EXPIRY_TIME)
                 return full_waveform, segment_data
 
             else: 
@@ -195,6 +196,7 @@ def single_channel_processing(trace, window_size, center, ncheck, r):
             
     # Store to redis
     r.xadd(redis_key, {"data": json.dumps(redis_value)})
+    r.expire(redis_key, EXPIRY_TIME)
 
     return full_waveform, segment_data
 

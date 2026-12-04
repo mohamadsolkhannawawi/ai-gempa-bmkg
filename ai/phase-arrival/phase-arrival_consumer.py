@@ -49,8 +49,9 @@ print(f"[PhaseArrival] Will produce to: {ARRIVAL_PICK_TOPIC}")
 print(f"[PhaseArrival] Starting at {datetime.now()}")
 
 arrival_waveform_consumer = KafkaConsumer(
-    ARRIVAL_WAVEFORM_TOPIC, 
+    ARRIVAL_WAVEFORM_TOPIC,
     bootstrap_servers=f"{KAFKA_HOST}:{KAFKA_PORT}",
+    group_id=os.getenv("phase_arrival_group", "seisra-phase-arrival"),
     request_timeout_ms=30000,
     api_version_auto_timeout_ms=30000,
     consumer_timeout_ms=-1,
@@ -196,7 +197,7 @@ def consume_arrival_waveform(message):
                 cache_data = json.loads(cache_data)
                 
                 channel = data['channel'][-1]
-                cache_data['waveform'][channel] = cache_data['waveform'][channel] + cache_data['waveform'][channel]
+                cache_data['waveform'][channel] = cache_data['waveform'][channel] + data['waveform']
                 
                 # if (cache_data['station_key'] == 'GE.JAGI.BHE'):
                 #     print("*" *10)

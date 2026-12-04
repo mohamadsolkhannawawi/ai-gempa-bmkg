@@ -37,6 +37,7 @@ mongodb_client = pymongo.MongoClient(
 waveform_consumer = KafkaConsumer(
     WAVEFORM_TOPIC,
     bootstrap_servers=[f"{KAFKA_HOST}:{KAFKA_PORT}"],
+    group_id=os.getenv("p_pick_consumer_group", "seisra-p-pick-consumer"),
     request_timeout_ms=30000,
     api_version_auto_timeout_ms=30000,
 )
