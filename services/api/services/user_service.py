@@ -1,4 +1,5 @@
 import os
+import secrets
 from repositories.user_repository import user_register_repository
 from repositories.user_repository import user_find_by_username_repository
 from repositories.user_repository import user_find_by_id_repository
@@ -148,12 +149,12 @@ def user_reset_password_service(db, user_id, current_user):
         if user_data == None:
             return get_response(False, "cannot reset password", None)
 
-        new_password = get_password_hash(pwd_context, "sispro123#")
+        temporary_password = secrets.token_urlsafe(9)  # shown once to the admin
         user_update = user_update_by_id_repository(
             db,
             str(user_data["_id"]),
             user_data["username"],
-            new_password,
+            get_password_hash(pwd_context, temporary_password),
             user_data["region"],
             user_data["modules"],
             user_data["stations"],
@@ -161,7 +162,7 @@ def user_reset_password_service(db, user_id, current_user):
         )
 
         if user_update:
-            return get_response(True, "reset password success", None)
+            return get_response(True, "reset password success", {"temporary_password": temporary_password})
 
         return get_response(False, "reset password failed", None)
     except Exception as e:

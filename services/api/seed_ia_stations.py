@@ -94,7 +94,8 @@ def import_stations():
                         'elevation': elevation,
                         'location': location,
                         'server_seedlink': server_seedlink,
-                        'server_fdsn': server_fdsn
+                        'server_fdsn': server_fdsn,
+                        'seeded': True,
                     }
 
                     # Upsert (update if exists, insert if new)
@@ -122,10 +123,10 @@ def import_stations():
         print(f"  Errors: {count_error}")
         print(f"  Total: {count_inserted + count_updated}")
 
-        # Full sync: remove stations not present in this CSV (CSV = source of truth,
-        # so switching STATION_CSV swaps the whole station set, e.g. GEOFON <-> internal BMKG).
+        # Sync seeded stations: switching STATION_CSV swaps the seeded set (e.g. GEOFON <->
+        # internal BMKG). Stations added through the API carry no `seeded` flag and stay.
         csv_codes = {(r.get('code', '').strip(), r.get('network', '').strip()) for r in csv_reader_rows}
-        existing = list(stations_collection.find({}, {'code': 1, 'network': 1}))
+        existing = list(stations_collection.find({'seeded': True}, {'code': 1, 'network': 1}))
         removed = 0
         for doc in existing:
             if (doc.get('code'), doc.get('network')) not in csv_codes:

@@ -304,9 +304,7 @@ def station_get_all_service(db: database.Database, current_user, page: int | Non
 def station_get_all_by_status_service(db, station_status, current_user):
     if current_user["role"] == "superadmin":
 
-        station_datas = station_find_all_repository(
-            db,
-        )
+        station_datas, _ = station_find_all_repository(db, None, None, None, None)
         if station_datas != None:
 
             # for x in user_datas:
@@ -332,7 +330,7 @@ def station_get_all_by_status_service(db, station_status, current_user):
                 station_data = convert_object_id(station_data)
                 if "status" in station_data:
                     if station_data["status"] == station_status:
-                        datas.append(station_data)
+                        station_datas.append(station_data)
         return get_response(True, "get station all success", station_datas)
 
     return get_response(False, "cannot get station detail", None)
@@ -351,6 +349,7 @@ def station_add_to_user_service(db, user_id, station_ids):
         user_data["region"],
         user_data["modules"],
         station_ids,
+        user_data.get("disable_stations", []),
     )
 
     if user_update:

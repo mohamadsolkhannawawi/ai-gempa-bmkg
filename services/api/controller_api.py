@@ -74,22 +74,13 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
 
-@app.exception_handler(WebSocketRequestValidationError)
-async def validation_exception_handler(request: Request, exc: WebSocketRequestValidationError):
-    return JSONResponse(
-        status_code=exc.status_code,
-        content=jsonable_encoder({"success": False,
-            "code": 404,
-            "message" : str(exc.detail),
-        }),
-    )
-
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(
         status_code=exc.status_code,
+        headers=getattr(exc, "headers", None),
         content=jsonable_encoder({"success": False,
-            "code": 404,
+            "code": exc.status_code,
             "message" : str(exc.detail),
         }),
     )
@@ -100,7 +91,7 @@ async def internal_server_error(request: Request, exc: Exception):
     return JSONResponse(
         status_code=500,
         content=jsonable_encoder({"success": False,
-            "code": 404,
+            "code": 500,
             "message" : str(exc),
         }),
     )
