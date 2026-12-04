@@ -1,317 +1,839 @@
-# Rencana Pengembangan Seisra: Modular AI Pipeline, Tiered Subscription, & Multi-User Platform
+# Rencana Pengembangan Seisra v2: Modular AI Pipeline, Tier Model, Langganan & Multi-Organisasi
 
-Dokumen ini merangkum arsitektur target, strategi implementasi bertahap, desain diferensiasi respons antar-tier (saat model AI fisik masih dalam pengembangan), alur input stasiun dan data seismik, manajemen pengguna, serta rancangan antarmuka (UI/UX) yang selaras dengan tema **Seisra** (`seisra` / `seisra-dark`).
-
----
-
-## 1. Latar Belakang & Kondisi Sistem Saat Ini
-
-Berdasarkan kode saat ini di repositori `ai-gempa-bmkg` (Seisra):
-
-- **Frontend (`web/`)**: Vue 3 + TypeScript + Tailwind CSS + DaisyUI dengan dua tema resmi di `web/tailwind.config.js` (`seisra` light dan `seisra-dark` dark), komponen desain bersama di `web/src/style.css` (`.app-card`, `.app-page`, `.app-segmented`, `.app-table`, `.app-dl`), dan halaman konfigurasi di `web/src/domain/config-view/` (`/config/user`, `/config/station`, `/config/pipeline`).
-- **Backend (`services/api/`)**: FastAPI + MongoDB (`sispro-tews`) + Redis + Kafka. Sudah memiliki autentikasi JWT (`routes/user_routes.py`), manajemen stasiun (`routes/station_routes.py`), dan kerangka awal katalog pipeline (`routes/pipeline_routes.py`).
-- **AI Pipeline (`ai/`)**: Terdiri dari 4 tahap terpisah yang berkomunikasi lewat Kafka & Redis:
-  1. `ai/p-pick/` (saat ini memuat 1 model TF fisik: `models/cnnset_8s_20hz_0.h5`)
-  2. `ai/phase-arrival/` (`phase-arrival_consumer.py`)
-  3. `ai/association/` (`association_consumer.py`)
-  4. `ai/locmag/` (saat ini memuat `models/cnnset_locmag_new.h5`, `minmax_scaler_new.joblib`, `th_mag.joblib`)
-- **Gap Utama Saat Ini**:
-  - `pipeline_routes.py` baru menyimpan konfigurasi ke koleksi `pipeline_config`, namun worker AI (`ai/*`) **belum membaca** konfigurasi user/tier tersebut saat inferensi.
-  - Belum ada sistem **pemilihan fase parsial** (skip/enable stage), **model tiering + pricing/subscription**, **input data batch/offline untuk pengujian**, maupun **multi-tenant / user preference** antara mode *Default* dan *Custom*.
+> Versi 2 (2026-12-04). Menggantikan v1 (lihat riwayat git). Semua klaim tentang kondisi
+> kode sudah dicek ke file sumber; rujukan ditulis sebagai `path:baris`.
 
 ---
 
-## 2. Konsep Produk: Modular Pipeline & Tiered Subscription
+## 1. Ringkasan & Keputusan
 
-Sistem dirancang menyerupai model langganan AI modern (seperti paket pada ChatGPT / Gemini / Claude), dengan dua prinsip utama:
+Seisra akan menawarkan pipeline AI yang bisa disusun pengguna: fase (`p_pick`,
+`phase_arrival`, `association`, `locmag`) boleh dinyalakan atau dimatikan, dan setiap fase
+punya tier kualitas `low` → `extra_high`. Tier lebih tinggi memakan kredit lebih banyak,
+seperti paket langganan ChatGPT/Gemini/Claude. Org baru langsung mendapat plan **Gratis**
+dengan pipeline default Standard, sehingga tidak perlu mengatur atau membayar apa pun, dan
+pemakaian kreditnya terlihat sejak awal.
 
-1. **Zero-Friction Default (Langsung Siap Pakai)**
-   - Saat pertama kali login atau membuat workspace baru, sistem otomatis mengaktifkan **Default Operational Preset** (seluruh fase aktif dari awal sampai akhir: `P-Pick → Phase Arrival → Association → LocMag` dengan tier standar).
-   - Total estimasi biaya dan spesifikasi model sudah terlihat jelas di awal tanpa pengguna wajib mengatur apa pun.
-2. **Modular Custom Builder (Bayar Sesuai Kebutuhan & Budget)**
-   - Pengguna dapat **mengaktifkan atau menonaktifkan fase** tertentu (tidak harus full end-to-end).
-   - Untuk setiap fase yang aktif, pengguna dapat memilih **Tier Kualitas Model** (`Low`, `Medium`, `High`, `Extra High`) sesuai akurasi yang dibutuhkan dan anggaran.
-   - Harga dihitung secara transparan dan *real-time* di backend dan frontend.
+| # | Keputusan | Akibatnya |
+|---|---|---|
+| 1 | Pipeline **live** berjalan **per organisasi**; paketnya diatur `org_admin`. | Custom per-user hanya berlaku di **Workbench** (upload/replay). |
+| 2 | Billing tahap ini **tanpa pembayaran online** (Rupiah). | Kredit dan harga dihitung, dikunci dan dicatat; invoice ditandai lunas manual oleh superadmin. Model data & interface `PaymentProvider` disiapkan untuk Midtrans/Xendit nanti. |
+| 3 | Tier tanpa model khusus memakai **profil parameter nyata + badge "Preview"**. | Hasil tiap tier benar-benar berbeda; tier Preview tidak ditagih penuh. |
+| 4 | Fokus tahap awal: **mekanisme Default vs Custom dan aturan bisnisnya**. | Payment gateway, proration dan invoice otomatis masuk tahap berikutnya. |
+| 5 | Ada **paket Gratis**: pipeline default Standard dengan batas (stasiun + kredit bulanan). | User bisa langsung memakai tanpa membayar, lalu upgrade saat butuh lebih. |
+| 6 | Pemakaian dihitung dengan **kredit berbobot**: jam-stasiun × bobot tier setiap fase aktif. Berlaku untuk live dan Workbench. | Tier lebih bagus memakan kredit lebih banyak; fase yang dimatikan tidak memakan kredit. |
+| 7 | **Kredit habis** → live tetap berjalan tetapi turun ke tier `low` (gratis, maks. kuota stasiun Gratis). Workbench berhenti. Notifikasi di 80% dan 100%. | Pemantauan gempa tidak pernah putus karena kuota. |
+| 8 | Setiap fase akan mendapat **model AI terpisah per tier**, dengan akurasi terukur. Sampai modelnya tervalidasi, tier itu berstatus Preview dan memakai bobot kredit tier di bawahnya. | Harga sepadan dengan kualitas, dan dibuktikan dengan angka benchmark. |
 
-### 2.1 Struktur Fase Pipeline & Aturan Alur (Flow Dependency)
-
-Setiap fase memiliki input, output, dan dependensi yang harus divalidasi oleh compiler pipeline (`POST /api/v1/pipeline/compile`):
-
-| Urutan | Fase | Input | Output | Wajib / Opsional |
-| :---: | :--- | :--- | :--- | :--- |
-| **1** | **P-Pick** (`p_pick`) | Waveform kontinu (SeedLink / Upload miniSEED / FDSN) | Timestamp pick P & confidence (`pick`) | Opsional jika input sudah berupa daftar pick eksternal; Wajib untuk raw waveform |
-| **2** | **Phase Arrival** (`phase_arrival`) | Waveform window + Pick awal (`arrival_waveform`) | Waktu tiba P & S yang lebih presisi (`arrival_pick`) | Opsional (jika dimatikan, `LocMag` menggunakan pick P kasar atau hanya mengolah cluster) |
-| **3** | **Association** (`association`) | Kumpulan pick lintas stasiun (`pick`) | Event cluster kandidat gempa (`cluster`) | Wajib jika ingin membentuk event otomatis dari multi-stasiun |
-| **4** | **LocMag** (`locmag`) | Cluster (`cluster`) + Arrival (`arrival_pick`) | Lokasi episenter, kedalaman, magnitudo, & error bounds (`event`) | Opsional (jika dimatikan, output berhenti di daftar cluster / deteksi anomali stasiun) |
-
-**Contoh Skenario Alur yang Didukung:**
-- **Flow A — Full End-to-End (Default)**: `P-Pick → Phase Arrival → Association → LocMag` (Menghasilkan katalog gempa lengkap + peta episenter + Origin Locator).
-- **Flow B — Early Trigger / Monitoring Pick Saja**: `P-Pick` saja (Untuk user yang hanya butuh deteksi sinyal awal per stasiun tanpa inversi lokasi).
-- **Flow C — Station Clustering Only**: `P-Pick → Association` (Menghasilkan cluster deteksi gempa tanpa kalkulasi magnitudo/LocMag).
-- **Flow D — Rapid LocMag**: `P-Pick → Association → LocMag` tanpa `Phase Arrival` refinement (lebih cepat & hemat biaya, akurasi kedalaman/S-wave lebih rendah).
-- **Flow E — Post-Pick Analysis**: User mengunggah/mengirim data pick atau cluster, lalu hanya menyalakan `Phase Arrival → LocMag` atau `LocMag` saja.
-
-> **Aturan Validasi Compiler**: Jika pengguna mematikan fase prasyarat tanpa menyediakan sumber input alternatif (mis. menyalakan `LocMag` padahal `Association` mati dan tidak ada input `cluster` manual), UI & API menampilkan peringatan validasi dan menonaktifkan tombol aktivasi hingga alur valid.
+**Prinsip utama:**
+1. Label tier harus selalu sama dengan perilaku nyata. Tier tidak boleh hanya berupa label
+   UI, dan status setiap model ditampilkan jujur kepada pengguna.
+2. Sistem **wajib menjalankan persis** konfigurasi Default/Custom yang dipilih, dan setiap
+   hasil membuktikannya lewat `execution_meta`. Satu-satunya pengecualian adalah fallback
+   saat kredit habis, yang selalu ditandai `degraded`.
 
 ---
 
-## 3. Matriks Tier Model & Sistem Harga (Subscription)
+## 2. Kondisi Aktual (Terverifikasi)
 
-Setiap fase menyediakan 4 level kualitas model (ditambah opsi `Disabled / Skip` untuk fase opsional):
+### 2.1 AI pipeline (`ai/`)
 
-| Tier | Target Penggunaan | Karakteristik Model & Komputasi | Dampak pada Kualitas Output | Faktor Biaya (Unit/Bulan)* |
-| :--- | :--- | :--- | :--- | :--- |
-| **Low** (`low`) | Pemantauan dasar, edukasi, budget minimal | Heuristik klasik / model ringan CPU (`STA/LTA`, `DBSCAN` dasar, `Geiger` cepat) | Latensi sangat rendah, cocok event besar, noise rejection terbatas, tanpa *uncertainty detail* | `1x` (Termasuk paket Starter) |
-| **Medium** (`medium`) | Operasional standar regional | CNN ringan (`cnnset_8s_20hz_0.h5`), clustering standar, LocMag 1D standar | Keseimbangan recall & presisi, P+S dasar, cocok untuk **Default Preset** | `2x` |
-| **High** (`high`) | Jaringan padat, deteksi gempa kecil/mikro | Deep Learning / Transformer-grade, `GaMMA` / `PyOcto` tuning rapat, LocMag multi-iterasi | Recall tinggi pada SNR rendah, S-wave refinement, error ellipsoid (`ERH/ERZ`) | `4x` |
-| **Extra High** (`extra_high`) | Riset presisi tinggi, analisis pasca-gempa kritikal | Ensemble / multi-station attention + 3D velocity refinement | Confidence terkalibrasi, false-positive minimal, residual per stasiun & confidence interval penuh | `7x` |
+Alur topic Kafka (`.env.example:42-47`):
 
-*\*Angka pengali di atas disimpan sebagai konfigurasi katalog di database (`pricing_catalog`), bukan hardcoded di frontend.*
+```
+services/seedlink ──waveform_seedlink──▶ p-pick ──pick──────────▶ association ──cluster──▶ locmag ──event──▶
+                                                └─arrival_waveform─▶ phase-arrival ──arrival_pick + Redis arrival_pick:*──┘
+```
 
-### 3.1 Formula Kalkulasi Harga Transparan
+| Stage | Yang sebenarnya berjalan | Masalah |
+|---|---|---|
+| **p-pick** | Picking **AIC** (`ai/p-pick/service/utils/preprocessing.py:17`) dengan buffer Redis per kanal. Konstanta: `WINDOW_SIZE_SEC=10`, `THRESHOLD=500` (`ai/p-pick/service/config.py:27,33`). | Model CNN `cnnset_8s_20hz_0.h5` **tidak pernah dipanggil** (`_load_model`, `pick_service.py:67`). `gc_counter` diubah tanpa `global` (`pick_service.py:169-172`), jadi `/predict` bisa gagal (UnboundLocalError). |
+| **phase-arrival** | **Stub**: kurva P/S dari `dummy_gen` (`ai/phase-arrival/phase-arrival_consumer.py:94-95`). | Tidak ada model. Waveform cache di-append ke dirinya sendiri (`:199`). |
+| **association** | **Bypass**: 1 pick = 1 cluster (`ai/association/association_consumer.py:116-143`). `MIN_STATION=1` (`:38`). | Jalur DBSCAN tidak pernah jalan karena tulis ke Redis di-comment. Koordinat stasiun tidak dipakai. |
+| **locmag** | CNN `cnnset_locmag_new.h5` + scaler + `th_mag`, prediksi offset dari 1 stasiun. | Membaca `cluster_data['id']` padahal association mengirim `_id` (`ai/locmag/locmag_consumer.py:198,258`), jadi kemungkinan **tidak ada event**. Scaler di-load ulang setiap panggilan. |
 
-Total biaya langganan dihitung oleh service pricing terpusat di backend (`PricingService`) agar estimasi frontend dan tagihan backend selalu identik:
+Masalah lintas worker:
+- Tidak ada worker yang membaca `pipeline_config`.
+- Pesan Kafka tidak membawa `user_id`, `org_id` maupun `run_id`.
+- Key Redis global (`picked_station`, `ai_pick_*`).
+- Tidak ada Kafka `group_id`.
+- Redis memakai `allkeys-lru` 512 MB (`compose.yaml:57`), sehingga buffer pick bisa terusir.
 
-$$\text{Total Biaya Bulanan} = \text{Base Platform Fee} + \sum_{s \in \text{ActiveStages}} \text{StageBasePrice}(s, \text{tier}_s) + \text{StationQuotaFee}(N_{\text{stations}}, \text{tier}_{\max})$$
+### 2.2 Backend (`services/api/`)
 
-- **Paket Default Preset** yang langsung tersedia di halaman awal:
-  1. **Starter Monitoring** (Semua fase `Low`, maks. 10 stasiun) — *Biaya tampil di awal*
-  2. **Seisra Standard (Default Recommended)** (`P-Pick: Medium`, `Phase Arrival: Medium`, `Association: Medium`, `LocMag: Medium`, maks. 25 stasiun) — *Aktif otomatis untuk user baru*
-  3. **BMKG Precision Pro** (Semua fase `High`, maks. 50 stasiun)
-  4. **Custom Builder** (User bebas toggle On/Off per fase & pilih tier masing-masing)
+| Area | Kondisi | Masalah |
+|---|---|---|
+| Auth | JWT HS256, payload `{sub, exp}`, kedaluwarsa 24 jam (`services/user_service.py:27-53`). Role hanya `user` dan `superadmin`. Tidak ada signup publik. | `get_current_user` disalin di setiap file route. Reset password memakai hardcode `sispro123#` (`user_service.py:151`). |
+| Endpoint terbuka | `/api/v1/pipeline/*`, `GET /user/getall`, `GET /pick/getbystation`, dan semua WebSocket **tanpa auth**. | Data dan konfigurasi bisa dibaca serta diubah tanpa login. |
+| Pipeline | `pipeline_config` berupa koleksi append-only dengan satu dokumen `is_active`, global. Tier hanya `CPU`/`GPU_BASIC`. `/compile` hanya menghitung hash. | Tidak ada pricing; tidak dibaca worker. |
+| Stasiun | Katalog bersama; user hanya menyimpan daftar `stations[]`. | `station_add_to_user_service` salah jumlah argumen (`services/station_service.py:341-354`); `getallbystatus` memakai `datas` yang tidak terdefinisi (`:335`); seed menghapus stasiun yang tidak ada di CSV (`seed_ia_stations.py:125-133`). |
+| Data | Database `sispro-tews`, Mongo 4.4. | Tidak ada index sama sekali. |
+| Test | Tidak ada. | — |
+
+### 2.3 Frontend (`web/`)
+
+| Area | Kondisi | Masalah |
+|---|---|---|
+| Routing | `web/src/routes/index.ts`; login ditentukan di `App.vue`, bukan route guard. | Belum ada guard berbasis role. |
+| Pipeline page | `web/src/domain/config-view/pipeline-view-page/pipeline-view-page.vue` | Memakai `axios` langsung (`:3,69,75,170,189`), jadi tidak mengirim token. |
+| Stasiun | `getStationListAPI` mengabaikan argumen (`web/src/api-service/station/index.ts:12-14`). | Search dan pagination tidak bekerja. |
+| User | Station picker hanya `console.log` (`user-view-page.vue:171`). | Penugasan stasiun tidak tersimpan. |
+| Preview | `npm run dev:preview` memakai mock adapter + fixture (`web/src/preview/`). | Fondasi bagus untuk mengembangkan UI baru tanpa backend. |
+
+**Kesimpulan:** sebelum tier bisa bermakna, pipeline harus distabilkan (**F0**). Tiga dari
+empat stage belum menghasilkan output ilmiah yang valid.
 
 ---
 
-## 4. Strategi Diferensiasi Respons Saat Model AI Fisik Belum Lengkap
+## 3. Konsep Produk
 
-Pada tahap pengembangan saat ini, model TensorFlow fisik baru tersedia sebagian (`cnnset_8s_20hz_0.h5` untuk `p-pick` dan `cnnset_locmag_new.h5` untuk `locmag`). Agar **backend dan frontend benar-benar memberikan perilaku, output data, metrik, dan tampilan yang berbeda untuk setiap kombinasi fase dan tier**, diterapkan arsitektur **Tiered Inference Strategy Engine** berikut:
+### 3.1 Dua hal terpisah: Plan dan Pipeline
 
-### 4.1 Prinsip Utama: Tidak Boleh Sekadar Mengganti Label UI
+| Konsep | Menentukan | Diatur oleh |
+|---|---|---|
+| **Plan** (paket langganan) | Kredit per bulan, kuota stasiun, tier tertinggi yang boleh dipilih (`max_tier`), harga | `org_admin` (upgrade/downgrade), `superadmin` (katalog) |
+| **Pipeline** (konfigurasi) | Fase mana yang aktif dan tier tiap fase, sehingga menentukan **laju pemakaian kredit** | `org_admin` untuk live, `operator` untuk Workbench |
 
-Setiap pilihan tier dan alur fase harus mengubah **perilaku pemrosesan aktual** di backend melalui 4 mekanisme terukur:
+| Mode pipeline | Untuk siapa | Perilaku |
+|---|---|---|
+| **Default** | Semua org baru, termasuk paket Gratis | Preset **Standard** aktif otomatis. Estimasi pemakaian kredit dan sisa kredit tampil di navbar dan halaman pipeline. Tidak perlu mengatur apa pun. |
+| **Custom** | Org yang ingin hemat kredit atau butuh kualitas lebih | Fase dinyalakan/dimatikan dan tier dipilih per fase (≤ `max_tier` plan). Estimasi kredit per bulan dihitung ulang real-time sebelum diterapkan. |
 
-#### A. Parameterized Execution Profile per Tier (Mengubah Perilaku Algoritma & Model)
-Setiap model/worker menerima objek `execution_profile` yang diturunkan dari tier pilihan user:
+Kembali ke Default cukup satu klik. Konfigurasi custom terakhir tetap disimpan sebagai draft.
 
-1. **Fase 1 — `P-Pick` (`ai/p-pick/service/pick_service.py`)**:
-   - **`low`**: Menjalankan detector ringan (`STA/LTA` / threshold CNN ketat `prob >= 0.85`), hanya kanal vertikal `Z` (`BHZ/HHZ`), step window lebih jarang -> menghasilkan jumlah pick lebih sedikit (hanya sinyal kuat), latensi tercepat, tidak ada estimasi *pick uncertainty*.
-   - **`medium`**: Menjalankan `cnnset_8s_20hz_0.h5` dengan threshold standar (`prob >= 0.65`), window overlap 50% -> jumlah pick seimbang, menyertakan `confidence` dan `snr_db`.
-   - **`high`**: Menjalankan `cnnset_8s_20hz_0.h5` + multi-window sliding overlap 75% + bandpass filter adaptif (`prob >= 0.48`) -> menangkap gempa bermagnitudo kecil/jarak jauh (jumlah pick lebih banyak), menyertakan `pick_quality` (`A/B/C`).
-   - **`extra_high`**: Multi-pass consensus inference (kombinasi filter frekuensi ganda + voting antar-window + 3-component check `Z/N/E`) -> presisi paling tinggi, false-positive paling rendah, menyertakan `uncertainty_sec` dan `spectral_snr`.
+### 3.2 Preset pipeline
 
-2. **Fase 2 — `Phase Arrival` (`ai/phase-arrival/phase-arrival_consumer.py`)**:
-   - **`low`**: Hanya konfirmasi P-arrival sederhana (`S-pick` tidak dihitung / null).
-   - **`medium`**: Deteksi P + estimasi S-wave standar (berdasarkan rasio `Vp/Vs` & amplitude envelope).
-   - **`high`**: Refinement P & S menggunakan analisis polarisasi 3-komponen + S-P time consistency check.
-   - **`extra_high`**: Sub-sample cross-correlation refinement + `wadati_residual` + interval kepercayaan waktu tiba (`dt_p`, `dt_s`).
+| Preset | P-Pick | Phase Arrival | Association | LocMag | Bobot / jam-stasiun |
+|---|---|---|---|---|---:|
+| **Hemat** | low | low | low | low | 4 |
+| **Standard** *(default)* | medium | medium | medium | medium | 8 |
+| **Presisi** | high | high | high | high | 16 |
+| **Custom** | bebas / off | bebas / off | bebas / off | bebas / off | Σ bobot fase aktif |
 
-3. **Fase 3 — `Association` (`ai/association/association_consumer.py`)**:
-   - **`low`**: Clustering cepat dengan radius spasial/waktu longgar dan `min_stations >= 5` -> hanya event besar lintas banyak stasiun yang terasosiasi.
-   - **`medium`**: Asosiasi standar dengan `min_stations >= 4` dan travel-time table 1D regional.
-   - **`high`**: Travel-time grid association resolusi tinggi (`min_stations >= 3` dengan validasi azimuth gap) -> event lokal kecil ikut terasosiasi.
-   - **`extra_high`**: Probabilistic association dengan outlier station pruning + perhitungan `azimuth_gap`, `rms_residual`, dan `association_score`.
+*Jam-stasiun* = satu jam waveform dari satu stasiun yang diproses (live atau Workbench).
+Bobot dan kredit dijelaskan di bagian 7.
 
-4. **Fase 4 — `LocMag` (`ai/locmag/locmag_consumer.py`)**:
-   - **`low`**: Estimasi koordinat & magnitudo cepat (`cnnset_locmag_new.h5` single-pass, kedalaman dibulatkan/fixed depth fallback) tanpa error ellipsoid.
-   - **`medium`**: Estimasi standar `cnnset_locmag_new.h5` dengan scaling `minmax_scaler_new.joblib` + `station_magnitude` rata-rata.
-   - **`high`**: Refinement lokasi iteratif menggunakan residual bobot stasiun + output `erh_km`, `erz_km`, dan `mag_uncertainty`.
-   - **`extra_high`**: Multi-perturbation / ensemble confidence estimation (menjalankan beberapa perturbasi bootstrap pada pick stasiun untuk menghasilkan **peta error ellipsoid**, `confidence_level`, serta peringkat kontribusi/residual tiap stasiun).
+### 3.3 Fase, dependensi & alur yang didukung
 
-#### B. Dynamic Stage Gating (Pemangkasan Alur Nyata di Pipeline)
-- Setiap job/stream membawa metadata `pipeline_spec` (`enabled_stages`, `stage_tiers`, `user_id`, `run_id`).
-- Jika suatu fase **dimatikan** oleh user:
-  - Worker fase tersebut **melewati pemrosesan** dan langsung meneruskan status `stage_status: "skipped"` (atau pipeline berhenti di fase terakhir yang aktif).
-  - Data hasil yang disimpan ke MongoDB (`pick`, `arrival`, `cluster`, `event`) hanya berisi field/koleksi dari fase yang benar-benar dijalankan.
-  - Di frontend, halaman terkait (mis. `Origin Locator` atau panel `Magnitude`) mendeteksi status `skipped` tersebut dan menampilkan **State Terkunci / Disabled Stage** sesuai paket yang dipilih, bukan data kosong palsu.
+| Fase | Input | Output | Jika dimatikan |
+|---|---|---|---|
+| `p_pick` | Waveform mentah | Pick P per stasiun | Live: **tidak boleh** (semua fase lain butuh pick). Workbench: boleh jika user mengunggah CSV pick. |
+| `phase_arrival` | Potongan waveform + pick | Waktu tiba P & S presisi | LocMag memakai waktu P dari `p_pick` (`arrival_source: "p_pick"`), tanpa S. |
+| `association` | Pick lintas stasiun | Cluster kandidat event | Live: `locmag` **wajib off**. Workbench: boleh jika user mengunggah cluster. |
+| `locmag` | Cluster + arrival | Episenter, kedalaman, magnitudo | Output berhenti di cluster. |
 
-#### C. Kontrak `execution_meta` di Setiap Response API & WebSocket
-Semua endpoint hasil (`/api/v1/pick/*`, `/api/v1/cluster/*`, `/api/v1/event/*`, `/api/v1/runs/*`) wajib menyertakan blok metadata standar:
+| Alur | Fase aktif | Hasil |
+|---|---|---|
+| **A** Full (default) | semua | Katalog gempa lengkap + peta + Origin Locator |
+| **B** Pick saja | `p_pick` | Deteksi sinyal per stasiun |
+| **C** Clustering | `p_pick` → `association` | Kandidat event tanpa lokasi/magnitudo |
+| **D** Rapid LocMag | `p_pick` → `association` → `locmag` | Lebih murah & cepat; tanpa S, kedalaman kurang akurat |
+| **E** Post-pick (Workbench) | `phase_arrival`/`locmag` dari pick/cluster unggahan | Analisis ulang data pihak lain |
+
+### 3.4 Compiler pipeline
+
+`POST /api/v1/pipeline/compile` memvalidasi spesifikasi sebelum disimpan:
 
 ```json
-{
-  "execution_meta": {
-    "run_id": "run_20261204_001",
-    "mode": "custom",
-    "preset_name": "Custom Pipeline",
-    "stages_executed": ["p_pick", "association"],
-    "stages_skipped": ["phase_arrival", "locmag"],
-    "tiers": {
-      "p_pick": "high",
-      "association": "medium"
-    },
-    "metrics": {
-      "latency_ms": 412,
-      "picks_detected": 14,
-      "clusters_formed": 2,
-      "avg_confidence": 0.89,
-      "estimated_run_cost": 0.045
-    },
-    "model_variants": {
-      "p_pick": "cnnset_8s_20hz_0+multiwindow_v1[high]",
-      "association": "traveltime_cluster_v1[medium]"
-    }
-  }
+// request
+{ "stages": { "p_pick": {"enabled": true, "tier": "high"},
+              "phase_arrival": {"enabled": false},
+              "association": {"enabled": true, "tier": "medium"},
+              "locmag": {"enabled": true, "tier": "medium"} },
+  "context": "live" }
+
+// response
+{ "valid": true,
+  "errors": [],
+  "warnings": [{"code": "NO_S_PHASE", "message": "Phase Arrival mati: LocMag memakai waktu P dari P-Pick, tanpa fase S."}],
+  "spec_hash": "sha256:4be1…",
+  "tier_status": {"p_pick": "preview", "association": "available", "locmag": "available"} }
+```
+
+Contoh kode error: `PPICK_REQUIRED_LIVE`, `LOCMAG_NEEDS_ASSOCIATION`, `TIER_ABOVE_PLAN`,
+`TIER_PLANNED` (tier belum bisa dipilih), `STATION_QUOTA_EXCEEDED`. Contoh warning:
+`CREDITS_INSUFFICIENT` (estimasi pemakaian melebihi kredit bulanan; ditampilkan bersama
+tanggal perkiraan kredit habis dan saran plan/top-up).
+
+---
+
+## 4. Tenancy & Eksekusi Live per Organisasi
+
+### 4.1 Konsep lane
+
+Satu **lane** adalah satu jalur eksekusi untuk satu kombinasi profil (fase + tier). Org
+dengan profil identik berbagi lane. Dengan begitu jumlah compute dibatasi oleh jumlah
+profil unik, bukan jumlah org atau user.
+
+```
+seedlink (union stasiun semua org)
+   └─▶ waveform_seedlink
+          └─▶ p-pick: untuk setiap lane yang memantau stasiun ini
+                 ├─ lane "std-9f2c" (Standard: org A, org B)
+                 └─ lane "cus-71ab" (Custom org C)
+```
+
+- `lane_id` = prefix preset + 4 karakter hash spec. Lane dihapus saat tidak dipakai org mana pun.
+- API menulis profil lane ke Redis `pipeline:lane:{lane_id}` = `{version, spec, stations[]}`
+  setiap ada apply. Worker membacanya dengan cache 10 detik, jadi perubahan paket **tidak perlu restart**.
+- Ingest: `services/seedlink` mengambil **union** stasiun aktif semua org, menggantikan env
+  `regional` yang sekarang membaca satu user (`services/seedlink/seedlink_scheduler_roy.py:277-283`).
+- Semua key Redis per lane diberi prefix `{lane_id}:`, misalnya `{lane_id}:ai_pick_{N.S.L.C}`.
+
+### 4.2 Envelope `pipeline_ctx`
+
+Setiap pesan Kafka setelah ingest membawa envelope ini. Setiap worker wajib meneruskannya
+apa adanya.
+
+```json
+"pipeline_ctx": {
+  "lane_id": "std-9f2c",
+  "org_ids": ["org_a", "org_b"],
+  "run_id": null,
+  "source": "live",
+  "profile_version": 7,
+  "stages": ["p_pick", "phase_arrival", "association", "locmag"],
+  "tiers": {"p_pick": "medium", "phase_arrival": "medium", "association": "medium", "locmag": "medium"}
 }
 ```
 
-#### D. Model Provider Adapter Pattern (Siap Swap ke Model Nyata)
-Di masing-masing service `ai/*`, buat interface abstrak `BaseStageModelAdapter`:
-- Saat ini adapter untuk `high` / `extra_high` memanggil model yang tersedia + parameter/post-processing khusus tier tersebut (dan menandai `adapter_mode: "calibrated_profile"` di log/telemetry internal).
-- Ketika file model baru (mis. `eqtransformer_high.onnx`, `phasenet_medium.h5`, `nonlinloc_3d`) selesai dilatih, tim AI cukup menambahkan implementasi adapter baru di registry tanpa mengubah API backend maupun kode frontend.
+Untuk Workbench: `source: "sandbox"`, `run_id: "run_…"`, `org_ids: [org peminta]`,
+`lane_id: "run_…"`.
+
+### 4.3 Stage gating
+
+| Fase mati | Perubahan perilaku worker |
+|---|---|
+| `phase_arrival` | p-pick tidak mengirim `arrival_waveform` untuk lane itu; locmag tidak menunggu `arrival_pick:*` dan memakai waktu P. |
+| `association` | Rantai berhenti setelah pick (live). |
+| `locmag` | Rantai berhenti setelah cluster. |
+
+Fase yang tidak berjalan dicatat di `execution_meta.stages_skipped` (bagian 6).
+
+### 4.4 Fallback saat kredit habis
+
+- Meter pemakaian (bagian 7.3) menandai org `credits_exhausted` saat saldo ≤ 0.
+- API memindahkan stasiun org itu ke lane fallback **`fallback-low`**: semua fase yang
+  aktif dijalankan di tier `low`, maksimal sebanyak kuota stasiun paket Gratis (5 stasiun;
+  urutan sesuai pilihan `org_admin`, default stasiun dengan event terbanyak).
+- Lane fallback **tidak memakan kredit**. Semua hasilnya membawa
+  `execution_meta.degraded = {"reason": "quota_exhausted", "requested_profile_version": 7}`.
+- Workbench menolak run baru (`402 CREDITS_EXHAUSTED`).
+- Org kembali ke profil semula otomatis saat periode baru dimulai atau setelah top-up.
+
+### 4.5 Perbaikan infrastruktur yang diperlukan
+
+- `group_id` per worker, supaya replika berbagi partisi dan offset di-commit.
+- Redis: buffer pick dipindah ke instance/DB tanpa eviksi, atau policy diubah ke `volatile-lru` + TTL eksplisit.
+- WebSocket (`services/api/controller_web_socket.py`) menerima token (`?token=`), lalu memfilter
+  pesan berdasarkan `pipeline_ctx.org_ids` milik user.
 
 ---
 
-## 5. Manajemen Pengguna, Autentikasi, & Setting User
+## 5. Tier = Profil Eksekusi Nyata
 
-Mengembangkan sistem user yang sudah ada (`services/api/routes/user_routes.py`, `services/api/services/user_service.py`) agar mendukung multi-user dan personalisasi pipeline:
+### 5.1 Status model
 
-### 5.1 Struktur Role & Hak Akses (RBAC)
+| Status | Arti | Bisa dipilih | Bobot kredit |
+|---|---|---|---|
+| `available` | Model/algoritma khusus tier ini selesai dan lulus benchmark (bagian 5.4). | Ya | Bobot penuh tier itu |
+| `preview` | Berjalan nyata dan hasilnya berbeda, tetapi model khusus belum ada atau belum lulus benchmark. | Ya, dengan badge **Preview** | Bobot tier `available` terdekat di bawahnya; bobot penuh tampil dicoret |
+| `planned` | Belum ada implementasi. | Tidak (disabled + tooltip "Segera") | — |
 
-| Role | Hak Akses Utama |
-| :--- | :--- |
-| **`superadmin`** | Mengelola semua akun user, katalog model & harga tier, kuota sistem global, serta memantau seluruh aktivitas. |
-| **`org_admin`** *(baru)* | Mengelola operator dalam organisasinya/regionnya, mengatur paket subscription workspace, mengelola daftar stasiun, dan melihat ringkasan billing. |
-| **`operator`** *(pengganti/penjelas role user biasa)* | Login, memilih mode **Default** atau **Custom** (dalam batas izin paket), memasukkan stasiun/data uji, dan menganalisis hasil di Dashboard & Origin Locator. |
-| **`viewer`** *(baru)* | Akses read-only untuk memantau peta gempa, waveform, dan katalog event tanpa bisa mengubah pipeline atau mengedit pick. |
+Status disimpan di `pricing_catalog` dan dikirim di `execution_meta.tier_status`. Hanya
+superadmin yang dapat menaikkan status, setelah validasi.
 
-### 5.2 Alur Registrasi, Login, & Onboarding
+### 5.2 Matriks per fase
 
-1. **Login (`POST /api/v1/user/login`)**:
-   - Tetap menggunakan JWT (`HS256`), dengan payload token yang diperkaya: `sub`, `user_id`, `role`, `org_id`, dan `active_plan_id`.
-   - Response `/api/v1/user/me` mengembalikan profil user + **konfigurasi pipeline aktif miliknya** (`pipeline_preference`: `default` atau `custom`) + **kuota stasiun & ringkasan paket**.
-2. **Registrasi / Onboarding (`POST /api/v1/user/signup` atau Admin Create)**:
-   - Mendukung pembuatan akun oleh `superadmin`/`org_admin` maupun alur pendaftaran mandiri (opsional dapat di-toggle melalui env `ALLOW_SELF_SIGNUP`).
-   - User baru otomatis mendapat **Default Operational Preset** (`Standard`) dan akses ke himpunan stasiun default agar dashboard langsung terisi data tanpa layar kosong.
-3. **User Settings (`Default` vs `Custom`)**:
-   - Disimpan di koleksi `user_pipeline_profiles` (terpisah per `user_id` / `org_id`, tidak lagi satu dokumen global tunggal seperti `pipeline_config` saat ini):
-     - `mode`: `"default" | "custom"`
-     - `default_preset_id`: `"starter" | "standard" | "precision_pro"`
-     - `custom_config`: konfigurasi per-fase (`enabled: bool`, `tier: "low" | "medium" | "high" | "extra_high"`)
-     - `active_station_ids`: daftar stasiun yang dipantau oleh user/workspace tersebut
-     - `billing_summary`: estimasi biaya bulanan terkini + status kuota.
+Kolom **Target status** = status setelah F3 selesai. Sebelum F3, semuanya `planned`
+kecuali perilaku yang memang sudah berjalan sekarang.
 
----
+**P-Pick** (parameter dari `ai/p-pick/service/config.py:26-36`)
 
-## 6. Alur Input Stasiun & Input Data yang Diolah
+| Tier | Algoritma & parameter | Field output tambahan | Target status |
+|---|---|---|---|
+| low | AIC, `THRESHOLD` dinaikkan (hanya sinyal kuat), kanal Z saja, `NCHECK` lebih besar | — | available |
+| medium | AIC parameter saat ini, 3 kanal | `snr_db` | available |
+| high | CNN `cnnset_8s_20hz_0.h5` disambungkan, ambang probabilitas, jendela overlap 75% | `confidence`, `pick_quality` (A/B/C) | preview → available setelah divalidasi |
+| extra_high | Konsensus AIC + CNN + cek 3 komponen | + `uncertainty_sec` | preview |
 
-### 6.1 Bagaimana User Memasukkan Stasiun
+**Phase Arrival** (`dummy_gen` dihapus)
 
-Sesuai struktur data di `services/api/routes/station_routes.py` dan `web/src/domain/config-view/station-form/station-form.vue`, user memiliki **3 cara** memasukkan stasiun di menu **Config → Stasiun**:
+| Tier | Algoritma & parameter | Field output tambahan | Target status |
+|---|---|---|---|
+| low | Konfirmasi P dari pick; S tidak dihitung | `p_time` | available |
+| medium | `obspy.signal.trigger.ar_pick` (P+S) pada Z/N/E | `s_time` | available |
+| high | `ar_pick` jendela rapat + cek konsistensi S−P dan Vp/Vs | + `sp_interval`, `vpvs_ratio` | available |
+| extra_high | high + refinement korelasi silang sub-sampel | + `dt_p`, `dt_s` (interval kepercayaan) | preview |
 
-1. **Pilih dari Katalog Stasiun Terdaftar (BMKG / GEOFON / Public20)**
-   - Memanfaatkan data stasiun yang sudah di-seed (`station_public20.csv`, `station_indonesia.csv`, `station_geofon.csv`).
-   - User cukup mencentang stasiun yang ingin diaktifkan di peta atau tabel, dengan indikator kuota stasiun (mis. `12 / 25 stasiun terpakai`).
-2. **Tambah Stasiun Manual via Form**
-   - Field input: `name`, `code` (mis. `JAGI`), `network` (`IA` / `GE`), `channel` (`BHZ`, `BHN`, `BHE`, `HHZ`, dll.), `latitude`, `longitude`, `elevation`, `server_seedlink`, dan `server_fdsn`.
-   - Dilengkapi tombol **Test Koneksi SeedLink/FDSN** sebelum simpan agar user tahu stream stasiun benar-benar hidup.
-3. **Bulk Import Stasiun (CSV / FDSN StationXML)**
-   - Upload file `.csv` (kolom standar sesuai `station.csv`) atau impor dari endpoint FDSN `/fdsnws/station/1/query` dengan preview validasi koordinat & deteksi duplikat sebelum disimpan.
+**Association**
 
-### 6.2 Data Apa Saja yang Diolah & Bagaimana User Memasukkannya
+| Tier | Algoritma & parameter | Field output tambahan | Target status |
+|---|---|---|---|
+| low | Bypass per-pick (perilaku saat ini): event 1 stasiun | `n_stations=1` | available |
+| medium | Grouping jendela waktu + jarak stasiun, `min_stations=3` | `n_stations`, `station_ids` | available |
+| high | DBSCAN ruang-waktu dengan travel-time 1D, `min_stations=3` | + `azimuth_gap`, `rms_residual` | available |
+| extra_high | Asosiasi probabilistik (GaMMA/PyOcto) + pruning outlier | + `association_score` | planned |
 
-Saat ini sistem hanya mengambil stream SeedLink secara global di latar belakang. Untuk mendukung eksperimen multi-tier dan kebutuhan pengguna nyata, sistem akan mendukung **3 jalur input data**:
+**LocMag**
 
-| Sumber Data | Format / Protokol | Cara User Memasukkan | Kapan Digunakan |
-| :--- | :--- | :--- | :--- |
-| **1. Live Real-Time Stream** | SeedLink (`miniSEED` real-time 20Hz–100Hz, kanal `BH*/HH*/SH*`) | User memilih/menambah stasiun aktif di Config → Stasiun, lalu mengaktifkan *Live Monitoring* | Operasional pemantauan gempa 24/7 secara real-time |
-| **2. Batch File Upload (Baru)** | `.mseed` / `.miniseed`, `.sac`, atau arsip `.zip` berisi multi-stasiun + opsional file `stations.csv` | Drag-and-drop di halaman **Data Workbench / Uji Pipeline**, pilih konfigurasi pipeline/tier, lalu klik **Jalankan Analisis** | Pengujian, riset, replay kejadian gempa historis, atau membandingkan hasil tier `Low` vs `High` pada file yang sama |
-| **3. FDSN Time-Window Query (Baru)** | Request rentang waktu (`start_time`, `end_time`) + daftar stasiun dari server FDSN / `/archive` lokal | Form pemilih tanggal/jam & stasiun di Workbench | Mengambil ulang rekaman gempa masa lalu dari `/archive` atau server FDSN eksternal untuk diproses ulang dengan tier lebih tinggi |
+| Tier | Algoritma & parameter | Field output tambahan | Target status |
+|---|---|---|---|
+| low | CNN single-pass, kedalaman tetap 10 km | `depth_fixed: true` | available |
+| medium | CNN + `minmax_scaler_new.joblib` (perilaku saat ini, setelah bug `_id` diperbaiki) | `station_magnitude` | available |
+| high | CNN per stasiun dalam cluster → rata-rata berbobot; sebaran = ketidakpastian | + `erh_km`, `erz_km`, `mag_uncertainty` | available (butuh association ≥ medium) |
+| extra_high | Bootstrap: N perturbasi waktu pick → elips error | + `error_ellipse`, `confidence_level`, `station_residuals[]` | preview |
 
-**Alur Pemrosesan Data Upload / Replay (Sandbox Isolation):**
-- Data dari *Batch Upload* atau *FDSN Replay* diberi `run_id` terpisah (koleksi `analysis_runs` / flag `source_type: "sandbox"`), sehingga **tidak mencemari katalog gempa operasional real-time** dan memungkinkan user menjalankan **Side-by-Side Comparison** (mis. menjalankan data gempa yang sama dengan tier `Low` dan `Extra High` lalu membandingkan selisih jumlah pick, magnitudo, dan error lokasi).
+### 5.3 Paket bersama `ai/shared/seisra_pipeline/`
 
----
+| Modul | Isi |
+|---|---|
+| `profiles.py` | Tabel `(stage, tier) → params`; dibaca dari JSON yang sama dengan backend & fixture preview (`shared/tier-profiles.json`). |
+| `context.py` | Parse/validasi `pipeline_ctx`, prefix key Redis, cache profil lane. |
+| `registry.py` | `BaseStageAdapter` + registry `(stage, tier) → adapter`. Model baru cukup didaftarkan di sini. |
+| `meta.py` | Builder `execution_meta`. |
 
-## 7. Rancangan Tampilan Frontend (Selaras Tema Seisra)
+Build context compose untuk worker AI diubah ke `ai/` agar paket ini bisa di-`COPY`.
+Image Python memakai `COPY . .` dan `entrypoint.sh` (lihat `AGENTS.md`), jadi Dockerfile
+dan entrypoint setiap worker perlu disesuaikan.
 
-Seluruh pembaruan UI **wajib mengikuti design system Seisra** yang sudah ada:
-- **Palet Warna & Token**:
-  - Light (`data-theme="seisra"`): latar `#ffffff` / `#f6f7f9`, border `#e4e7ec`, primary `#2f4e7e`, secondary `#0f766e`, accent `#b45309`, teks `#0f172a`.
-  - Dark (`data-theme="seisra-dark"`): latar `#10151d` / `#161c26`, border `#222b38`, primary `#7aa2e3`, secondary `#2dd4bf`, accent `#fbbf24`, teks `#e2e8f0`.
-- **Tipografi**: `Inter` untuk UI & tabel, `JetBrains Mono` (`tabular-nums`) untuk koordinat, timestamp, SHA256, metrik latensi, dan harga.
-- **Building Blocks CSS (`web/src/style.css`)**: tetap memakai `.app-page`, `.app-card`, `.app-card-muted`, `.app-segmented`, `.app-chip`, `.app-chip-primary`, `.app-table`, `.app-dl`, `.app-modal-box`, dan layout responsif (desktop + mobile bottom menu).
+### 5.4 Model AI khusus per tier & bukti kualitas
 
-### 7.1 Peta Halaman & Perubahan Komponen UI
+Target jangka panjang: setiap fase punya **model terpisah per tier**, dan semakin tinggi
+tier, semakin tinggi akurasinya. Tabel 5.2 adalah titik awal (profil parameter); model
+khusus menggantikannya satu per satu lewat registry, tanpa mengubah API maupun frontend.
 
-1. **Halaman Login & Onboarding (`App.vue` / Login Screen)**
-   - Tetap bersih menggunakan card terpusat `.app-card` di atas `bg-base-200` (support light/dark).
-   - Menambahkan tab/tautan ringkas *"Daftar Akun"* (jika self-signup aktif) dan pratinjau singkat bahwa akun baru langsung aktif dengan **Default Standard Plan**.
+| Fase | Contoh jalur model per tier (target) | Metrik benchmark |
+|---|---|---|
+| P-Pick | low: AIC · medium: CNN ringan · high: CNN/PhaseNet-class · extra_high: ensemble / EQTransformer-class | Presisi, recall, F1 pick; galat waktu (detik) |
+| Phase Arrival | low: P saja · medium: AR picker · high: model P+S terlatih · extra_high: model P+S + refinement | F1 & galat waktu P dan S |
+| Association | low: per-pick · medium: grouping · high: DBSCAN travel-time · extra_high: GaMMA/PyOcto | Event recall, false association rate |
+| LocMag | low: CNN single-pass · medium: CNN + scaler · high: multi-stasiun · extra_high: model 3D/ensemble + bootstrap | Galat episenter (km), galat kedalaman, MAE magnitudo |
 
-2. **Navbar Atas (`components/admin-navbar/`)**
-   - Menambahkan **Active Plan Pill** di sebelah chip event terbaru (mis. `Plan: Standard (Default)` atau `Plan: Custom · Rp ... / bln`) menggunakan `.app-chip` / `.app-chip-primary`. Mengklik pill ini langsung membuka halaman pengaturan pipeline atau ringkasan kuota user.
+**Aturan naik status ke `available`:**
+1. Diuji pada **dataset benchmark tetap** (event katalog BMKG berlabel, dibekukan per versi).
+2. Metrik utamanya harus **lebih baik secara bermakna** daripada tier di bawahnya. Jika
+   tidak, tier itu tetap `preview` (kredit tetap bobot lebih rendah).
+3. Hasil benchmark disimpan sebagai **model card** di `model_registry`:
+   `{stage, tier, model_id, version, metrics{…}, benchmark_version, status, released_at}`.
 
-3. **Config → AI Pipeline & Subscription (`/config/pipeline` — Upgrade `pipeline-view-page.vue`)**
-   - **Header & Mode Switcher**:
-     - Kontrol `.app-segmented` untuk memilih mode: **`Default Preset`** vs **`Custom Pipeline`**.
-     - Badge status paket aktif (`badge-success` untuk aktif, `badge-warning` jika ada perubahan belum disimpan).
-   - **Mode Default Preset (3–4 Kartu Paket)**:
-     - Grid `.app-card` berisi paket siap pakai (*Starter*, *Standard — Default*, *Precision Pro*).
-     - Setiap kartu menampilkan daftar fase yang aktif, tier model tiap fase, kuota stasiun, dan **harga bulanan jelas di bagian atas kartu**. Satu klik *"Gunakan Preset Ini"* langsung mengaktifkan seluruh pipeline.
-   - **Mode Custom Pipeline (Visual Flow + 4 Stage Cards)**:
-     - **Diagram Alur Interaktif**: 4 node horizontal (`1. P-Pick` ➔ `2. Phase Arrival` ➔ `3. Association` ➔ `4. LocMag`). Node yang dimatikan tampil redup (`opacity-50` + badge `Skipped`).
-     - **4 Kartu Konfigurasi Fase**:
-       - Toggle Switch On/Off fase (memperlihatkan pesan validasi jika prasyarat tidak terpenuhi).
-       - Pemilih Tier (`.app-segmented` atau radio card 4 level: `Low`, `Medium`, `High`, `Extra High`) lengkap dengan info estimasi akurasi, kebutuhan compute, dan **tambahan biaya per tier**.
-     - **Sticky Cost & Summary Panel**:
-       - Menggunakan `.app-card` + `.app-dl` menampilkan rincian biaya per fase, faktor jumlah stasiun aktif, total biaya per bulan, dan tombol **`Validasi & Terapkan`**.
-
-4. **Config → Stasiun (`/config/station` — Upgrade `station-view-page.vue`)**
-   - Penambahan indikator kuota stasiun di header (progress bar DaisyUI `progress-primary`).
-   - Penambahan tab/tombol **Import CSV / Pilih dari Katalog** di samping tombol **Tambah Stasiun** yang sudah ada.
-   - Status koneksi SeedLink per stasiun (`Online` / `Timeout` / `Disabled`).
-
-5. **Halaman Baru: Data Input & Pipeline Workbench (`/workbench`)**
-   - Menu baru di navbar untuk menguji data secara langsung:
-     - **Panel Input Data (Kiri)**: Tab pilih sumber data (`Upload miniSEED/SAC`, `Ambil Rentang Waktu FDSN`, atau `Snapshot Live SeedLink`), pilih stasiun, dan pilih preset/tier yang ingin dijalankan (bisa pilih 1 atau 2 konfigurasi untuk *Compare Mode*).
-     - **Panel Hasil & Komparasi (Kanan)**: Menampilkan hasil eksekusi nyata per tahap (`Picks`, `Arrivals`, `Clusters`, `Events & Magnitude`) + kartu metrik perbedaan antar tier (`Latensi`, `Jumlah Pick`, `Confidence`, `Error Radius ERH/ERZ`), serta visualisasi waveform P/S memakai warna CSS variabel tema (`--wave-stroke`, `--pick-p`, `--pick-s`).
-
-6. **Penyesuaian Dashboard Monitoring (`Home`, `Events`, `Trace`, `Origin Locator`)**
-   - Menampilkan badge tier pada setiap event/pick yang dihasilkan (mis. `LocMag: High · Conf 94%`).
-   - Jika suatu fase dinonaktifkan di paket user (mis. `LocMag` off), panel terkait di `Events` atau `Origin Locator` menampilkan empty-state informatif (`.app-card-muted`) dengan penjelasan fase tersebut tidak aktif pada paket saat ini dan tombol shortcut ke `/config/pipeline`.
-
-7. **Config → User & Account Settings (`/config/user` & `/config/account`)**
-   - Di `/config/user` (Admin): tambah kolom `Role`, `Paket Aktif`, `Kuota Stasiun`, dan aksi ubah paket/role user.
-   - Di `/config/account` (Semua User): halaman profil pribadi untuk ganti password, lihat riwayat pemakaian/estimasi tagihan, serta switch cepat antara **Default Pipeline** vs **Custom Pipeline**.
+Model card ditampilkan di UI pada kartu tier (mis. "F1 pick 0,91 · galat 0,12 s"), sehingga
+user bisa melihat bahwa kredit lebih banyak memang memberi hasil lebih baik.
 
 ---
 
-## 8. Roadmap Implementasi Bertahap
+## 6. Kontrak Respons yang Berbeda per Tier
 
-### Tahap 1 — Fondasi Data, Katalog Tier, & Pricing API (Backend Core)
-1. Tambah skema MongoDB: `pricing_catalog`, `user_pipeline_profiles`, dan `analysis_runs`.
-2. Perluas `services/api/routes/pipeline_routes.py` untuk mendukung:
-   - 4 fase (`p_pick`, `phase_arrival`, `association`, `locmag`) + status `enabled` & `tier` (`low`, `medium`, `high`, `extra_high`).
-   - Endpoint preset default, kalkulasi harga (`POST /api/v1/pipeline/estimate`), dan validasi dependensi alur (`POST /api/v1/pipeline/compile`).
-   - Penyimpanan profil pipeline per `user_id` (`default` vs `custom`).
-3. Perluas `user_routes.py` & `user_service.py` untuk mendukung role (`superadmin`, `org_admin`, `operator`, `viewer`), metadata paket pada `/user/me`, serta endpoint preferensi user.
+### 6.1 `execution_meta`
 
-### Tahap 2 — Tiered Execution & Stage Gating pada AI Pipeline
-1. Buat `ExecutionProfileResolver` bersama yang menerjemahkan `(stage, tier)` menjadi parameter threshold, windowing, clustering, dan uncertainty calculation.
-2. Integrasikan pembacaan `pipeline_spec` & penyematan `execution_meta` ke 4 worker AI:
-   - `ai/p-pick/service/pick_service.py` & `ai/p-pick/consumer/pick_consumer.py`
-   - `ai/phase-arrival/phase-arrival_consumer.py`
-   - `ai/association/association_consumer.py`
-   - `ai/locmag/locmag_consumer.py`
-3. Implementasikan *stage gating* (melewati stage yang berstatus disabled dan mencatat status `skipped`).
+Wajib ada di setiap endpoint hasil (`/pick`, `/arrival`, `/cluster`, `/event`, `/runs`) dan
+pesan WebSocket.
 
-### Tahap 3 — Data Workbench & Multi-Source Input
-1. Tambah endpoint upload `.mseed`/`.sac` & FDSN replay (`POST /api/v1/runs/execute`, `GET /api/v1/runs/{run_id}`) dengan isolasi `run_id` agar tidak mengganggu feed live operasional.
-2. Tambah endpoint bulk import CSV stasiun & test koneksi SeedLink di `station_routes.py`.
+```json
+"execution_meta": {
+  "source": "live",
+  "lane_id": "std-9f2c",
+  "run_id": null,
+  "profile_version": 7,
+  "mode": "default",
+  "preset": "standard",
+  "stages_executed": ["p_pick", "phase_arrival", "association", "locmag"],
+  "stages_skipped": [],
+  "tiers": {"p_pick": "medium", "phase_arrival": "medium", "association": "medium", "locmag": "medium"},
+  "tier_status": {"p_pick": "available", "phase_arrival": "available", "association": "available", "locmag": "available"},
+  "model_variants": {"p_pick": "aic_v1[medium]", "locmag": "cnnset_locmag_new[medium]"},
+  "metrics": {"latency_ms": 412, "picks_detected": 14, "clusters_formed": 2},
+  "credits": {"weight_per_station_hour": 8, "billing_weight": 8},
+  "degraded": null
+}
+```
 
-### Tahap 4 — Frontend Upgrade (Vue 3 + Tema `seisra` / `seisra-dark`)
-1. Upgrade `web/src/domain/config-view/pipeline-view-page/pipeline-view-page.vue` menjadi **Default Preset + Custom 4-Stage Flow Builder + Live Cost Calculator**.
-2. Tambah mode `dev:preview` fixture untuk semua paket, tier, dan hasil komparasi agar UI bisa dikembangkan & diuji di tema light/dark dan viewport mobile (`npm run dev:preview`).
-3. Bangun halaman **Data Workbench & Tier Comparison** (`/workbench`) dan **Account & Billing Settings** (`/config/account`).
-4. Perbarui `Home`, `Events`, `Origin Locator`, dan `Station Config` agar menampilkan `execution_meta` (tier badge, uncertainty, skipped-stage guard, kuota stasiun).
+`degraded` berisi `{reason, requested_profile_version}` saat fallback kredit habis
+berjalan (bagian 4.4); UI menampilkan banner peringatan di setiap halaman hasil.
+
+**Kepatuhan eksekusi:** `tiers` dan `profile_version` di setiap hasil harus sama dengan
+profil aktif org (kecuali `degraded`). Job audit tiap jam membandingkan keduanya dan
+memberi alert ke superadmin jika ada selisih.
+
+### 6.2 Field bertingkat
+
+Contoh event yang sama dari dua tier. Field yang tidak dihitung **tidak dikirim**; tidak
+diisi `null` atau angka palsu.
+
+```json
+// locmag: low
+{ "lat": -8.41, "lon": 116.32, "depth_km": 10, "depth_fixed": true, "mag": 4.6 }
+
+// locmag: extra_high (preview)
+{ "lat": -8.437, "lon": 116.305, "depth_km": 14.2, "mag": 4.71, "mag_uncertainty": 0.12,
+  "erh_km": 3.1, "erz_km": 5.4, "confidence_level": 0.9,
+  "error_ellipse": {"major_km": 3.8, "minor_km": 2.2, "azimuth_deg": 41},
+  "station_residuals": [{"station": "IA.MNAI", "residual_s": 0.21}] }
+```
+
+### 6.3 Aturan render frontend
+
+| Kondisi di `execution_meta` | Tampilan |
+|---|---|
+| `tiers[stage]` ada | Badge `.app-chip`: `LocMag · High` |
+| `tier_status[stage] == "preview"` | Badge tambahan `badge-warning badge-outline`: `Preview` + tooltip penjelasan |
+| Stage ada di `stages_skipped` | Panel diganti `EmptyState` (`.app-card-muted`): "Fase ini tidak aktif di paket Anda" + tombol ke `/config/pipeline` |
+| Field opsional tidak ada | Baris `app-dl` disembunyikan; tidak menampilkan "—" palsu |
+
+### 6.4 dev:preview
+
+Generator fixture deterministik (`web/src/preview/tier-fixtures.ts`) membaca
+`shared/tier-profiles.json` yang sama dengan backend. Dari seed acak tetap, ia menghasilkan
+pick/arrival/cluster/event yang mengikuti aturan tier: jumlah pick, ada/tidaknya S, dan
+field ketidakpastian. Dengan begitu UI bisa diuji untuk semua preset tanpa backend, dan
+mock tidak menyimpang dari aturan sebenarnya.
 
 ---
 
-## 9. Kriteria Verifikasi Keberhasilan
+## 7. Bisnis: Plan, Kredit & Langganan
 
-Setelah seluruh tahap diimplementasikan, sistem diverifikasi dengan skenario berikut:
+### 7.1 Satuan kredit & bobot tier
 
-1. **Diferensiasi Hasil Nyata**: Menjalankan file `.mseed` gempa yang sama pada 4 konfigurasi berbeda (`Low` semua, `Medium` semua, `High` semua, dan `Partial Flow` hanya `P-Pick + Association`) harus menghasilkan jumlah pick, ada/tidaknya S-arrival, jumlah event, nilai error/uncertainty, latensi, serta estimasi biaya yang **berbeda dan terukur**.
-2. **Default vs Custom User Flow**: User baru yang login tanpa menyentuh konfigurasi langsung melihat harga & pipeline default berjalan normal, dan dapat beralih ke *Custom* lalu kembali ke *Default* lewat 1 klik di `/config/pipeline` atau `/config/account`.
-3. **Konsistensi Tema & Responsivitas**: Seluruh halaman baru lulus uji visual pada tema `seisra` (light), `seisra-dark` (dark), dan ukuran layar mobile (`npm run dev:preview` & `npm run build`).
-4. **Integritas Sistem**: `docker compose config -q`, `python -m compileall -q services ai`, dan `cd web && npm run build` berjalan tanpa error.
+**1 kredit = memproses 1 jam-stasiun dengan 1 fase di tier `low`.**
 
+| Tier | Bobot per fase per jam-stasiun |
+|---|---:|
+| low | 1 |
+| medium | 2 |
+| high | 4 |
+| extra_high | 7 |
+
+```
+Bobot pipeline   = Σ_{fase aktif} bobot_tagih(fase, tier)
+bobot_tagih      = bobot tier itu jika status = available,
+                   bobot tier available terdekat di bawahnya jika status = preview
+Kredit terpakai  = jam-stasiun yang diproses × bobot pipeline
+```
+
+- **Live**: dihitung per jam untuk setiap stasiun org yang **benar-benar mengirim data**
+  pada jam itu. Stasiun offline tidak memakan kredit.
+- **Workbench**: jam waveform × jumlah stasiun × bobot pipeline run itu, dipotong saat run selesai
+  (diblokir di awal sebesar estimasi, lalu dikoreksi ke angka aktual).
+- Fase yang dimatikan tidak memakan kredit. Itulah inti mode Custom: membayar hanya fase
+  yang dipakai.
+- Bobot dan harga disimpan di database (`pricing_catalog`), tidak di-hardcode.
+
+### 7.2 Plan (angka ilustrasi; diatur superadmin)
+
+| Plan | Harga / bulan | Kredit / bulan | Kuota stasiun | `max_tier` | Catatan |
+|---|---:|---:|---:|---|---|
+| **Gratis** *(default org baru)* | Rp 0 | 30.000 | 5 | medium | Pipeline Standard; cukup untuk 5 stasiun live 24/7 + ±150 jam-stasiun Workbench. |
+| **Basic** | Rp 750.000 | 120.000 | 15 | high | |
+| **Pro** | Rp 2.000.000 | 500.000 | 40 | extra_high | |
+| **Institusi** | negosiasi | sesuai kontrak | sesuai kontrak | extra_high | Diatur superadmin. |
+| **Top-up** | Rp 100.000 / 10.000 kredit | — | — | — | Dipakai setelah kredit plan habis; berlaku 12 bulan. |
+
+Kredit plan tidak diakumulasi ke bulan berikutnya. Satu bulan dihitung 720 jam.
+
+### 7.3 Contoh perhitungan
+
+| Situasi | Perhitungan | Kredit / bulan | Hasil |
+|---|---|---:|---|
+| Gratis, 5 stasiun, Standard 24/7 | 5 × 720 × 8 | 28.800 | Cukup (sisa 1.200 untuk Workbench) |
+| Basic, 15 stasiun, Standard | 15 × 720 × 8 | 86.400 | Cukup (sisa 33.600) |
+| Basic, 15 stasiun, Custom: P-Pick + Association medium saja | 15 × 720 × (2+2) | 43.200 | Hemat; cukup untuk upgrade fase lain |
+| Basic, 15 stasiun, Presisi (P-Pick high masih Preview → bobot 2) | 15 × 720 × (2+4+4+4) | 151.200 | Warning `CREDITS_INSUFFICIENT`: habis ± hari ke-24 → saran Pro atau top-up |
+| Pro, 40 stasiun, Presisi (semua available) | 40 × 720 × 16 | 460.800 | Cukup |
+| Workbench, 4 stasiun × 2 jam, extra_high di LocMag + medium lainnya | 8 × (2+2+2+7) | 104 | Dipotong dari saldo |
+
+### 7.4 Model data (Mongo)
+
+| Koleksi | Isi utama |
+|---|---|
+| `pricing_catalog` | `{stage, tier, weight, status, version, updated_by}` |
+| `plans` | `{plan_id, name, price_idr, monthly_credits, station_quota, max_tier, is_default, is_free}` |
+| `subscriptions` | `{org_id, plan_id, period_start, period_end, status: active\|past_due\|canceled, provider: "manual", price_snapshot_idr}` |
+| `pipeline_profiles` | `{org_id, mode: default\|custom, preset, spec, spec_hash, version, billing_weight}` (live; satu aktif per org) |
+| `credit_ledger` | Append-only: `{org_id, type: grant\|usage\|topup\|reservation\|release\|adjustment, credits, ref (run_id / jam / invoice), at}` |
+| `subscription_events` | `{org_id, type: plan_changed\|pipeline_changed\|reverted_default\|credits_exhausted\|credits_restored, from, to, actor_id, at}` |
+| `quotes` | Untuk transaksi uang (ganti plan, top-up): `{quote_id, org_id, items[], total_idr, catalog_version, expires_at}` |
+| `invoices` | `{org_id, quote_id, amount_idr, status: pending\|paid\|void, provider, provider_ref}` |
+| `model_registry` | Model card per (fase, tier), lihat bagian 5.4 |
+
+- Uang disimpan sebagai **integer Rupiah**, kredit sebagai **integer mili-kredit**; tanpa float.
+- Saldo = jumlah `credit_ledger` org di periode berjalan; di-cache di Redis
+  `credits:{org_id}` agar meter dan pengecekan cepat.
+
+### 7.5 Alur estimasi & penerapan
+
+**Ganti pipeline (tanpa uang):**
+1. UI mengirim spec ke `POST /pipeline/estimate` →
+   `{weight_per_station_hour, lines[], monthly_credits_estimate, credits_left, exhaust_date_estimate}`.
+   Panel biaya menampilkan `lines` apa adanya; tidak ada hitungan di frontend.
+2. `POST /pipeline/apply {spec}` → compile ulang, cek `max_tier` & kuota stasiun → simpan
+   `pipeline_profiles` (versi baru) + `subscription_events` → profil lane di Redis diperbarui.
+
+**Ganti plan / top-up (dengan uang):**
+1. `POST /billing/quote {plan_id | topup_credits}` → `{quote_id, items[], total_idr, expires_at (15 menit)}`.
+2. `POST /billing/checkout {quote_id}` → membuat `invoice` lewat `PaymentProvider`.
+3. Invoice `paid` → plan diganti atau kredit top-up ditambahkan ke `credit_ledger`.
+   Upgrade plan memberi selisih kredit bulan berjalan secara proporsional.
+
+Semua hitungan bobot dan harga ada di satu kelas `PricingService`
+(`services/api/services/pricing_service.py`), dipakai oleh estimasi, meter, dan Workbench.
+
+### 7.6 Meter pemakaian & batas
+
+- Job **meter per jam** (`services/api/jobs/usage_meter.py`, dijadwalkan di scheduler yang ada):
+  membaca stasiun yang mengirim data (Redis `_history`), mengalikannya dengan
+  `billing_weight` profil aktif org, lalu menulis satu entri `usage` per org per jam.
+- **Notifikasi** di 80% dan 100% kredit: banner di navbar + toast, dan email jika SMTP diatur.
+- **Kredit habis** → fallback `low` (bagian 4.4); Workbench membalas `402 CREDITS_EXHAUSTED`.
+- **Periode baru** → `grant` kredit plan, fallback dicabut otomatis.
+
+### 7.7 Aturan bisnis
+
+- Org baru otomatis mendapat plan **Gratis** + pipeline **Default (Standard)**.
+- Hanya `org_admin` (dan `superadmin`) yang boleh mengubah plan dan pipeline live.
+- `operator` bebas memilih tier di Workbench selama ≤ `max_tier` plan dan saldo cukup.
+- Perubahan pipeline berlaku segera dan tercatat di `subscription_events`.
+- Kuota stasiun ditegakkan saat stasiun diaktifkan (bagian 9). Error `STATION_QUOTA_EXCEEDED`
+  menyertakan tautan "Upgrade plan".
+- **Anti-penyalahgunaan Gratis**: satu org Gratis per email terverifikasi; self-signup
+  memakai verifikasi email dan rate limit; superadmin bisa membekukan org.
+
+### 7.8 Kesiapan payment gateway
+
+```python
+class PaymentProvider(Protocol):
+    def create_invoice(self, quote) -> Invoice: ...
+    def get_status(self, invoice_id) -> InvoiceStatus: ...
+    def handle_webhook(self, payload, signature) -> InvoiceStatus: ...
+```
+
+- **Sekarang**: `ManualProvider`. Superadmin menandai invoice `paid` atau `void` dari UI
+  (misalnya setelah transfer bank).
+- **Nanti**: `MidtransProvider` atau `XenditProvider` dipilih lewat env `PAYMENT_PROVIDER`,
+  plus `POST /billing/webhook/{provider}`. Koleksi dan alur lain tidak berubah karena kredit
+  dan plan hanya berubah lewat invoice yang `paid`.
+
+---
+
+## 8. Manajemen Pengguna & Autentikasi
+
+### 8.1 Organisasi & role
+
+```json
+// organizations
+{ "_id": "org_a", "name": "BMKG Stasiun Geofisika Mataram", "slug": "bmkg-mataram",
+  "created_at": "…", "settings": {"workbench_max_credits_per_run": 2000, "fallback_station_ids": []} }
+
+// user (field baru)
+{ "username": "…", "org_id": "org_a", "role": "operator", "must_change_password": false,
+  "pipeline_mode_seen": "default", "invited_by": "…" }
+```
+
+| Aksi | superadmin | org_admin | operator | viewer |
+|---|:-:|:-:|:-:|:-:|
+| Kelola semua org, plan, bobot tier, status model, tandai invoice lunas | ✓ | | | |
+| Kelola user dalam org (undang, role, nonaktifkan) | ✓ | ✓ | | |
+| Ganti plan, top-up kredit, ubah pipeline live (Default/Custom) | ✓ | ✓ | | |
+| Kelola stasiun org (aktifkan, tambah, import) | ✓ | ✓ | | |
+| Jalankan & bandingkan run Workbench | ✓ | ✓ | ✓ | |
+| Koreksi pick / commit event | ✓ | ✓ | ✓ | |
+| Lihat peta, event, trace, Origin Locator | ✓ | ✓ | ✓ | ✓ |
+| Lihat sisa kredit & pemakaian org | ✓ | ✓ | ✓ | ✓ |
+
+Migrasi: user `role: "user"` menjadi `operator` di org **"Seisra Default"**. `superadmin`
+tetap, dan `org_admin` org Default ditunjuk manual.
+
+### 8.2 Auth bersama
+
+- Modul baru `services/api/auth/` berisi `get_current_user`, `require_role(*roles)`, dan
+  `require_same_org(resource_org_id)`. Salinan `get_current_user` di setiap route diganti.
+- Payload JWT: `{sub, user_id, org_id, role, exp}`. **Otorisasi tetap membaca DB** pada
+  setiap request, sehingga perubahan role langsung berlaku. Payload hanya dipakai sebagai
+  petunjuk di frontend.
+- Semua endpoint terbuka di bagian 2.2 diberi auth. Semua query data difilter `org_id`.
+
+### 8.3 Login, undangan & onboarding
+
+| Alur | Mekanisme |
+|---|---|
+| Login | Tetap `POST /api/v1/user/login` (JSON) → cookie `access_token`. Jika `must_change_password`, UI memaksa halaman ganti password. |
+| Undangan | `org_admin` → `POST /org/invites {email/username, role}` → link token (berlaku 72 jam) → `POST /auth/accept-invite {token, password}`. |
+| Self-signup (opsional) | Aktif jika `ALLOW_SELF_SIGNUP=true`. `POST /auth/signup {org_name, username, password}` membuat org baru + `org_admin` + plan Gratis (pipeline Standard). Wajib verifikasi email. |
+| Reset password | Admin membuat password sementara acak (ditampilkan sekali), lalu `must_change_password=true`. Hardcode `sispro123#` dihapus. |
+| Onboarding org baru | Login → banner "Plan Gratis aktif · 30.000 kredit/bulan · pipeline Standard" → wizard 2 langkah: (1) pilih maks. 5 stasiun dari katalog (estimasi pemakaian kredit tampil langsung), (2) selesai → dashboard. |
+
+`GET /user/me` mengembalikan:
+
+```json
+{ "user": {"username": "…", "role": "org_admin"},
+  "org": {"id": "org_a", "name": "…"},
+  "plan": {"id": "free", "name": "Gratis", "max_tier": "medium", "station_quota": 5,
+           "stations_used": 5, "period_end": "2027-01-04"},
+  "credits": {"monthly": 30000, "topup": 0, "used": 21400, "left": 8600,
+              "exhaust_date_estimate": "2026-12-29", "exhausted": false},
+  "pipeline": {"mode": "default", "preset": "standard", "version": 7,
+               "tiers": {"p_pick": "medium", "phase_arrival": "medium", "association": "medium", "locmag": "medium"},
+               "weight_per_station_hour": 8} }
+```
+
+---
+
+## 9. Input Stasiun
+
+Model: **katalog bersama** (koleksi `station`, hasil seed CSV `services/api/data/*.csv`)
+dan **pilihan org** (koleksi baru `org_stations {org_id, station_id, enabled}`). Stasiun
+yang ditambahkan org diberi `owner_org_id` dan hanya terlihat oleh org tersebut. Seed
+diubah agar **tidak menghapus** stasiun yang punya `owner_org_id`.
+
+| Cara | Alur | Validasi |
+|---|---|---|
+| **1. Pilih dari katalog** | Config → Stasiun → tab "Katalog": peta + tabel dengan filter jaringan/wilayah, lalu centang untuk mengaktifkan. Header menampilkan `12 / 25 stasiun`. | Kuota plan; stasiun duplikat diabaikan. |
+| **2. Form manual** | Form yang ada (`station-form.vue`): `name`, `code`, `network`, `location`, `channel[]`, `latitude`, `longitude`, `elevation`, `server_seedlink`, `server_fdsn`. Tombol **Tes Koneksi** sebelum simpan. | Rentang koordinat; `POST /station/test-connection` mencoba SeedLink INFO STREAMS dan FDSN `station/1/query` (timeout 5 detik), lalu menampilkan kanal yang tersedia. |
+| **3. Import** | Upload CSV (kolom sama dengan `station.csv`) atau StationXML / URL FDSN → **pratinjau**: baris valid, duplikat (code+network), dan error per baris → konfirmasi. | Maks. 500 baris; tidak ada yang disimpan sebelum konfirmasi. |
+
+Status per stasiun (`Online` / `Terlambat` / `Mati`) berasal dari `GET /station/getwaveformstatus`
+(Redis `{N.S.L.C}_history`). Yang menonaktifkan stasiun ditandai dengan `org_stations.enabled`,
+bukan dengan menghapus.
+
+---
+
+## 10. Input Data yang Diolah (Workbench)
+
+### 10.1 Data yang diterima
+
+| Jenis | Ketentuan |
+|---|---|
+| Waveform | miniSEED (`.mseed`, `.miniseed`), SAC (`.sac`), atau `.zip` berisi keduanya. Kanal `BH*`, `HH*`, `SH*`; 3 komponen Z/N/E disarankan (Z saja hanya untuk P-Pick low). Di-resample ke **20 Hz** (input model). Durasi minimal 30 detik, maksimal 24 jam per run. |
+| Metadata stasiun | Wajib untuk `association` dan `locmag`: koordinat diambil dari katalog/org. Stasiun yang tidak dikenal harus ditambahkan dulu, atau disertakan `stations.csv` di zip. |
+| Pick eksternal (alur E) | CSV `network,station,phase,time_utc[,uncertainty_s]`. |
+| Cluster eksternal (alur E) | CSV `cluster_id,network,station,phase,time_utc`. |
+| Batas | Maks. 200 MB per upload; divalidasi dengan `obspy.read` sebelum run dibuat. |
+
+### 10.2 Sumber data
+
+| Sumber | Cara | Catatan |
+|---|---|---|
+| Upload file | Drag-and-drop di Workbench | Disimpan di `/archive/uploads/{org_id}/{run_id}/`; dihapus otomatis setelah 30 hari. |
+| Rentang waktu FDSN | Pilih stasiun + `start`/`end` | Dari `fdsn-api` lokal (`/archive`) atau server FDSN di `server_fdsn` stasiun. |
+| Snapshot live | Pilih stasiun + "N menit terakhir" | Diambil dari Redis `_history` / archive. |
+
+### 10.3 Eksekusi
+
+- Service baru **`services/runner/`** membaca sumber data, lalu mem-publish pesan berbentuk
+  sama dengan seedlink ke `waveform_seedlink` dengan `pipeline_ctx.source = "sandbox"`.
+  Pola ini meniru `services/fdsn/engines/waveform_missing.py:93-112`, yang sudah melakukan
+  hal serupa untuk backfill.
+- Hasil disimpan di koleksi yang sama (`pick`, `arrival`, `cluster`, `event`) dengan field
+  `source`, `run_id`, `org_id` (diberi index). Semua query dashboard live memfilter
+  `source: "live"`, sehingga **katalog operasional tidak tercemar**.
+- **Compare**: dua run dari input yang sama dengan spec berbeda (`compare_group_id` sama).
+
+| Endpoint | Fungsi |
+|---|---|
+| `POST /runs/estimate` | Estimasi kredit run (jam-stasiun × bobot) dan sisa saldo, sebelum run dibuat. |
+| `POST /runs` (multipart atau JSON sumber FDSN/snapshot) | Membuat run, mencadangkan kredit (`reservation`); mengembalikan `run_id` dan status `queued`. Saldo kurang → `402`. |
+| `GET /runs?compare_group=…` | Daftar run org / pasangan compare. |
+| `GET /runs/{id}` | Status (`queued`, `running`, `done`, `failed`), progres per fase, `execution_meta`. |
+| `GET /runs/{id}/results` | Pick/arrival/cluster/event milik run. |
+| `DELETE /runs/{id}` | Hapus run + file. |
+
+---
+
+## 11. Rancangan Frontend (Tema Seisra)
+
+### 11.1 Aturan desain (mengikuti yang sudah ada)
+
+- Tema `seisra` / `seisra-dark` dari `web/tailwind.config.js`, tanpa warna hardcode.
+  Warna waveform memakai variabel CSS `--wave-stroke`, `--pick-p`, `--pick-s`.
+- Kelas bersama di `web/src/style.css`: `.app-page`, `.app-card`, `.app-card-muted`,
+  `.app-segmented`/`.app-segment-active`, `.app-chip`/`.app-chip-primary`, `.app-table`,
+  `.app-dl`, `.app-modal-box`.
+- Komponen yang dipakai ulang: `PageHeader`, `EmptyState`, `Pagination`, `Input`, `DateFilter`.
+- Struktur `domain/<fitur>/<komponen>/<komponen>.vue` + `index.ts`. Ikon baru wajib
+  didaftarkan di `web/src/main.ts`.
+- Teks UI berbahasa Indonesia. Angka, waktu dan harga memakai `font-mono tabular-nums`.
+- Semua panggilan API memakai instance `api` (`web/src/utils/api.ts`). Halaman pipeline
+  pindah dari `axios` langsung.
+
+### 11.2 Routing & navigasi
+
+| Route | Halaman | Role |
+|---|---|---|
+| `/config/plan` | Plan & Kredit: pilihan plan, top-up, riwayat pemakaian | lihat: semua · ubah: org_admin |
+| `/config/pipeline` | AI Pipeline Default/Custom (dirombak) | lihat: semua · ubah: org_admin |
+| `/config/station` | Stasiun (katalog, form, import) | lihat: semua · ubah: org_admin |
+| `/config/user` | Pengguna org (role, undangan) | org_admin |
+| `/config/organization` | Profil org, batas kredit per run Workbench, stasiun prioritas saat fallback | org_admin |
+| `/config/billing` | Invoice (manual sekarang, gateway nanti) | org_admin, superadmin |
+| `/admin/catalog` | Plan, bobot tier, status & model card | superadmin |
+| `/config/account` | Profil pribadi, ganti password | semua |
+| `/workbench` | Data Workbench | operator+ |
+| `/workbench/runs/:id` | Detail / compare run | operator+ |
+
+- Router diberi `meta.roles` + guard `beforeEach` yang membaca profil (`useGetProfile`).
+  Akses ditolak → kembali ke `/` dengan toast.
+- `web/src/constants/navbar.ts` mendapat menu **Workbench**; grid bottom menu mobile
+  (`admin-bottom-menu.vue`) dari 6 menjadi 7 kolom (ikon tanpa label di < 380 px).
+- `admin-navbar.vue` mendapat **pill kredit** di sebelah `LatestEventChip`:
+  `Gratis · 8.600 kredit` dengan mini progress bar (`.app-chip-primary`; berubah ke
+  warna `warning` di ≥ 80% dan `error` saat habis). Klik membuka `/config/plan`.
+- Saat `degraded` aktif, banner `alert alert-warning` di atas konten semua halaman:
+  "Kredit habis — pipeline berjalan di tier Low untuk 5 stasiun. [Top-up] [Upgrade plan]".
+
+### 11.3 `/config/plan` dan `/config/pipeline`
+
+**Plan & Kredit (`/config/plan`)**
+
+```
+┌ PageHeader: Plan & Kredit ─────────────────────────────── [Top-up kredit] ┐
+│ ┌ Saldo ──────────────────────────────────────────────────────────────┐   │
+│ │ 8.600 / 30.000 kredit  ███████████████████░░░░░  72% terpakai       │   │
+│ │ Perkiraan habis 29 Des · periode baru 4 Jan · laju 40 kredit/jam    │   │
+│ └─────────────────────────────────────────────────────────────────────┘   │
+│ ┌ Gratis ✓ Aktif ┐ ┌ Basic ─────────┐ ┌ Pro ───────────┐ ┌ Institusi ┐   │
+│ │ Rp 0           │ │ Rp 750rb/bln   │ │ Rp 2jt/bln     │ │ Hubungi   │   │
+│ │ 30.000 kredit  │ │ 120.000 kredit │ │ 500.000 kredit │ │ kami      │   │
+│ │ 5 stasiun      │ │ 15 stasiun     │ │ 40 stasiun     │ │           │   │
+│ │ s.d. Medium    │ │ s.d. High      │ │ s.d. Extra High│ │           │   │
+│ │ (dipakai)      │ │ [Upgrade]      │ │ [Upgrade]      │ │           │   │
+│ └────────────────┘ └────────────────┘ └────────────────┘ └───────────┘   │
+│ Riwayat pemakaian: grafik kredit per hari (live vs Workbench)            │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+**AI Pipeline (`/config/pipeline`)**
+
+```
+┌ PageHeader: AI Pipeline ──────────────────────────── [Default | Custom] ┐
+│                                                                         │
+│ Mode Default: kartu "Standard · 4 fase Medium · 8 kredit/jam-stasiun"   │
+│ (+ preset Hemat 4 dan Presisi 16 sebagai pilihan cepat)                 │
+│                                                                         │
+│ Mode Custom:                                         ┌ Ringkasan ─────┐ │
+│ (1 P-Pick)──▶(2 Arrival)──▶(3 Association)──▶(4 LocMag)│ P-Pick  High  │ │
+│               redup+Skipped                         │  2 (normal 4)  │ │
+│ ┌ 1 P-Pick ─────────────────────── [●On] ┐          │ Arrival  off 0 │ │
+│ │ [Low 1][Medium 2][High 4·Preview][XH 7]│          │ Assoc.  Med  2 │ │
+│ │ F1 0,82 → 0,91 · galat 0,12 s          │          │ LocMag  Med  2 │ │
+│ └────────────────────────────────────────┘          │ = 6 kredit/jam │ │
+│ ┌ 2 Phase Arrival ─────────────── [○Off] ┐          │ ×5 stasiun ×720│ │
+│ │ LocMag akan memakai waktu P saja.      │          │ ≈21.600/bulan ✓│ │
+│ └────────────────────────────────────────┘          │ ⚠ Tanpa fase S │ │
+│                                                     │ [Validasi &    │ │
+│                                                     │  Terapkan]     │ │
+└─────────────────────────────────────────────────────└────────────────┘─┘
+```
+
+Catatan: plan Gratis punya `max_tier = medium`, jadi contoh P-Pick High di atas berlaku
+untuk org Basic/Pro; di plan Gratis tombol High terkunci dengan tautan "Upgrade plan".
+
+- Setiap tombol tier menampilkan bobot kreditnya dan, jika ada, metrik model card
+  (bagian 5.4). Tier di atas `max_tier` plan dikunci.
+- Panel ringkasan sticky di desktop; di mobile menjadi bar bawah (bobot + estimasi +
+  tombol) yang bisa dibuka.
+- Setiap perubahan → `POST /pipeline/compile` + `POST /pipeline/estimate` (debounce 300 ms).
+  Tombol terapkan nonaktif jika `valid=false`; error tampil di kartu fase terkait. Warning
+  `CREDITS_INSUFFICIENT` menampilkan tanggal perkiraan habis + saran plan.
+- Viewer dan operator melihat halaman yang sama dalam mode baca (kontrol disabled +
+  catatan "Hanya admin organisasi yang dapat mengubah pipeline").
+
+### 11.4 `/workbench`
+
+```
+┌ PageHeader: Data Workbench ─────────────────────────── [Riwayat run] ┐
+│ ┌ Input ───────────────────┐ ┌ Hasil ───────────────────────────────┐ │
+│ │ [Upload|FDSN|Snapshot]   │ │ Run A: Standard     Run B: Custom    │ │
+│ │ ⇪ tarik file .mseed/.zip │ │ ┌ Pick ──┐┌ Arrival ┐┌ Event ──────┐ │ │
+│ │ Stasiun: IA.MNAI, +3     │ │ │ 14 | 22││ P | P+S ││ M4.6 | M4.71│ │ │
+│ │ Konfigurasi A: Standard ▾│ │ └────────┘└─────────┘│ ERH — | 3.1 │ │ │
+│ │ ☑ Bandingkan  B: Custom ▾│ │ Latensi 412 | 1.380 ms└─────────────┘ │ │
+│ │ Estimasi: A 32 + B 52 kr │ │ waveform Z/N/E + garis P (--pick-p)   │ │
+│ │ (saldo 8.600 kredit)     │ │ dan S (--pick-s) per run              │ │
+│ │ [Jalankan analisis]      │ │                                       │ │
+│ └──────────────────────────┘ └───────────────────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+Di mobile, kedua panel ditumpuk. Hasil menjadi tab per run, dan kartu selisih metrik
+diletakkan di atas waveform.
+
+### 11.5 Perubahan halaman lain
+
+| Halaman | Perubahan |
+|---|---|
+| Home | Kartu "Plan & Kredit" (plan, sisa kredit, perkiraan habis, pipeline aktif) dan badge tier pada feed event. |
+| Events (`eq-view`) | Badge tier di `EventDetailDrawer`; elips error di peta jika `error_ellipse` ada. |
+| Trace | Garis S hanya muncul jika fase S dihitung. Legenda menjelaskan tier pick. |
+| Origin Locator | Tab Magnitudo/Lokasi menampilkan `EmptyState` jika `locmag` di-skip; field ketidakpastian hanya jika ada. |
+| Config → Pengguna | Kolom Role & status undangan; tombol "Undang". Penugasan stasiun per user diganti `org_stations`. |
+| Config → Stasiun | Tab Katalog / Stasiun Org / Import; progress kuota (`progress progress-primary`); status koneksi. |
+
+### 11.6 dev:preview
+
+- Fixture baru di `web/src/preview/fixtures.ts`: `plans`, `pricingCatalog`, `credits`,
+  `pipelineProfile`, `modelCards`, `runs`, `invites`; rute mock baru di `mock-adapter.ts` untuk
+  `/pipeline/estimate`, `/pipeline/apply`, `/billing/*`, `/runs*`, `/org/*`.
+- `tier-fixtures.ts` (bagian 6.4) untuk hasil per tier.
+- Pengalih di preview lewat query, mis. `?role=viewer&plan=free&credits=0`, supaya semua
+  kombinasi (termasuk kredit 80%, habis, dan `degraded`) bisa diuji di light/dark dan
+  lebar ponsel.
+
+---
+
+## 12. Roadmap Bertahap
+
+| Fase | Isi | Selesai jika |
+|---|---|---|
+| **F0 Stabilisasi & keamanan** | Bug di bagian 2 (locmag `_id`, `gc_counter`, append arrival, station service, seed), auth di semua endpoint terbuka, `group_id`, policy Redis, index Mongo, kerangka pytest (`services/api/tests`). | Satu file mseed replay menghasilkan pick → cluster → event; endpoint tanpa token membalas 401. |
+| **F1 Organisasi & user** | `organizations`, role baru, modul auth bersama, migrasi user, undangan, reset password, `/user/me` baru. | Matriks izin 8.1 lulus test; data org lain tidak terlihat. |
+| **F2 Plan, kredit & langganan** | `pricing_catalog` (bobot), `plans` (termasuk Gratis), `subscriptions`, `pipeline_profiles`, `credit_ledger`, `PricingService`, estimate/apply pipeline, quote/checkout plan & top-up, `ManualProvider`, compiler baru. | Org baru otomatis Gratis + Standard; estimasi = perhitungan meter (test); ledger seimbang. |
+| **F3 Eksekusi bertingkat** | `ai/shared/seisra_pipeline`, `pipeline_ctx`, lane, gating, profil tier di 4 worker, `execution_meta`, meter kredit per jam, fallback `low` + `degraded`, job audit kepatuhan. | Test diferensiasi & kepatuhan (bagian 14) lulus; kredit habis → fallback tanpa putus. |
+| **F4 Workbench** | `services/runner`, upload/FDSN/snapshot, `/runs`, compare, reservasi & pemotongan kredit. | Dua run compare dari file sama menghasilkan metrik berbeda dan kredit tercatat sesuai bobot. |
+| **F5 Frontend** | Semua bagian 11. Bisa dikerjakan paralel sejak F2 lewat `dev:preview`. | Lulus cek visual light/dark/ponsel + `npm run build`. |
+| **F6 Model per tier** | Dataset benchmark beku, pelatihan model khusus per fase × tier, model card di `model_registry`, adapter didaftarkan di registry. | Setiap model lulus aturan 5.4 (lebih baik dari tier di bawahnya) sebelum status naik `preview` → `available`. |
+
+Urutan wajib: F0 → F1 → F2 → F3 → F4. F5 berjalan paralel. F6 berkelanjutan.
+
+---
+
+## 13. Risiko & Mitigasi
+
+| Risiko | Mitigasi |
+|---|---|
+| Compute naik seiring jumlah lane | Lane dibagi antar org berprofil sama; batas jumlah lane custom aktif (env `MAX_CUSTOM_LANES`); metrik latensi per lane. |
+| Buffer Redis terusir (LRU) | Pisahkan Redis buffer AI tanpa eviksi atau `volatile-lru` + TTL eksplisit. |
+| Tier dianggap menyesatkan | Badge Preview, bobot Preview = tier di bawahnya, status hanya dinaikkan setelah lulus benchmark; model card tampil di UI. |
+| Paket Gratis disalahgunakan / membebani compute | Satu org Gratis per email terverifikasi, kuota 5 stasiun, `max_tier` medium, fallback `low` dibatasi 5 stasiun. |
+| Kredit salah hitung | `credit_ledger` append-only, satu `PricingService`, rekonsiliasi harian ledger vs meter, test angka contoh bagian 7.3. |
+| Hasil tidak sesuai pilihan user | `execution_meta` wajib + job audit kepatuhan per jam + alert. |
+| File upload berbahaya/besar | Batas ukuran, validasi `obspy.read`, ekstraksi zip aman (tolak path traversal), folder per org, retensi 30 hari. |
+| Data sandbox bocor ke katalog live | Field `source` wajib + index; query live selalu memfilter; test khusus. |
+| Migrasi user lama | Script migrasi idempoten + backup sebelum jalan; semua user lama masuk org Default. |
+| Deploy ke server kampus (`riset-01`) | Sistem bersama: deploy hanya atas permintaan eksplisit (lihat `AGENTS.md`). |
+
+---
+
+## 14. Verifikasi
+
+1. **Diferensiasi hasil (golden test pytest).** Satu file mseed gempa dijalankan dengan
+   Hemat, Standard, Presisi, dan Custom `p_pick + association`. Jumlah pick, ada/tidaknya
+   fase S, jumlah event, field ketidakpastian, latensi dan kredit terpakai harus berbeda
+   sesuai matriks bagian 5 dan bobot bagian 7.
+2. **Default/Custom & Gratis.** Org baru langsung plan Gratis + pipeline Standard dengan
+   sisa kredit tampil; beralih ke Custom lalu kembali ke Default dengan satu klik;
+   `subscription_events` mencatat semuanya. Tier di atas `max_tier` ditolak (`TIER_ABOVE_PLAN`).
+3. **Kredit.** Estimasi `/pipeline/estimate` sama dengan hasil meter untuk 24 jam simulasi;
+   angka contoh bagian 7.3 menjadi test unit `PricingService`; quote plan/top-up yang
+   kedaluwarsa atau versi katalog berubah → checkout ditolak.
+4. **Kredit habis.** Saldo dipaksa 0 → dalam ≤ 1 jam live pindah ke `fallback-low` (maks.
+   5 stasiun), hasil membawa `degraded`, Workbench membalas `402`, banner muncul; top-up →
+   profil semula kembali.
+5. **Kepatuhan eksekusi.** Untuk setiap kombinasi preset/custom yang diuji, `tiers` dan
+   `profile_version` di semua hasil sama dengan profil aktif org (job audit tidak memberi alert).
+6. **RBAC & isolasi.** Viewer tidak bisa mengubah apa pun; user org A tidak menerima
+   data org B lewat REST maupun WebSocket.
+7. **Stage gating.** Phase Arrival mati → event tanpa S dan `arrival_source: "p_pick"`,
+   dan bobotnya tidak dihitung; LocMag mati → UI menampilkan `EmptyState`, bukan data kosong.
+8. **UI.** Semua halaman baru dicek di tema `seisra`, `seisra-dark`, dan lebar ponsel lewat
+   `npm run dev:preview`; `npm run build` lulus.
+9. **Integritas.** `docker compose config -q`, `python -m compileall -q services ai`, dan
+   pytest lulus.
