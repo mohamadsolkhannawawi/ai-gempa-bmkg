@@ -273,14 +273,14 @@ async def main():
         print(f"Redis: {os.getenv('redis_host')}:{os.getenv('redis_port')}")
         producer = connect_kafka()
 
-        station_datas = list(db["station"].find({}))
-        if regional:
-            user_data = db["user"].find_one({"username": regional})
-            if user_data is None or not user_data.get("stations"):
-                print(f"Regional user '{regional}' not found or has no stations, processing all stations")
-            else:
-                station_ids = user_data["stations"]
-                station_datas = [db["station"].find_one({'_id': ObjectId(station_id)}) for station_id in station_ids]
+        # Ingest the union of stations any organization has enabled (ARCHITECTURE §4.1).
+        # shortcut: read once at start; enabling a new station takes effect after a seedlink restart
+        enabled_ids = db["org_stations"].distinct("station_id", {"enabled": True})
+        if enabled_ids:
+            station_datas = list(db["station"].find({"_id": {"$in": enabled_ids}}))
+        else:
+            print("No organization has enabled stations yet, processing all stations")
+            station_datas = list(db["station"].find({}))
 
         if not os.path.isfile("./data/station.csv"):
             print("First pulling station")

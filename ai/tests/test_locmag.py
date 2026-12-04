@@ -1,43 +1,71 @@
-import json
-from types import SimpleNamespace
-
+import numpy as np
+import pytest
 from bson import ObjectId
 
-from conftest import load_worker
+from conftest import ctx, load_worker
 
 locmag = load_worker("locmag/locmag_consumer.py", "locmag_consumer")
 
 
-def cluster_message(cluster_id, pick_id):
-    """The exact shape association_consumer.consume_pick sends to the cluster topic."""
-    clusters = [
-        {
-            "_id": cluster_id,
-            "origin_time": ["2026-12-04T01:00:00.000000Z"],
-            "rank": 1,
-            "picks": [{"_id": pick_id, "network": "IA", "station": "MNAI", "timestamp": "2026-12-04T01:00:10.000000Z"}],
-            "modified_by": None,
-        }
-    ]
-    return SimpleNamespace(value=json.dumps(clusters).encode())
+@pytest.fixture(autouse=True)
+def fake_model(monkeypatch):
+    """The CNN predicts offsets that differ a little per station (by the window's first sample)."""
+    def predict(arrays, tier=None):
+        return np.array([[10.0 + a[5, 0] * 1000, 5.0, 12.0 + a[5, 0] * 100, 4.5 + a[5, 0] * 10, 8.0] for a in arrays])
+    monkeypatch.setattr(locmag, "predict", predict)
+    locmag._stations.clear()
+    for i, code in enumerate(("AAA", "BBB", "CCC")):
+        locmag.db.station.update_one({"network": "IA", "code": code},
+                                     {"$set": {"latitude": -7.0 - i, "longitude": 110.0 + i}}, upsert=True)
 
 
-def test_cluster_from_association_produces_event(monkeypatch):
-    cluster_id, pick_id, arrival_id = str(ObjectId()), str(ObjectId()), str(ObjectId())
-    locmag.redis_client.set(
-        f"arrival_pick:{pick_id}",
-        json.dumps({"waveform": {"Z": [0.0] * 160}, "picks": [{"_id": arrival_id, "type": "P"}]}),
-    )
-    fake_event = {"magnitudes": [{"type": "Mw", "value": 4.6, "modified_by": None}], "latitude": -8.4}
-    monkeypatch.setattr(locmag, "modeling", lambda cluster, arrivals: dict(fake_event, cluster=cluster))
-
-    locmag.process_cluster(cluster_message(cluster_id, pick_id))
-
-    saved = locmag.event_col.find_one()
-    assert saved is not None
-    assert saved["cluster"] == ObjectId(cluster_id)
-    assert locmag.producer.sent and locmag.producer.sent[-1][0] == "event"
+def cluster(the_ctx, n=3):
+    picks = []
+    for i, code in enumerate(("AAA", "BBB", "CCC")[:n]):
+        window = {c: [float(j % 7) * (i + 1) for j in range(160)] for c in "ZNE"}
+        picks.append({"_id": str(ObjectId()), "network": "IA", "station": code,
+                      "timestamp": f"2026-12-04T01:00:{10 + i:02d}.000000Z", "window": window})
+    return {"_id": str(ObjectId()), "origin_time": ["2026-12-04T01:00:00Z"], "picks": picks, "pipeline_ctx": the_ctx}
 
 
-def test_expired_cluster_is_ignored():
-    assert locmag.check_cluster(cluster_id=str(ObjectId())) is None
+def test_low_fixes_depth_and_skips_uncertainty():
+    event = locmag.process_cluster_data(cluster(ctx(p_pick="low", association="low", locmag="low"), n=1))
+    assert event["depth"] == 10 and event["depth_fixed"] is True
+    assert "erh_km" not in event and "error_ellipse" not in event
+    assert event["arrival_source"] == "p_pick"  # Phase Arrival is off
+    saved = locmag.event_col.find_one({"_id": ObjectId(event["_id"])})
+    assert saved["source"] == "live" and saved["execution_meta"]["tiers"]["locmag"] == "low"
+    assert saved["execution_meta"]["stages_skipped"] == ["phase_arrival"]
+
+
+def test_medium_reports_station_magnitude_only():
+    event = locmag.process_cluster_data(cluster(ctx(p_pick="medium", association="medium", locmag="medium")))
+    assert "station_magnitude" in event and "erh_km" not in event and "depth_fixed" not in event
+
+
+def test_high_uses_every_station_and_reports_spread():
+    event = locmag.process_cluster_data(cluster(ctx(p_pick="medium", association="medium", locmag="high")))
+    assert len(event["station_magnitude"]) == 3
+    assert event["erh_km"] > 0 and "mag_uncertainty" in event and "error_ellipse" not in event
+
+
+def test_extra_high_bootstrap_gives_error_ellipse():
+    event = locmag.process_cluster_data(cluster(ctx(p_pick="medium", association="high", locmag="extra_high")))
+    ellipse = event["error_ellipse"]
+    assert ellipse["major_km"] >= ellipse["minor_km"] >= 0
+    assert event["confidence_level"] == 0.9 and len(event["station_residuals"]) == 3
+
+
+def test_locmag_disabled_does_nothing():
+    assert locmag.process_cluster_data(cluster(ctx(p_pick="medium", association="medium"))) is None
+
+
+def test_waits_for_phase_arrival_when_enabled(monkeypatch):
+    the_cluster = cluster(ctx(p_pick="medium", phase_arrival="medium", association="medium", locmag="medium"), n=1)
+    pick_id = the_cluster["picks"][0]["_id"]
+    import json
+    locmag.redis_client.set(f"arrival_pick:{pick_id}", json.dumps(
+        {"picks": [{"_id": str(ObjectId()), "type": "P", "timestamp": "t"}, {"_id": str(ObjectId()), "type": "S", "timestamp": "t2"}]}))
+    event = locmag.process_cluster_data(the_cluster)
+    assert event["arrival_source"] == "phase_arrival"
+    assert [a["type"] for a in event["arrivals"]] == ["P", "S"]
