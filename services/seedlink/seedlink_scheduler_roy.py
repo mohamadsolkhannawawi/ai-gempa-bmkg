@@ -220,7 +220,8 @@ class MySeedLinkClient(EasySeedLinkClient):
         except Exception as e:
             print(str(e))
 
-async def batch_run_client(arr_datas):
+def batch_run_client(arr_datas):
+    # blocking: main() runs one per thread, so every SeedLink server streams at the same time
     client = None
     warnings.filterwarnings("error", category=InternalMSEEDWarning)
     is_add = False
@@ -247,7 +248,8 @@ async def batch_run_client(arr_datas):
                 del client
             
             gc.collect()
-            print("Client run method exited.")
+            print("Client run method exited, reconnecting in 15 s.")
+            time.sleep(15)  # public servers (EarthScope) block IPs that reconnect in a tight loop
             continue
         
 def connect_kafka():
@@ -317,7 +319,7 @@ async def main():
 
                 arr_results = split_array(station_will_runs, MAX_CLIENT_PROCESS)
                 for result_chunk in arr_results:
-                    tasks.append(asyncio.create_task(batch_run_client(result_chunk)))
+                    tasks.append(asyncio.get_running_loop().run_in_executor(None, batch_run_client, result_chunk))
 
             await asyncio.gather(*tasks)
                 # print(f"Server {seedlink_url} used {len(arr_results)} client!")
