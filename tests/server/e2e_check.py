@@ -5,7 +5,8 @@ Runs inside the `api` container (it has pymongo and ObsPy):
     docker compose cp tests/server/e2e_check.py api:/app/e2e_check.py
     docker compose exec -T api python3 /app/e2e_check.py [--mseed /path/event.mseed --stations /path/stations.csv]
 
-Without --mseed it downloads a real earthquake from the GEOFON FDSN service (needs internet).
+By default it uploads /app/e2e_sample.zip (samples/palu-2018-mseed.zip, copied by run_server_tests.sh).
+Without that file and without --mseed it downloads the Palu earthquake from GEOFON (needs internet).
 It creates its own organizations (prefix `e2e-`), so live data of other organizations is untouched.
 Exit code 0 = every check passed."""
 import argparse
@@ -286,6 +287,8 @@ def isolation(admin, org_a_admin, upload_id):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--zip", default="/app/e2e_sample.zip",
+                        help="upload package; run_server_tests.sh copies samples/palu-2018-mseed.zip here")
     parser.add_argument("--mseed")
     parser.add_argument("--stations")
     args = parser.parse_args()
@@ -295,12 +298,15 @@ def main():
     if args.mseed:
         mseed = open(args.mseed, "rb").read()
         stations_csv = open(args.stations, encoding="utf-8").read() if args.stations else ""
+        package = zip_upload(mseed, stations_csv)
+    elif os.path.exists(args.zip):
+        package = open(args.zip, "rb").read()
     else:
-        mseed, stations_csv = fetch_event()
+        package = zip_upload(*fetch_event())
     org_a = make_org(admin, f"e2e-A-{uuid.uuid4().hex[:4]}")
     org_a_admin = make_member(admin, org_a, "org_admin")
 
-    body, content_type = multipart("event.zip", zip_upload(mseed, stations_csv))
+    body, content_type = multipart("event.zip", package)
     status, upload = call("POST", "/runs/upload", org_a_admin, raw=body, content_type=content_type)
     if not check("upload accepted", status == 200, upload):
         return finish()
