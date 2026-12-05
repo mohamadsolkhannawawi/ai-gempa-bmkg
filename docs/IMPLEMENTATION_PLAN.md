@@ -9,7 +9,7 @@
 1. Baca `AGENTS.md`, lalu bagian ini.
 2. Cari tugas pertama yang belum dicentang (`- [ ]`) di fase paling awal yang belum selesai.
    Fase harus berurutan: F0 → F1 → F2 → F3 → F4. F5 boleh paralel sejak F2. F6 berjalan
-   terus.
+   terus. F7 (rilis laporan) adalah prioritas saat ini.
 3. Baca baris **Log progres** terakhir untuk konteks sesi sebelumnya.
 4. Kerjakan **satu tugas**: ubah hanya file yang disebut (atau yang jelas terkait), jalankan
    cek di kolom "Selesai jika", lalu centang dan tambahkan baris log.
@@ -222,10 +222,61 @@ dan `npm run typecheck` lulus.
 
 ## F6 — Model AI per tier (berkelanjutan)
 
+Rencana lengkap (kandidat per tier, kriteria, data, prosedur pelatihan, pendaftaran):
+[PLAN_MODEL.md](PLAN_MODEL.md). Dikerjakan setelah data dan waktu cukup.
+
 - [ ] **F6.1 Dataset benchmark beku** (event katalog BMKG berlabel) + script evaluasi per fase (metrik DESIGN §5.3).
 - [ ] **F6.2 Baseline:** ukur semua tier F3 dan isi `model_registry`.
 - [ ] **F6.3 Model khusus per fase × tier.** Dilatih di luar aplikasi, ditaruh di `./models` dan didaftarkan di `models` (`shared/tier-profiles.json`, kontrak DESIGN §5.4). Field yang kini dihitung model dihapus dari `simulation`.
 - [ ] **F6.4 Promosi status:** `preview` → `available` hanya jika lulus aturan DESIGN §5.3; dicatat di log.
+
+## F7 — Rilis laporan: tanpa simulasi, siap Keycloak (PRD D10–D12)
+
+Rancangan dan alasan: [PLAN_RILIS.md](PLAN_RILIS.md). Urutan: A → C1–C4 → B → D → C5–C8 → E.
+Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
+
+**A. Output nyata per pilihan**
+- [ ] **F7.A1 `association_score` nyata di association extra_high** (PLAN_RILIS §3.1).
+  - Selesai jika: test unit skor; tidak ada field association dari simulasi.
+- [ ] **F7.A2 `execution_meta.unavailable` {field: alasan}** di keempat worker + render di UI.
+  - Selesai jika: sampel 1 stasiun memberi `min_stations`; UI menampilkan alasan; DESIGN §3.2 diperbarui.
+- [ ] **F7.A3 Hapus simulasi & skenario (persetujuan).** Registry, `simulation`, `scenario.py`, `simulate_live`, badge/banner, preview `?demo=1`, env, test, docs (PRD D9, AGENTS.md, DESIGN §5.4).
+  - Selesai jika: `grep -ri "simulat\|scenario"` di kode aplikasi kosong; semua test lulus.
+- [ ] **F7.A4 Label mesin (`model_variants`) di halaman run, Events, Origin Locator.**
+- [ ] **F7.A5 Empty state Workbench dengan alasan.**
+- [ ] **F7.A6 E2E diferensiasi tanpa simulasi** (5 konfigurasi, sampel multi-stasiun).
+  - Selesai jika: `tests/server/e2e_check.py` lulus di riset-01 tanpa field `simulated`.
+
+**B. Siap Keycloak**
+- [ ] **F7.B1 Provider auth backend** (`auth/providers/{local,oidc}.py`, JWKS, JIT `idp_sub`, `GET /auth/config`, `GET /auth/check`).
+  - Selesai jika: pytest token RS256 sah/salah/kedaluwarsa/alg palsu, pemetaan role & org, user nonaktif; mode `local` tidak berubah.
+- [ ] **F7.B2 Port `UserDirectory`** (`local`, `keycloak` Admin REST) + endpoint password lokal dimatikan di mode `oidc`.
+- [ ] **F7.B3 Lapisan `src/auth/` frontend** (`local`, `oidc` dengan `oidc-client-ts` **(persetujuan)**), token untuk api/WS/Socket.IO, `/auth/callback`, UI akun mode `oidc`.
+  - Selesai jika: typecheck + build lulus; kedua mode login di preview dan compose.
+- [ ] **F7.B4 Realm uji + profil compose `keycloak` (persetujuan)** dan `docs/keycloak-integration.md`.
+  - Selesai jika: E2E login per role, isolasi org, logout lewat Keycloak di compose.
+
+**C. Fungsi lengkap & keamanan**
+- [ ] **F7.C1 Auth ws-waveform** (Socket.IO `auth.token`, channel per stasiun org).
+- [ ] **F7.C2 nginx `auth_request`** untuk `/record-api/` dan `/socket.io/`.
+- [ ] **F7.C3 Kode error login sesuai DESIGN §4.8** + frontend.
+- [ ] **F7.C4 Hapus kode mati** (`web/src/api-service/users`, boilerplate JWT di route/service, import `jose` tak terpakai).
+- [ ] **F7.C5 Seedlink reload stasiun otomatis.**
+- [ ] **F7.C6 Status LIVE/STALE stasiun** di `/config/station` dan Trace.
+- [ ] **F7.C7 QA visual F5** (light/dark/ponsel) → tutup F5.1–F5.10, F1.10.
+- [ ] **F7.C8 Header keamanan nginx + rate limit login.**
+
+**D. Data contoh**
+- [ ] **F7.D1 `scripts/make_samples.py` + `samples/`** (manifest, sha256, file PLAN_RILIS §6) dan daftar server FDSN di DEMO.md.
+  - Selesai jika: setiap file sampel dipakai minimal satu kasus uji fungsional.
+
+**E. Dokumen rilis** (`docs/deliverables/`)
+- [ ] **F7.E1 BRD.**
+- [ ] **F7.E2 FSD + matriks keterlacakan.**
+- [ ] **F7.E3 User manual per role** (screenshot dari server rilis).
+- [ ] **F7.E4 Dokumen uji fungsional** + hasil.
+- [ ] **F7.E5 Security requirements & hasil uji** (ASVS L2, ZAP, pip-audit, npm audit, gitleaks, Trivy).
+- [ ] **F7.E6 Rencana & hasil uji performa** (`tests/perf/`, k6).
 
 ---
 
@@ -268,3 +319,4 @@ dan `npm run typecheck` lulus.
 | 2026-12-05 | F3 (ingest) | Trace di riset-01 kosong. `seedlink_scheduler_roy.py`: `batch_run_client` adalah coroutine yang memblokir (`client.run()` tanpa await), sehingga `asyncio.gather` hanya menjalankan klien server SeedLink pertama; stasiun AusPass tidak pernah tersambung. Kini tiap klien berjalan di thread executor, dan reconnect diberi jeda 15 detik (EarthScope memblokir IP yang reconnect beruntun). `scripts/check_seedlink.py`: satu INFO STREAMS per server, status LIVE/STALE/NO DATA/UNKNOWN per stasiun. Cek dari laptop: S1.AUDHS, S1.AUNHS, S1.AUKAT (AusPass) dan GE.PMG LIVE; semua GE-BMKG tidak lagi didistribusikan GEOFON. S1.AUKAT ditambahkan ke `station_public20.csv`. EarthScope belum bisa dicek dari laptop (IP diblokir sementara). |
 | 2026-12-05 | F3 (ingest) | Hasil cek di riset-01: EarthScope bisa dijangkau (COEN/MTN masuk), tetapi hanya 5 stasiun AU yang di-ingest karena hanya itu yang diaktifkan organisasi. Organisasi admin (Seisra Default) tidak mengaktifkan satu pun, padahal superadmin melihat seluruh katalog di Trace. Daftar live diambil dari `http://rtserve.earthscope.org/streams` (ringserver HTTP, tanpa koneksi SeedLink) + FDSN EarthScope. `station_public20.csv` kini berisi 23 stasiun live terdekat (≤ 6,1° dari kotak Indonesia, kanal BHZ/HHZ). TM.SKLT/TM.SRIT dikeluarkan (tidak ada di EarthScope), MS.KAPK juga (hanya EH*, tidak tampil di Trace). PS.JAY, II.COCO, PS.KOR, AU.KNRA ditambahkan. Stasiun dengan dua location code (II.KAPI, IU.DAV, II.COCO) kini memakai `location` 00, dan seedlink memilih stream dengan selector `LLCCC` agar dua sensor tidak tercampur. `seed_demo.py`: Seisra Default mengikuti semua stasiun seeded (`$setOnInsert`, sehingga stasiun yang dimatikan manual tetap mati); test diperluas. |
 | 2026-12-05 | F3 (ingest, server) | Di riset-01 setelah rebuild api + seedlink: ke-23 stasiun mengirim trace (log `Received trace`, 3 menit), baik dari EarthScope maupun AusPass. |
+| 2026-12-05 | F6, F7 (rencana) | `PLAN_MODEL.md`: kandidat model per fase × tier, kriteria penerimaan, data, prosedur pelatihan, pendaftaran, dan effort. `PLAN_RILIS.md` + fase F7: rilis tanpa simulasi (D10), siap Keycloak (D11, pemetaan auth saat ini), data contoh (D12), dokumen BRD/FSD/manual/uji. Temuan keamanan dicatat di F7.C1–C2: ws-waveform dan record-stream belum memakai auth. |
