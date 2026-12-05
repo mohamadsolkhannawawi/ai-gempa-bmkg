@@ -11,7 +11,7 @@
 | Lapisan | Teknologi |
 |---|---|
 | Frontend | Vue 3 + TypeScript + Vite, Tailwind + DaisyUI (tema `seisra`/`seisra-dark`), OpenLayers, D3, TanStack Vue Query, Pinia (minimal) |
-| API | FastAPI (Python 3.10), pymongo, kafka-python, redis-py, JWT (python-jose), passlib |
+| API | FastAPI (Python 3.10), pymongo, kafka-python, redis-py, JWT (python-jose: HS256 lokal, RS256 Keycloak), passlib, requests |
 | AI worker | Python 3.10 (p-pick consumer 3.9), TensorFlow 2.10, scikit-learn, ObsPy |
 | Data | MongoDB 4.4 (`sispro-tews`), Redis 7.2, Kafka 3.7 (KRaft) |
 | Deploy | Satu `compose.yaml`; nginx di container `web` memproksi semua path backend |
@@ -231,6 +231,21 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
   `superadmin`.
 - `ws-general` menerima token lewat `?token=`, menolak koneksi tanpa token, dan hanya
   meneruskan pesan yang `pipeline_ctx.org_ids`-nya memuat org user.
+- `ws-waveform` (Socket.IO) memeriksa `auth.token` saat connect dan hanya melayani kanal
+  stasiun aktif org (`module_websockets.access.station_keys`). `record-stream` tidak punya
+  auth sendiri: nginx `auth_request` ke `GET /api/v1/auth/check` lebih dulu.
+- **Provider (PRD D11):** `AUTH_PROVIDER=local` (default) memverifikasi token HS256 aplikasi.
+  `AUTH_PROVIDER=oidc` memverifikasi access token Keycloak (`auth/oidc.py`): RS256 dari JWKS
+  realm (cache, refresh saat `kid` baru), `iss`/`aud` wajib, toleransi `exp` 60 s, `alg` lain
+  ditolak. Role dari `resource_access.seisra-api.roles` (bisa dipetakan `OIDC_ROLE_MAP`), org
+  dari group `/orgs/<slug>`. User dicerminkan ke `user` (`idp`, `idp_sub`) saat request pertama,
+  sehingga route, filter org, dan audit tidak berubah. Pengelolaan akun lewat
+  `services/user_directory.py` (Admin REST API, service account `seisra-admin`).
+- Frontend `src/auth/`: `local` = cookie dari form login; `oidc` = `keycloak-js`
+  (Authorization Code + PKCE S256, token di memori, `updateToken` sebelum request). Satu
+  `getAccessToken()` dipakai REST, WebSocket, dan Socket.IO.
+- nginx menambah header keamanan (CSP tanpa inline script, `X-Frame-Options`,
+  `Referrer-Policy`, `nosniff`) dan rate limit `/api/v1/user/login`.
 
 ### 4.8 Kredit, meter & job
 

@@ -84,10 +84,10 @@ Aturan verifikasi:
 
 ### 4.3 Backend
 
-- `services/api/auth/providers/local.py`: kode HS256 yang ada dipindah ke sini, tanpa
-  perubahan perilaku.
-- `services/api/auth/providers/oidc.py`: verifikasi RS256 dengan `python-jose` (sudah
-  terpasang, tidak perlu dependency baru) dan JWKS lewat HTTP.
+- `services/api/auth/__init__.py`: kode HS256 yang ada tetap (mode `local`), ditambah
+  pemilih `AUTH_PROVIDER`.
+- `services/api/auth/oidc.py`: verifikasi RS256 dengan `python-jose` (sudah terpasang, tidak
+  perlu dependency baru) dan JWKS lewat HTTP.
 - JIT: upsert `user` berdasarkan `idp_sub`. Field `idp`, `idp_sub`, `email`, `username`, `role`,
   dan `org_id` disinkronkan dari klaim setiap login (cache 60 s). Org dicari lewat
   `organizations.slug`. Tanpa org → 403 `NO_ORG`, atau onboarding bila `ALLOW_SELF_SIGNUP`.
@@ -119,7 +119,8 @@ Aturan verifikasi:
 - Mode `oidc`: halaman ganti password, signup, accept-invite, dan verify-email disembunyikan,
   diganti tautan "Kelola akun" ke Keycloak Account Console. Halaman Anggota tetap ada dan
   memanggil `UserDirectory`.
-- Callback route `/auth/callback` dan halaman "Sesi berakhir".
+- Callback ditangani `keycloak-js` di URL asal (tanpa route khusus); sesi berakhir → kembali
+  ke halaman login dengan tombol "Masuk dengan SSO".
 
 ### 4.5 Lingkungan uji Keycloak
 
@@ -145,7 +146,7 @@ Aturan verifikasi:
 | # | Item |
 |---|---|
 | C1 | Auth untuk ws-waveform (Socket.IO `auth.token`). Channel dibatasi ke stasiun org pengguna |
-| C2 | nginx `auth_request` untuk `/record-api/` dan `/socket.io/` |
+| C2 | nginx `auth_request` untuk `/record-api/`. Socket.IO memeriksa `auth.token` sendiri (C1), karena token ada di paket connect yang tidak terlihat nginx |
 | C3 | Kode error login sesuai DESIGN §4.8 (401 `INVALID_CREDENTIALS`, 403 `ACCOUNT_DISABLED`/`EMAIL_NOT_VERIFIED`) + penyesuaian frontend |
 | C4 | Hapus kode mati: `web/src/api-service/users`, boilerplate JWT |
 | C5 | Seedlink memuat ulang daftar stasiun otomatis (tanpa restart) saat `org_stations` berubah |

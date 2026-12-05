@@ -317,15 +317,24 @@ Contoh `compile`:
 
 | Method & path | Role | Fungsi |
 |---|---|---|
-| `POST /user/login` | **publik** | Tetap seperti sekarang (JSON) → `access_token` |
+| `GET /auth/config` | **publik** | `{provider: local}` atau `{provider: oidc, issuer, client_id, scopes}`; frontend memilih alur login saat runtime (PRD D11) |
+| `GET /auth/check` | token | 204 bila token valid; target nginx `auth_request` untuk `/record-api/` |
+| `POST /user/login` | **publik**, mode `local` | JSON → `access_token`. Gagal: 401 `INVALID_CREDENTIALS` (user tidak ada atau password salah, pesan sama), 403 `ACCOUNT_DISABLED`, 403 `EMAIL_NOT_VERIFIED`. nginx: maks. 10/menit per IP (429) |
 | `GET /user/me` | semua | Lihat contoh di bawah |
 | `PUT /user/updatepassword` | semua | Ganti password; menghapus `must_change_password` |
 | `POST /auth/signup` | **publik**, jika `ALLOW_SELF_SIGNUP=true` | `{org_name, username, email, password}` → org + org_admin + plan Gratis; email verifikasi |
 | `POST /auth/verify-email` | **publik** | `{token}` |
-| `POST /org/invites` | org_admin | `{email_or_username, role}` → link undangan (72 jam) |
+| `POST /org/invites` | org_admin | `{email_or_username, role}` → link undangan (72 jam). Mode `oidc`: email wajib, akun langsung dibuat di Keycloak (group org + role + email aktivasi) dan dicerminkan; respons = anggota |
 | `POST /auth/accept-invite` | **publik** | `{token, username, password}` |
 | `GET /org/members`, `PUT /org/members/{id}`, `DELETE /org/members/{id}` | org_admin | Kelola anggota & role |
-| `POST /org/members/{id}/reset-password` | org_admin | Password sementara (tampil sekali) + `must_change_password` |
+| `POST /org/members/{id}/reset-password` | org_admin | Password sementara (tampil sekali) + `must_change_password`. Mode `oidc`: email `UPDATE_PASSWORD` dari Keycloak, tanpa password di respons |
+
+**Mode `oidc` (PRD D11, [keycloak-integration.md](keycloak-integration.md)):** `/user/login`,
+`/user/register`, `/user/updatepassword`, `/user/resetpassword`, `/auth/signup`,
+`/auth/verify-email`, `/auth/accept-invite` → 404 `AUTH_PROVIDER_OIDC`. Ubah role dan
+aktif/nonaktif anggota diteruskan ke Keycloak (`UserDirectory`, `services/user_directory.py`)
+lalu ke cermin lokal. Token tanpa role Seisra → 403 `NO_ROLE`; tanpa group org yang dikenal
+(selain superadmin) → 403 `NO_ORG`.
 | `GET/PUT /org/settings` | org_admin | `settings` organisasi |
 | `GET/POST /admin/orgs`, `PUT /admin/orgs/{id}` (`status` dan/atau `plan_id` kontrak) | superadmin | Kelola organisasi |
 | `GET /admin/plans`, `PUT /admin/plans/{plan_id}` | superadmin | Harga, kredit, kuota, `max_tier` |
@@ -415,6 +424,9 @@ mendapat:
   `?token=`. Tanpa token valid, koneksi ditutup (kode 4401).
 - Pesan hanya diteruskan jika `pipeline_ctx.org_ids` memuat org user dan `source=live`.
 - Payload: pesan asli + `execution_meta`.
+- `ws-waveform` (Socket.IO `/socket.io/`): token di paket connect (`auth: {token}`), ditolak
+  tanpa token valid. Event `waveform` hanya untuk kanal stasiun yang aktif di org user
+  (superadmin semua).
 
 ### 4.8 Error
 
@@ -424,17 +436,18 @@ mendapat:
 
 Error tanpa kode khusus (mis. dari auth) memakai status HTTP sebagai `code` (`401`, `403`).
 `ApiError` (`services/api/utils/errors.py`) membawa kode string. Kode tambahan yang dipakai:
-`INVITE_INVALID`, `TOKEN_INVALID`, `EMAIL_NOT_VERIFIED` (pesan login), `MODEL_CARD_REQUIRED`,
+`INVITE_INVALID`, `TOKEN_INVALID`, `MODEL_CARD_REQUIRED`,
 `PLAN_NOT_AVAILABLE`, `PLAN_ALREADY_ACTIVE`, `TOPUP_MULTIPLE_OF_10000`, `INVOICE_NOT_PENDING`,
 `NOT_IMPLEMENTED`.
 
 | HTTP | Kode |
 |---|---|
 | 400 | `VALIDATION_ERROR`, kode compile §4.1 |
-| 401 | `UNAUTHENTICATED` |
-| 403 | `FORBIDDEN`, `ORG_FROZEN` |
+| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` |
+| 403 | `FORBIDDEN`, `ORG_FROZEN`, `ACCOUNT_DISABLED`, `EMAIL_NOT_VERIFIED`, `NO_ROLE`, `NO_ORG` |
 | 402 | `CREDITS_EXHAUSTED` |
-| 404 | `NOT_FOUND` |
+| 404 | `NOT_FOUND`, `AUTH_PROVIDER_OIDC` |
+| 503 | `DIRECTORY_UNAVAILABLE` (service account Keycloak belum diatur) |
 | 409 | `STATION_QUOTA_EXCEEDED`, `QUOTE_EXPIRED`, `CATALOG_CHANGED`, `DUPLICATE`, `LANES_FULL`, `RUN_ACTIVE` |
 | 413 | `UPLOAD_TOO_LARGE` |
 
