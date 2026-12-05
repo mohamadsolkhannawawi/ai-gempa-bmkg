@@ -23,4 +23,5 @@ numpy==1.26.4
 aioredis
 aiokafka
 bcrypt==4.3.0
-pyyamlrequests
+pyyaml
+requests
