@@ -20,7 +20,6 @@ from services.pricing_service import (
     default_preset,
     normalize_spec,
     registered_model,
-    simulate_live,
     preset_spec,
     profiles,
     stages,
@@ -61,7 +60,9 @@ async def catalog(user: dict = Depends(get_current_user)):
         out[stage] = {}
         for tier in tiers():
             card = cards.get((stage, tier))
-            entry = {"weight": pricing.stage_weights[stage][tier], "status": pricing.tier_status(stage, tier)}
+            entry = {"weight": pricing.stage_weights[stage][tier], "status": pricing.tier_status(stage, tier),
+                     "algorithm": profiles()["params"][stage][tier]["algorithm"],
+                     "fields": profiles().get("fields", {}).get(stage, {}).get(tier, [])}
             if entry["status"] != "planned":
                 entry["billing_weight"] = pricing.billing_weight(stage, tier)
             if card:
@@ -84,7 +85,6 @@ async def catalog(user: dict = Depends(get_current_user)):
             "tiers": tiers(),
             "max_tier": plan["max_tier"] if plan else None,
             "catalog_version": pricing.catalog_version,
-            "simulate_live": simulate_live(),
         },
     )
 

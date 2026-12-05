@@ -32,11 +32,6 @@ def profiles() -> dict:
     raise RuntimeError("shared/tier-profiles.json not found; set TIER_PROFILES_PATH")
 
 
-def simulate_live() -> bool:
-    """SIMULATE_TIERS=1 on a demo server: the AI workers add simulated tier fields to live data (PRD D9)."""
-    return os.getenv("SIMULATE_TIERS", "0").strip().lower() in ("1", "true", "yes")
-
-
 def registered_model(stage: str, tier: str):
     """Name of the trained model registered for (stage, tier) in tier-profiles.json `models`, or None."""
     entry = profiles().get("models", {}).get(stage, {}).get(tier)

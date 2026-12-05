@@ -3,7 +3,6 @@ import secrets
 from bson import ObjectId
 from repositories.user_repository import user_register_repository
 from services.org_service import ensure_default_org, org_summary
-from services.pricing_service import simulate_live
 from repositories.user_repository import user_find_by_username_repository
 from repositories.user_repository import user_find_by_id_repository
 from repositories.user_repository import user_update_by_id_repository
@@ -189,8 +188,6 @@ def user_get_detail_me_service(db, current_user):
         org = db.organizations.find_one({"_id": org_id}) if org_id else None
         json_str["org"] = org_summary(org)
         json_str.update(account_summary(db, org))
-        # demo servers simulate tier output on live data too (PRD D9); the UI shows a banner
-        json_str["simulate_live"] = simulate_live()
         return get_response(True, "get user detail success", json_str)
 
     return get_response(False, "cannot get user detail", None)

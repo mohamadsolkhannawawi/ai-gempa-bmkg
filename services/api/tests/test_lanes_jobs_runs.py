@@ -186,13 +186,14 @@ def test_run_waveform_results_and_delete(client, tmp_path, monkeypatch):
     assert not folder.exists() and db.magnitude.count_documents({"run_id": "run_w"}) == 0
 
 
-def test_catalog_reports_demo_flag_and_extra_high_association_is_selectable(client, monkeypatch):
+def test_catalog_lists_each_tier_algorithm_and_fields(client):
     org = make_org()
     admin = member(client, org, "adm", "org_admin")
-    monkeypatch.setenv("SIMULATE_TIERS", "1")
     catalog = client.get("/api/v1/pipeline/catalog", headers=admin).json()["data"]
-    assert catalog["simulate_live"] is True and catalog["stages"]["association"]["extra_high"]["status"] == "preview"
-    assert client.get("/api/v1/user/me", headers=admin).json()["data"]["simulate_live"] is True
+    xh = catalog["stages"]["association"]["extra_high"]
+    assert xh["status"] == "preview" and xh["algorithm"] == "dbscan_traveltime" and "association_score" in xh["fields"]
+    assert catalog["stages"]["p_pick"]["low"]["fields"] == [] and "simulate_live" not in catalog
+    assert "simulate_live" not in client.get("/api/v1/user/me", headers=admin).json()["data"]
 
 
 def test_sandbox_results_stay_out_of_live_views(client):
