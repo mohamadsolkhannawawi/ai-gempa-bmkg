@@ -59,23 +59,10 @@ jelaskan sebagai data uji otomatis atau jalankan e2e sebelum reset (§8).
 
 ### 2.3 File data untuk Workbench
 
-Workbench butuh file waveform + `stations.csv`. Buat file gempa Palu 2018 dari GEOFON
-(perlu internet di server):
-
-```sh
-cd ~/GEMPA/ai-gempa-bmkg
-docker compose cp tests/server/e2e_check.py api:/app/e2e_check.py
-docker compose exec -T api python3 -c "import sys; sys.path.insert(0, '/app'); import e2e_check as e; m, s = e.fetch_event(); open('/tmp/palu-2018.zip', 'wb').write(e.zip_upload(m, s))"
-docker compose cp api:/tmp/palu-2018.zip ./palu-2018.zip
-```
-
-Unduh ke laptop presentasi (jalankan di laptop):
-
-```sh
-scp bmkg@152.118.31.54:~/GEMPA/ai-gempa-bmkg/palu-2018.zip .
-```
-
-Isi zip: `event.mseed` (3–5 stasiun GE, 3 komponen, ±3 menit) dan `stations.csv`.
+Pakai paket resmi di [`samples/`](../samples/README.md) (ikut di repo, tanpa internet):
+`palu-2018-mseed.zip` untuk bandingkan tier, `single-station.mseed`, `vertical-only.mseed`,
+dan `noise-only.mseed` untuk alasan "tak dihitung" dan fase kosong, serta
+`stations-import.csv` untuk impor stasiun. Daftar server FDSN uji ada di README yang sama.
 
 ### 2.4 Siapkan run contoh
 
