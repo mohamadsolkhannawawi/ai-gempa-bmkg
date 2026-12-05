@@ -1,0 +1,144 @@
+{
+  "generated_at": "2026-12-05T05:21:45+00:00",
+  "files": {
+    "palu-2018-mseed.zip": {
+      "bytes": 271633,
+      "sha256": "ecb18c5d8b01137356045d63d7519ef00f7ac2b9f1279a17365a6d41e61d4b90",
+      "event": "us1000h3p4",
+      "origin": "2018-09-28T10:02:45.250000Z",
+      "lat": -0.2559,
+      "lon": 119.8462,
+      "depth_km": 20.0,
+      "magnitude": 7.5,
+      "server": "GEOFON (GFZ)",
+      "window": "origin -60 s .. +300 s",
+      "stations": [
+        "GE.BKB",
+        "GE.LUWI",
+        "GE.SANI",
+        "GE.TNTI",
+        "GE.TOLI2"
+      ]
+    },
+    "palu-2018-sac.zip": {
+      "bytes": 341410,
+      "sha256": "d7bb6beb61b0494c05be9f02d2f73cc9633410d603ddd0bcc9eda832e6d7b8d2",
+      "event": "us1000h3p4",
+      "origin": "2018-09-28T10:02:45.250000Z",
+      "lat": -0.2559,
+      "lon": 119.8462,
+      "depth_km": 20.0,
+      "magnitude": 7.5,
+      "server": "GEOFON (GFZ)",
+      "window": "origin -60 s .. +300 s",
+      "stations": [
+        "GE.BKB",
+        "GE.LUWI",
+        "GE.SANI",
+        "GE.TNTI",
+        "GE.TOLI2"
+      ]
+    },
+    "single-station.mseed": {
+      "bytes": 86016,
+      "sha256": "6ab836d4a10fa1d7fc0f0dc8bd5babe625c8ee67972a4b1ad996cefb09919d1b",
+      "event": "us1000h3p4",
+      "origin": "2018-09-28T10:02:45.250000Z",
+      "lat": -0.2559,
+      "lon": 119.8462,
+      "depth_km": 20.0,
+      "magnitude": 7.5,
+      "server": "GEOFON (GFZ)",
+      "window": "origin -60 s .. +300 s",
+      "stations": [
+        "GE.BKB"
+      ],
+      "expect": "association/locmag: min_stations"
+    },
+    "vertical-only.mseed": {
+      "bytes": 116224,
+      "sha256": "5441bb27d0450666b578fa8200d85e702bc859649cd80a328cb684148322720b",
+      "event": "us1000h3p4",
+      "origin": "2018-09-28T10:02:45.250000Z",
+      "lat": -0.2559,
+      "lon": 119.8462,
+      "depth_km": 20.0,
+      "magnitude": 7.5,
+      "server": "GEOFON (GFZ)",
+      "window": "origin -60 s .. +300 s",
+      "stations": [
+        "GE.BKB",
+        "GE.LUWI",
+        "GE.SANI",
+        "GE.TNTI",
+        "GE.TOLI2"
+      ],
+      "expect": "phase_arrival: S not computed (no_horizontal)"
+    },
+    "picks.csv": {
+      "bytes": 465,
+      "sha256": "7b56e61a5443f93cb83e72e629a5f11336d1e4815dedb0857899050d633320c7",
+      "source": "iasp91 travel times for palu-2018 stations",
+      "event": "us1000h3p4"
+    },
+    "clusters.csv": {
+      "bytes": 442,
+      "sha256": "ade7c0b05b1601c7ca88d5dbc16632c1070179d3ace213331e1bbb30f8bda70e",
+      "source": "iasp91 travel times for palu-2018 stations",
+      "event": "us1000h3p4"
+    },
+    "noise-only.mseed": {
+      "bytes": 37376,
+      "sha256": "939ded97f8e8fcc08baaab565c03992fb922efd6575a49e627127104b875994d",
+      "server": "GEOFON (GFZ)",
+      "window": "2018-09-20T10:02:45.250000Z +300 s",
+      "stations": [
+        "GE.BKB"
+      ],
+      "expect": "no event; run explains why stages are empty"
+    },
+    "regional-live-stations.zip": {
+      "bytes": 234488,
+      "sha256": "be9c08e7299935362a07acf9ed42d02d28a1232c5e8ffdbd14809462f58b5404",
+      "event": "us7000maxr",
+      "origin": "2024-04-09T09:47:59.810000Z",
+      "lat": 2.6982,
+      "lon": 127.0624,
+      "depth_km": 22.0,
+      "magnitude": 6.4,
+      "server": "EarthScope",
+      "window": "origin -60 s .. +540 s",
+      "stations": [
+        "AU.KDU",
+        "MY.IPM",
+        "MY.KOM",
+        "PS.JAY",
+        "PS.KOR"
+      ]
+    },
+    "stations-import.csv": {
+      "bytes": 507,
+      "sha256": "3435e706615872caeda51b37b114488d9d601e8fb26e2f4585fd13f5f295dda9",
+      "source": "GEOFON station metadata"
+    },
+    "stations.xml": {
+      "bytes": 20886,
+      "sha256": "71d90c9a0cf802c08a092a7dda096d4b8188d40f586c0eae0f5d704ed0ff1a24",
+      "source": "GEOFON fdsnws-station level=channel",
+      "stations": [
+        "GE.BKB",
+        "GE.LUWI"
+      ]
+    },
+    "invalid.zip": {
+      "bytes": 149,
+      "sha256": "70a331170089401fa62a5ac78608e6dfb94876fcba7fa9004dc1a105092760ec",
+      "expect": "400: file cannot be read"
+    },
+    "traversal.zip": {
+      "bytes": 1666,
+      "sha256": "4272bc21d209693a4924f63895e7ed416f896cc3be7e9a4b61742aded4b1090e",
+      "expect": "400: path traversal rejected"
+    }
+  }
+}

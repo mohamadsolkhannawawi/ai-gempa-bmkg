@@ -1,0 +1,4 @@
+code,name,network,channel,location,latitude,longitude,elevation,server_seedlink,server_fdsn
+BKB,"BMKG/GEOFON Station Balikpapan, Kalimantan, Indonesia",GE,BHZ|BHN|BHE,,-1.1073,116.9048,110.0,geofon.gfz.de:18000,https://geofon.gfz.de
+LUWI,"BMKG/GEOFON Station Lhokseumave, Sulawesi, Indonesia",GE,BHZ|BHN|BHE,,-1.0418,122.7717,6.0,geofon.gfz.de:18000,https://geofon.gfz.de
+SANI,"BMKG/GEOFON Station Sanana, Moluccas, Indonesia",GE,BHZ|BHN|BHE,,-2.0496,125.9881,30.0,geofon.gfz.de:18000,https://geofon.gfz.de
