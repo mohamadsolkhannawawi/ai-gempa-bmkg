@@ -18,12 +18,14 @@ from sklearn.cluster import DBSCAN
 
 from seisra_pipeline.context import enabled, redis_key, result_fields, stage_params
 from seisra_pipeline.meta import execution_meta
-from seisra_pipeline.registry import adapter, simulate
+from seisra_pipeline.profiles import unavailable
+from seisra_pipeline.registry import adapter
 
 # Association per tier (DESIGN §5.2): low turns each pick into a one-station cluster (the
 # previous behaviour); medium groups picks of nearby stations inside a time window; high runs
 # DBSCAN on origin-time estimates (pick time minus distance / Vp) and reports azimuth gap and
-# the spread of those estimates.
+# the spread of those estimates; extra_high adds `association_score`, the share of the cluster's
+# picks whose origin estimate lies within eps of the cluster origin.
 
 load_dotenv("./.env")
 KAFKA_HOST = os.getenv("kafka_host")
@@ -84,9 +86,9 @@ def azimuth_gap(centre, coords):
 def emit(ctx, picks, origin_time, fields, latency_ms=None):
     """Store a cluster and send it to LocMag. `picks` carry their station coords and waveform window."""
     station_ids = sorted({p['station_id'] for p in picks})
-    simulated = simulate(ctx, "association", fields, "|".join(sorted(p['_id'] for p in picks))) if len(station_ids) > 1 else []
+    missing = unavailable("association", ctx["tiers"]["association"], fields, "not_computed")
     meta = execution_meta(ctx, "association", metrics={"clusters_formed": 1, "picks_associated": len(picks)},
-                          simulated=simulated, latency_ms=latency_ms)
+                          unavailable=missing, latency_ms=latency_ms)
     doc = {
         'pick_ids': [ObjectId(p['_id']) for p in picks],
         'origin_time': origin_time.datetime,
@@ -165,7 +167,10 @@ def dbscan_traveltime(ctx, params, candidates):
             'azimuth_gap': azimuth_gap(group_centre, [p['coords'] for p in group]),
             'rms_residual': round(float(np.std(group_origins)), 3),
         }
-        clusters.append((group, UTCDateTime(float(np.median(group_origins))), fields))
+        origin = float(np.median(group_origins))
+        if params.get('score'):
+            fields['association_score'] = round(sum(abs(o - origin) <= params['eps_sec'] for o in group_origins) / len(group_origins), 3)
+        clusters.append((group, UTCDateTime(origin), fields))
     return clusters
 
 

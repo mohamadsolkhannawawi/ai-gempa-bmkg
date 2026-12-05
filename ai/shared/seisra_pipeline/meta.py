@@ -8,10 +8,10 @@ def model_variant(stage: str, tier: str, model: str = None) -> str:
 
 
 def execution_meta(ctx: dict, upto: str, metrics: dict = None, variants: dict = None,
-                   simulated: list = None, latency_ms: float = None, scenario: bool = False) -> dict:
+                   unavailable: dict = None, latency_ms: float = None) -> dict:
     """Meta for a result produced at stage `upto`: stages before it that ran, and every disabled stage.
-    `simulated` names the fields of this result that came from the tier's simulation profile,
-    `scenario` marks a whole result made up by the Workbench scenario (PRD D9)."""
+    `unavailable` maps fields this tier normally reports but could not compute here to a reason
+    code (PRD D10, DESIGN §3.2): the field is left out of the result, never filled in."""
     order = list(STAGES)
     executed = [s for s in order[: order.index(upto) + 1] if s in ctx.get("stages", [])]
     meta = {
@@ -33,10 +33,8 @@ def execution_meta(ctx: dict, upto: str, metrics: dict = None, variants: dict = 
         meta["profile_versions"] = ctx["profile_versions"]
     if metrics:
         meta["metrics"] = metrics
-    if simulated:
-        meta["simulated"] = {upto: sorted(set(simulated))}
+    if unavailable:
+        meta["unavailable"] = {upto: dict(sorted(unavailable.items()))}
     if latency_ms is not None:
         meta["latency_ms"] = {upto: round(latency_ms, 1)}
-    if scenario:
-        meta["scenario"] = True
     return meta

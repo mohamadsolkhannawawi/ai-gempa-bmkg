@@ -4,7 +4,7 @@ from config import *
 
 from seisra_pipeline.context import result_fields
 from seisra_pipeline.meta import execution_meta
-from seisra_pipeline.registry import simulate
+from seisra_pipeline.profiles import unavailable
 
 # Pick fields stored in MongoDB; the waveform window only travels in Kafka (LocMag needs it)
 STORED_PICK_FIELDS = ("channel", "snr_db", "confidence", "pick_quality", "uncertainty_sec")
@@ -44,8 +44,12 @@ def send_picks_to_kafka(db_station, picks, pick_ids, producer, ctx):
 def send_picks_to_db(db_station, pick_col, picks, ctx, latency_ms=None):
     db_data = []
     for pick in picks:
-        # fields the tier's model would add, configured until it exists (PRD D9); also sent to LocMag
-        simulated = simulate(ctx, "p_pick", pick, f"{db_station['_id']}|{pick['timestamp']}")
+        tier = ctx["tiers"]["p_pick"]
+        if "window" not in pick:  # no buffered waveform around the pick: nothing to measure
+            missing = unavailable("p_pick", tier, pick, "no_window")
+        else:
+            missing = {**unavailable("p_pick", tier, pick, "short_window", only=("snr_db",)),
+                       **unavailable("p_pick", tier, pick, "no_horizontal", only=("uncertainty_sec",))}
         db_data.append({
             'station_id': db_station['_id'],
             'timestamp': UTCDateTime(pick['timestamp']).datetime,
@@ -53,7 +57,7 @@ def send_picks_to_db(db_station, pick_col, picks, ctx, latency_ms=None):
             **{k: pick[k] for k in STORED_PICK_FIELDS if k in pick},
             **result_fields(ctx),
             'execution_meta': execution_meta(ctx, "p_pick", metrics={"picks_detected": len(picks)},
-                                             simulated=simulated, latency_ms=latency_ms),
+                                             unavailable=missing, latency_ms=latency_ms),
         })
     return pick_col.insert_many(db_data).inserted_ids
 

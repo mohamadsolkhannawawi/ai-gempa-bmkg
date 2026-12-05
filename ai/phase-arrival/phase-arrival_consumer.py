@@ -21,7 +21,8 @@ from obspy.signal.trigger import ar_pick
 from seisra_pipeline.buffer import SAMPLE_RATE, StationBuffer
 from seisra_pipeline.context import result_fields, stage_params
 from seisra_pipeline.meta import execution_meta
-from seisra_pipeline.registry import adapter, simulate
+from seisra_pipeline.profiles import unavailable
+from seisra_pipeline.registry import adapter
 
 # Phase Arrival per tier (DESIGN §5.2): low confirms the P pick; medium and up run the ObsPy
 # AR picker on Z/N/E for P and S; high adds an S-P consistency check; extra_high repeats the
@@ -127,8 +128,12 @@ def emit(pick, arrivals, latency_ms=None):
     metrics = {"s_detected": any(a[0] == "S" for a in arrivals)}
     out = []
     for phase, when, fields in arrivals:
-        simulated = simulate(ctx, "phase_arrival", fields, pick['pick_id'], part=phase)
-        meta = execution_meta(ctx, "phase_arrival", metrics=metrics, simulated=simulated, latency_ms=latency_ms)
+        tier = ctx['tiers']['phase_arrival']
+        if phase == "P":  # P taken over from the pick (no horizontals or AR picker off target): no band spread
+            missing = unavailable("phase_arrival", tier, fields, "p_from_pick" if fields.get("p_source") == "p_pick" else "not_computed", only=("dt_p",))
+        else:
+            missing = unavailable("phase_arrival", tier, fields, "s_single_band", only=("sp_interval", "dt_s"))
+        meta = execution_meta(ctx, "phase_arrival", metrics=metrics, unavailable=missing, latency_ms=latency_ms)
         doc = {
             "pick_source_id": ObjectId(pick['pick_id']),
             "station_id": ObjectId(pick['station_id']),
