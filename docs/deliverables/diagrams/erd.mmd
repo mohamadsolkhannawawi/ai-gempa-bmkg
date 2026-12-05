@@ -1,0 +1,146 @@
+erDiagram
+  organizations {
+    ObjectId _id PK
+    string slug UK
+    string status
+    bool credits_exhausted
+    object settings
+  }
+  user {
+    ObjectId _id PK
+    ObjectId org_id FK
+    string role
+    bool is_active
+    bool must_change_password
+  }
+  invites {
+    ObjectId org_id FK
+    string role
+    string token_hash
+    date expires_at
+  }
+  station {
+    ObjectId _id PK
+    string network
+    string code
+    ObjectId owner_org_id FK
+  }
+  org_stations {
+    ObjectId org_id FK
+    ObjectId station_id FK
+    bool enabled
+  }
+  plans {
+    string plan_id PK
+    int price_idr
+    int monthly_credits
+    int station_quota
+    string max_tier
+  }
+  subscriptions {
+    ObjectId org_id FK
+    string plan_id FK
+    date period_end
+    string status
+  }
+  credit_ledger {
+    ObjectId org_id FK
+    string bucket
+    string type
+    int millicredits
+    string ref
+  }
+  invoices {
+    string number PK
+    ObjectId org_id FK
+    int amount_idr
+    string status
+  }
+  pipeline_profiles {
+    ObjectId org_id FK
+    string mode
+    object spec
+    int version
+    bool active
+  }
+  pipeline_lanes {
+    string lane_id PK
+    object spec
+    array org_ids
+    array stations
+    object degraded
+  }
+  pricing_catalog {
+    string stage
+    string tier
+    int weight
+    string status
+  }
+  model_registry {
+    string stage
+    string tier
+    string model_id
+    object metrics
+  }
+  uploads {
+    string upload_id PK
+    ObjectId org_id FK
+    object summary
+  }
+  analysis_runs {
+    string run_id PK
+    ObjectId org_id FK
+    string source_type
+    string status
+    int credits_reserved
+  }
+  pick {
+    ObjectId _id PK
+    ObjectId station_id FK
+    array org_ids
+    string source
+    string run_id
+    object execution_meta
+  }
+  arrival {
+    ObjectId pick_source_id FK
+    string phase
+    object execution_meta
+  }
+  cluster {
+    ObjectId _id PK
+    array pick_ids
+    object execution_meta
+  }
+  event {
+    ObjectId _id PK
+    object cluster
+    array magnitude_ids
+    object execution_meta
+  }
+  magnitude {
+    ObjectId _id PK
+    string type
+    float value
+  }
+
+  organizations ||--o{ user : "anggota"
+  organizations ||--o{ invites : "mengundang"
+  organizations ||--o{ org_stations : "mengaktifkan"
+  station ||--o{ org_stations : "dipakai"
+  plans ||--o{ subscriptions : "dipilih"
+  organizations ||--o{ subscriptions : "berlangganan"
+  organizations ||--o{ credit_ledger : "saldo"
+  organizations ||--o{ invoices : "ditagih"
+  organizations ||--o{ pipeline_profiles : "profil"
+  organizations }o--o{ pipeline_lanes : "org_ids"
+  pricing_catalog ||--o{ model_registry : "fase dan tier"
+  organizations ||--o{ uploads : "unggah"
+  uploads ||--o{ analysis_runs : "input"
+  organizations ||--o{ analysis_runs : "run"
+  station ||--o{ pick : "station_id"
+  analysis_runs ||--o{ pick : "run_id"
+  pick ||--o{ arrival : "pick_source_id"
+  cluster }o--o{ pick : "pick_ids"
+  cluster ||--o| event : "menghasilkan"
+  event ||--o{ magnitude : "magnitude_ids"

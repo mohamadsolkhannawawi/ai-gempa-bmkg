@@ -1,0 +1,22 @@
+flowchart TD
+  ST["Stasiun seismik"] -->|SeedLink| SL["seedlink"]
+  SL -->|waveform_topic| PPC["p-pick-consumer"]
+  SL -->|waveform_topic| ARC["archiver /archive"]
+  SL --> RH[("Redis riwayat waveform")]
+  PPC -->|HTTP p-pick-lb| PP["P-Pick"]
+  PP -->|pick + buffer redis-ai| PA["Phase Arrival"]
+  PP -->|pick_topic| AS["Association"]
+  AS -->|cluster_topic| LM["LocMag"]
+  PA -.->|arrival_pick| LM
+  LM -->|event_topic| WSG["ws-general"]
+  PP & PA & AS & LM -->|hasil + execution_meta| DB[("MongoDB")]
+  DB --> API["API REST"]
+  RH --> WSW["ws-waveform"]
+  API & WSG & WSW --> UI["Dashboard web"]
+  UI -->|upload / FDSN / snapshot| API
+  API -->|analysis_runs, kredit dicadangkan| RUN["runner"]
+  RUN -->|waveform_topic, source=sandbox| PPC
+  API -->|pipeline_lanes| LANE[["Profil lane"]]
+  LANE -.->|fase dan tier| PP
+  JOBS["jobs: usage_meter, credit_guard"] -->|credit_ledger| DB
+  JOBS -->|kredit habis: fallback-low| LANE
