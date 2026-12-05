@@ -129,9 +129,17 @@ def wait_run(token, run_id, timeout=1800):
     return {"status": "timeout"}
 
 
+def need(status, body, what):
+    """Stop with the HTTP answer instead of a KeyError when a setup call fails."""
+    if status != 200 or not isinstance(body, dict) or body.get("data") is None:
+        raise SystemExit(f"{what} failed: HTTP {status} {body}\n"
+                         "HTTP 404 here usually means the api container still runs the old image: "
+                         "docker compose --profile all build && docker compose --profile all up -d")
+    return body["data"]
+
+
 def make_org(admin, name, plan="pro"):
-    status, body = call("POST", "/admin/orgs", admin, {"name": name})
-    org_id = body["data"]["_id"]
+    org_id = need(*call("POST", "/admin/orgs", admin, {"name": name}), "create organization")["_id"]
     call("PUT", f"/admin/orgs/{org_id}", admin, {"plan_id": plan})
     return org_id
 
@@ -139,8 +147,10 @@ def make_org(admin, name, plan="pro"):
 def make_member(admin, org_id, role):
     username = f"e2e{role.replace('_', '')}{uuid.uuid4().hex[:6]}"
     password = uuid.uuid4().hex
-    call("POST", "/user/register", admin, {"username": username, "password": password, "region": "Indonesia",
-                                            "org_id": org_id, "role": role})
+    status, body = call("POST", "/user/register", admin, {"username": username, "password": password, "region": "Indonesia",
+                                                          "org_id": org_id, "role": role})
+    if status != 200:
+        raise SystemExit(f"register {role} failed: HTTP {status} {body}")
     return login(username, password)
 
 
