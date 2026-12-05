@@ -271,7 +271,7 @@ Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
   - Selesai jika: setiap file sampel dipakai minimal satu kasus uji fungsional.
 
 **E. Dokumen rilis** (`docs/deliverables/`)
-- [ ] **F7.E1 BRD.**
+- [x] **F7.E1 BRD.** `docs/deliverables/BRD.md` → `scripts/build_docs.py` → template `docs/laporan/`.
 - [ ] **F7.E2 FSD + matriks keterlacakan.**
 - [ ] **F7.E3 User manual per role** (screenshot dari server rilis).
 - [ ] **F7.E4 Dokumen uji fungsional** + hasil.
@@ -328,3 +328,5 @@ Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
 | 2026-12-05 | F7.A6 (server) | E2E ulang: 66/69, semua tier 0 pick; lag consumer P-Pick 4266. Penyebab: `waveform_seedlink` hanya 1 partisi dan `p-pick-consumer` 1 replika yang mengirim request sinkron per pesan, sehingga replika `p-pick` tidak terpakai. Kini `kafka-init` membuat topic dengan `waveform_partitions` (4), producer memberi key `NET.STA`, `p-pick-consumer` 4 replika, dan runner memeriksa offset di setiap partisi (+test). |
 | 2026-12-05 | F7.A6 (server) | E2E ulang: 68/69. Hemat 2 event; Standard 11 pick, 0 cluster; Presisi/Ekstra 0 pick. Association: TTL set pick tertunda 4 × `window_sec` (120 s jam dinding) habis sebelum pick dari partisi yang tertinggal tiba; kini 900 s, pemangkasan tetap menurut waktu data (+test). Presisi/Ekstra: dugaan CNN menolak semua pick; diagnosis lewat `tests/server/diag_cnn.py`. |
 | 2026-12-05 | F7.A6 (server) | Diagnosis: CNN memisahkan P dari noise dengan baik (TOLI2 0,99, SANI 0,99, noise ≈ 0), jadi model bukan penyebab. Pick run e2e hanya dari BKB dan LUWI (stasiun unduhan GEOFON tidak tetap), dan pick Presisi tiba setelah run dihitung. Perbaikan: e2e kini memakai `samples/palu-2018-mseed.zip`. Association medium `max_distance_km` 300 menjadi 500, karena dari TOLI2 stasiun terdekat berikutnya berjarak 326 km (LUWI) dan 497 km (BKB). Timeout p-pick diselaraskan di atas batas tugas 300 s (gunicorn/nginx 330 s, consumer 340 s, `max_poll_interval_ms` 600 s), sehingga offset baru di-commit setelah pesan selesai diproses. |
+| 2026-12-05 | F7.A6 (server) | E2E dengan sampel Palu: 68/69. Semua tier menghasilkan pick (Presisi/Ekstra dengan `confidence`, `pick_quality`, `uncertainty_sec`), Hemat sampai event. Terbuka: Standard 26 pick tanpa cluster (Presisi/Ekstra juga belum ber-cluster); dugaan pick AIC palsu dan pick benar < 3 stasiun dalam jendela. Dicatat sebagai temuan di dokumen uji fungsional; A6 tetap terbuka. |
+| 2026-12-05 | F7.E1 | Dokumen ditulis sebagai Markdown di `docs/deliverables/` dan dibangun ke template `.docx` resmi (`docs/laporan/`) oleh `scripts/build_docs.py` (python-docx, alat tulis, bukan dependency aplikasi). Sampul, tabel persetujuan, daftar isi, dan header dipertahankan; `.docx` hasil tidak di-commit. BRD selesai. |

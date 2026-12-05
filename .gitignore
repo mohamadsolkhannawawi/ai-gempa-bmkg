@@ -33,3 +33,6 @@ archive/
 # trained per-tier models (models/README.md); only the README is tracked
 models/*
 !models/README.md
+
+# release documents are built from docs/deliverables/*.md (scripts/build_docs.py)
+docs/deliverables/*.docx

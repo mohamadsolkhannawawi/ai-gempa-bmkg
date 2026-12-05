@@ -183,8 +183,9 @@ Server FDSN untuk sumber Workbench "FDSN" dan uji koneksi stasiun:
 
 ## 7. Workstream E — Dokumen rilis
 
-Disimpan di `docs/deliverables/`. Ditulis dalam Markdown, diekspor ke `.docx`/PDF dengan pandoc
-(alat eksternal, bukan dependency repo).
+Disimpan di `docs/deliverables/`. Ditulis dalam Markdown, lalu dibangun ke template `.docx` resmi
+(`docs/laporan/`) dengan `.venv/Scripts/python scripts/build_docs.py` (python-docx, alat tulis,
+bukan dependency aplikasi). File `.docx` hasil tidak di-commit.
 
 | Dokumen | Isi | Sumber |
 |---|---|---|
