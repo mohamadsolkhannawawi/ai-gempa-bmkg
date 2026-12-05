@@ -1,8 +1,6 @@
 from fastapi import APIRouter, Depends, status, Request, File, Form, UploadFile
 from fastapi.exceptions import HTTPException
 from fastapi.security import OAuth2PasswordBearer
-from passlib.context import CryptContext
-from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 from configuration.database import get_database_connection
 from dotenv import load_dotenv
@@ -13,13 +11,6 @@ from services.auto_gempa_service import get_auto_gempa_service
 import os
 
 # exception and validation
-pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
-if not SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY is not set (see .env.example)")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
 
 origins = ["*"]

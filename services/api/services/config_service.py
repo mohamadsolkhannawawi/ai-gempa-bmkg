@@ -10,33 +10,19 @@ from utils.util import get_response
 from utils.util import verify_password
 from utils.util import convert_object_id
 
-from passlib.context import CryptContext
 from utils.util import get_password_hash
 from utils.util import verify_password
 from datetime import datetime, timedelta
 
 
-from jose import jwt, JWTError
 
 from datetime import datetime, timedelta
 import json
 # run the following on terminal to generate a secret key
 # openssl rand -hex 32
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
-if not SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY is not set (see .env.example)")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def create_access_token(data: dict, expires_delta: timedelta):
-    to_encode = data.copy()
-    expire = datetime.utcnow() + expires_delta
-    to_encode.update({"exp": expire})
-    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-    return encoded_jwt
 
 
 def config_create_service(
