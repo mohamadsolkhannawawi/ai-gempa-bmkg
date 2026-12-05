@@ -495,7 +495,7 @@ Tanpa komponen horizontal, semua tier hanya melaporkan P (S tidak dikirim).
 | Tier | Algoritma | Field tambahan | Status |
 |---|---|---|---|
 | low | Per-pick (perilaku lama): cluster 1 stasiun | `n_stations` = 1 | available |
-| medium | Pick dalam 30 s dari stasiun ≤ 300 km dari stasiun pertama, min. 3 stasiun | `n_stations`, `station_ids` | available |
+| medium | Pick dalam 30 s dari stasiun ≤ 500 km dari stasiun pertama (jarak antarstasiun broadband di luar Jawa 300–500 km), min. 3 stasiun | `n_stations`, `station_ids` | available |
 | high | DBSCAN pada estimasi waktu asal t − d/Vp (Vp 6 km/s, eps 2 s), min. 3 stasiun ≤ 500 km | + `azimuth_gap`, `rms_residual` | available |
 | extra_high | DBSCAN travel-time lebih rapat (eps 1,5 s, jendela 60 s, ≤ 600 km). Pengganti sementara model probabilistik (GaMMA/PyOcto, F6) | + `association_score` (fraksi pick dalam eps dari median waktu asal) | preview |
 
