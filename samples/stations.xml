@@ -1,0 +1,512 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<FDSNStationXML xmlns="http://www.fdsn.org/xml/station/1" schemaVersion="1.2">
+  <Source>SeisComP</Source>
+  <Sender>GFZ</Sender>
+  <Module/>
+  <ModuleURI/>
+  <Created>2026-12-05T05:22:43.959317Z</Created>
+  <Network code="GE" startDate="1993-01-01T00:00:00.000000Z" restrictedStatus="open">
+    <Description>GEOFON Program, GFZ Potsdam, Germany</Description>
+    <Identifier type="DOI">10.14470/TR560404</Identifier>
+    <Station code="BKB" startDate="2009-06-09T00:00:00.000000Z" restrictedStatus="open">
+      <Latitude unit="DEGREES">-1.1073</Latitude>
+      <Longitude unit="DEGREES">116.9048</Longitude>
+      <Elevation>110.0</Elevation>
+      <Site>
+        <Name>BMKG/GEOFON Station Balikpapan, Kalimantan, Indonesia</Name>
+        <Country>Indonesia</Country>
+      </Site>
+      <CreationDate>2009-06-09T00:00:00.000000Z</CreationDate>
+      <Channel code="BHZ" startDate="2009-06-09T00:00:00.000000Z" endDate="2026-08-28T00:00:00.000000Z" restrictedStatus="open" locationCode="">
+        <Latitude unit="DEGREES">-1.1073</Latitude>
+        <Longitude unit="DEGREES">116.9048</Longitude>
+        <Elevation>110.0</Elevation>
+        <Depth>0.0</Depth>
+        <Azimuth unit="DEGREES">0.0</Azimuth>
+        <Dip unit="DEGREES">-90.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHN" startDate="2009-06-09T00:00:00.000000Z" endDate="2026-08-28T00:00:00.000000Z" restrictedStatus="open" locationCode="">
+        <Latitude unit="DEGREES">-1.1073</Latitude>
+        <Longitude unit="DEGREES">116.9048</Longitude>
+        <Elevation>110.0</Elevation>
+        <Depth>0.0</Depth>
+        <Azimuth unit="DEGREES">0.0</Azimuth>
+        <Dip unit="DEGREES">0.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHE" startDate="2009-06-09T00:00:00.000000Z" endDate="2026-08-28T00:00:00.000000Z" restrictedStatus="open" locationCode="">
+        <Latitude unit="DEGREES">-1.1073</Latitude>
+        <Longitude unit="DEGREES">116.9048</Longitude>
+        <Elevation>110.0</Elevation>
+        <Depth>0.0</Depth>
+        <Azimuth unit="DEGREES">90.0</Azimuth>
+        <Dip unit="DEGREES">0.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHZ" startDate="2026-08-28T00:00:00.000000Z" restrictedStatus="closed" locationCode="">
+        <Latitude unit="DEGREES">-1.1073</Latitude>
+        <Longitude unit="DEGREES">116.9048</Longitude>
+        <Elevation>110.0</Elevation>
+        <Depth>0.0</Depth>
+        <Azimuth unit="DEGREES">0.0</Azimuth>
+        <Dip unit="DEGREES">-90.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHN" startDate="2026-08-28T00:00:00.000000Z" restrictedStatus="closed" locationCode="">
+        <Latitude unit="DEGREES">-1.1073</Latitude>
+        <Longitude unit="DEGREES">116.9048</Longitude>
+        <Elevation>110.0</Elevation>
+        <Depth>0.0</Depth>
+        <Azimuth unit="DEGREES">0.0</Azimuth>
+        <Dip unit="DEGREES">0.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHE" startDate="2026-08-28T00:00:00.000000Z" restrictedStatus="closed" locationCode="">
+        <Latitude unit="DEGREES">-1.1073</Latitude>
+        <Longitude unit="DEGREES">116.9048</Longitude>
+        <Elevation>110.0</Elevation>
+        <Depth>0.0</Depth>
+        <Azimuth unit="DEGREES">90.0</Azimuth>
+        <Dip unit="DEGREES">0.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+    </Station>
+    <Station code="LUWI" startDate="2008-03-10T00:00:00.000000Z" restrictedStatus="open">
+      <Latitude unit="DEGREES">-1.0418</Latitude>
+      <Longitude unit="DEGREES">122.7717</Longitude>
+      <Elevation>6.0</Elevation>
+      <Site>
+        <Name>BMKG/GEOFON Station Lhokseumave, Sulawesi, Indonesia</Name>
+        <Country>Indonesia</Country>
+      </Site>
+      <CreationDate>2008-03-10T00:00:00.000000Z</CreationDate>
+      <Channel code="BHZ" startDate="2008-03-10T00:00:00.000000Z" endDate="2026-08-28T00:00:00.000000Z" restrictedStatus="open" locationCode="">
+        <Latitude unit="DEGREES">-1.0418</Latitude>
+        <Longitude unit="DEGREES">122.7717</Longitude>
+        <Elevation>6.0</Elevation>
+        <Depth>2.0</Depth>
+        <Azimuth unit="DEGREES">0.0</Azimuth>
+        <Dip unit="DEGREES">-90.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHN" startDate="2008-03-10T00:00:00.000000Z" endDate="2026-08-28T00:00:00.000000Z" restrictedStatus="open" locationCode="">
+        <Latitude unit="DEGREES">-1.0418</Latitude>
+        <Longitude unit="DEGREES">122.7717</Longitude>
+        <Elevation>6.0</Elevation>
+        <Depth>2.0</Depth>
+        <Azimuth unit="DEGREES">0.0</Azimuth>
+        <Dip unit="DEGREES">0.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHE" startDate="2008-03-10T00:00:00.000000Z" endDate="2026-08-28T00:00:00.000000Z" restrictedStatus="open" locationCode="">
+        <Latitude unit="DEGREES">-1.0418</Latitude>
+        <Longitude unit="DEGREES">122.7717</Longitude>
+        <Elevation>6.0</Elevation>
+        <Depth>2.0</Depth>
+        <Azimuth unit="DEGREES">90.0</Azimuth>
+        <Dip unit="DEGREES">0.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHZ" startDate="2026-08-28T00:00:00.000000Z" restrictedStatus="closed" locationCode="">
+        <Latitude unit="DEGREES">-1.0418</Latitude>
+        <Longitude unit="DEGREES">122.7717</Longitude>
+        <Elevation>6.0</Elevation>
+        <Depth>2.0</Depth>
+        <Azimuth unit="DEGREES">0.0</Azimuth>
+        <Dip unit="DEGREES">-90.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHN" startDate="2026-08-28T00:00:00.000000Z" restrictedStatus="closed" locationCode="">
+        <Latitude unit="DEGREES">-1.0418</Latitude>
+        <Longitude unit="DEGREES">122.7717</Longitude>
+        <Elevation>6.0</Elevation>
+        <Depth>2.0</Depth>
+        <Azimuth unit="DEGREES">0.0</Azimuth>
+        <Dip unit="DEGREES">0.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+      <Channel code="BHE" startDate="2026-08-28T00:00:00.000000Z" restrictedStatus="closed" locationCode="">
+        <Latitude unit="DEGREES">-1.0418</Latitude>
+        <Longitude unit="DEGREES">122.7717</Longitude>
+        <Elevation>6.0</Elevation>
+        <Depth>2.0</Depth>
+        <Azimuth unit="DEGREES">90.0</Azimuth>
+        <Dip unit="DEGREES">0.0</Dip>
+        <SampleRate unit="SAMPLES/S">20.0</SampleRate>
+        <SampleRateRatio>
+          <NumberSamples>20</NumberSamples>
+          <NumberSeconds>1</NumberSeconds>
+        </SampleRateRatio>
+        <ClockDrift unit="SECONDS/SAMPLE">0.0</ClockDrift>
+        <Sensor resourceId="Sensor/20250127164535.318989.6">
+          <Type>VBB</Type>
+          <Description>GFZ:GE1993:STS-2/N/g=1500</Description>
+          <Manufacturer>Streckeisen</Manufacturer>
+          <Model>STS-2/N</Model>
+        </Sensor>
+        <DataLogger resourceId="Datalogger/20250127164535.348824.98">
+          <Type>Quanterra Q330</Type>
+          <Description>GFZ:GE1993:Q330/N/g=419430</Description>
+          <Manufacturer>Quanterra</Manufacturer>
+          <Model>Q330</Model>
+        </DataLogger>
+        <Response>
+          <InstrumentSensitivity>
+            <Value>629145000.0</Value>
+            <Frequency>0.02</Frequency>
+            <InputUnits>
+              <Name>M/S</Name>
+              <Description>None</Description>
+            </InputUnits>
+            <OutputUnits>
+              <Name>count</Name>
+              <Description>None</Description>
+            </OutputUnits>
+          </InstrumentSensitivity>
+        </Response>
+      </Channel>
+    </Station>
+  </Network>
+</FDSNStationXML>
