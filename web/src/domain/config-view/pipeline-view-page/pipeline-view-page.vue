@@ -35,11 +35,19 @@ const mode = ref<'default' | 'custom'>('default')
 const draft = ref<PipelineSpec | null>(null)
 const estimate = ref<PipelineEstimate | null>(null)
 const saving = ref(false)
+const loadError = ref<string | null>(null)
 
 onMounted(async () => {
-  ;[catalog.value, current.value] = await Promise.all([getPipelineCatalog(), getPipelineProfile()])
-  mode.value = current.value.mode
-  draft.value = structuredClone(current.value.mode === 'custom' ? current.value.spec : current.value.draft_spec ?? current.value.spec)
+  try {
+    const [cat, prof] = await Promise.all([getPipelineCatalog(), getPipelineProfile()])
+    catalog.value = cat
+    current.value = prof
+    mode.value = prof.mode
+    // copy of the plain API object (structuredClone throws on Vue's reactive proxies)
+    draft.value = JSON.parse(JSON.stringify(prof.mode === 'custom' ? prof.spec : prof.draft_spec ?? prof.spec))
+  } catch (error) {
+    loadError.value = apiError(error, 'Katalog pipeline gagal dimuat')
+  }
 })
 
 const rankOf = (tier: Tier) => TIERS.indexOf(tier)
@@ -131,7 +139,8 @@ async function applyCustom() {
         Hanya admin organisasi yang dapat mengubah pipeline.
       </p>
 
-      <div v-if="!catalog || !draft" class="py-16 text-center text-sm text-base-content/60">Memuat katalog…</div>
+      <div v-if="loadError" class="alert alert-error my-8 text-sm" role="alert">{{ loadError }}</div>
+      <div v-else-if="!catalog || !draft" class="py-16 text-center text-sm text-base-content/60">Memuat katalog…</div>
 
       <!-- Default: presets -->
       <div v-else-if="mode === 'default'" class="grid gap-4 md:grid-cols-3">

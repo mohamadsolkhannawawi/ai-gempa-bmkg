@@ -27,7 +27,8 @@ const resolved = computed<PipelineSpec>(() => {
   const preset = props.catalog.presets.find((p) => p.id === choice.value)
   return presetSpec(preset?.tier ?? 'medium')
 })
-watch(resolved, (spec) => (model.value = structuredClone(spec)), { immediate: true, deep: true })
+// JSON copy: `custom` and `live` are Vue reactive proxies, which structuredClone refuses
+watch(resolved, (spec) => (model.value = JSON.parse(JSON.stringify(spec))), { immediate: true, deep: true })
 </script>
 
 <template>
