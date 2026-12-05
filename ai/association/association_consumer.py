@@ -40,6 +40,7 @@ CLUSTER_TOPIC = os.getenv("cluster_topic")
 
 ORIGIN_OFFSET_SEC = 10  # one-station clusters keep the old origin estimate: pick time - 10 s
 EARTH_RADIUS_KM = 6371.0
+PENDING_TTL_SEC = 900  # same as the runner's RUNNER_SETTLE_MAX_SEC default
 
 redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
 pick_consumer = KafkaConsumer(
@@ -196,7 +197,9 @@ def consume_pick(data):
         redis_client.zadd(key, {json.dumps(pick, default=str): pick['t']})
     newest = max(p['t'] for p in picks)
     redis_client.zremrangebyscore(key, '-inf', newest - 2 * params['window_sec'])
-    redis_client.expire(key, int(4 * params['window_sec']))
+    # pruned by data time above; the wall-clock TTL only drops idle lanes. Picks of one event reach
+    # this worker minutes apart when the waveform partitions lag differently.
+    redis_client.expire(key, PENDING_TTL_SEC)
     members = redis_client.zrangebyscore(key, newest - params['window_sec'], '+inf')
     candidates = [json.loads(m) for m in members]
     for c in candidates:

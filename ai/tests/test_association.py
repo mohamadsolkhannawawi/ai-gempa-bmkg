@@ -48,6 +48,13 @@ def test_medium_waits_for_three_nearby_stations():
     assert "azimuth_gap" not in cluster
 
 
+def test_pending_picks_outlive_partition_lag():
+    # stations on a lagging waveform partition deliver their picks minutes later (wall clock)
+    assoc.consume_pick(pick_message(ctx(p_pick="medium", association="medium"), "AAA", 10))
+    (key,) = assoc.redis_client.keys("*assoc:picks")
+    assert assoc.redis_client.ttl(key) > 4 * 30
+
+
 def test_high_clusters_consistent_origin_times_and_reports_gap():
     the_ctx = ctx(p_pick="medium", association="high", lane="lane-high")
     before = len(sent_clusters())

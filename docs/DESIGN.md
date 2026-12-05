@@ -240,7 +240,7 @@ Profil lane **tidak** di Redis: worker membaca koleksi `pipeline_lanes` (cache 1
 | `buf:{scope}:{N.S}:{Z\|N\|E}` | Waveform 20 Hz terakhir per stasiun (`scope` = `live` atau run id); ditulis P-Pick, dibaca P-Pick & Phase Arrival | 600 s; isi 60 s (live) / 300 s (run) |
 | `pa:pending:{scope}:{N.S}` | Hash pick yang menunggu jendela Phase Arrival | 300 s |
 | `arrival_pick:{pick_id}` | Hasil Phase Arrival untuk LocMag (pick id sudah unik per lane) | 60 s |
-| `{lane_id}:assoc:picks` | Sorted set pick yang menunggu asosiasi (medium/high) | 4 × `window_sec` |
+| `{lane_id}:assoc:picks` | Sorted set pick yang menunggu asosiasi (medium/high); dipangkas menurut waktu data (2 × `window_sec`) | 900 s |
 | `{N.S.L.C}_history` | Waveform terbaru dari seedlink (sudah ada) | dikelola flusher |
 
 ### 3.5 Profil tier bersama (`shared/tier-profiles.json`)
