@@ -255,6 +255,26 @@ def batch_run_client(arr_datas):
             time.sleep(15)  # public servers (EarthScope) block IPs that reconnect in a tight loop
             continue
         
+RELOAD_CHECK_SEC = 60
+
+
+def enabled_station_ids():
+    return sorted(str(i) for i in db["org_stations"].distinct("station_id", {"enabled": True}))
+
+
+def exit_when_stations_change(initial):
+    """The SeedLink clients block forever, so a changed station list is applied by exiting:
+    the compose restart policy starts the service again with the new list (PLAN_RILIS C5)."""
+    while True:
+        time.sleep(RELOAD_CHECK_SEC)
+        try:
+            if enabled_station_ids() != initial:
+                print("Enabled stations changed, restarting to reload the list")
+                os._exit(0)
+        except Exception as e:  # Mongo hiccup: keep streaming, check again later
+            print(f"Station reload check failed: {e}")
+
+
 def connect_kafka():
     producer = None
     while producer is None:
@@ -278,9 +298,10 @@ async def main():
         print(f"Redis: {os.getenv('redis_host')}:{os.getenv('redis_port')}")
         producer = connect_kafka()
 
-        # Ingest the union of stations any organization has enabled (ARCHITECTURE §4.1).
-        # shortcut: read once at start; enabling a new station takes effect after a seedlink restart
+        # Ingest the union of stations any organization has enabled (ARCHITECTURE §4.1);
+        # a change to that union restarts the service within RELOAD_CHECK_SEC
         enabled_ids = db["org_stations"].distinct("station_id", {"enabled": True})
+        threading.Thread(target=exit_when_stations_change, args=(sorted(str(i) for i in enabled_ids),), daemon=True).start()
         if enabled_ids:
             station_datas = list(db["station"].find({"_id": {"$in": enabled_ids}}))
         else:
