@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 import numpy as np
 from bson import ObjectId
 from dotenv import load_dotenv
-from kafka import KafkaProducer
+from kafka import KafkaAdminClient, KafkaProducer, TopicPartition
 from obspy import Stream, UTCDateTime, read
 from pymongo import MongoClient, ReturnDocument
 
@@ -31,6 +31,11 @@ ARRIVAL_WAVEFORM_TOPIC = os.getenv("arrival_waveform_topic", "arrival_waveform")
 SPEEDUP = float(os.getenv("RUNNER_SPEEDUP", "10"))  # stream time advanced per wall-clock second
 CHUNK_SEC = 5
 SETTLE_SEC = int(os.getenv("RUNNER_SETTLE_SEC", "90"))  # wait for the last results before counting them
+# The AI workers also serve the live lanes, so a run may queue behind live data: wait (up to this)
+# until P-Pick has consumed the run's last waveform and the result counts stop changing
+SETTLE_MAX_SEC = int(os.getenv("RUNNER_SETTLE_MAX_SEC", "900"))
+QUIET_SEC = 30
+P_PICK_GROUP = os.getenv("p_pick_consumer_group", "seisra-p-pick-consumer")
 ARCHIVE = os.getenv("ARCHIVE_DIR", "/archive")
 FDSN_LOCAL = os.getenv("FDSN_LOCAL_URL", "http://fdsn-api:8002")
 SAMPLE_RATE = 20
@@ -242,17 +247,20 @@ def publish(run, stream):
     timeline += external_picks(run, ctx, stream) + external_clusters(run, ctx, stream)
     timeline.sort(key=lambda item: item[0])
     if not timeline:
-        return 0
+        return None
     t_first, wall_first = timeline[0][0], time.monotonic()
+    last_waveform = None
     for i, (t, topic, message) in enumerate(timeline):
         wait = (t - t_first) / SPEEDUP - (time.monotonic() - wall_first)
         if wait > 0:
             time.sleep(wait)
-        producer.send(topic, json.dumps(message, default=str).encode())
+        sent = producer.send(topic, json.dumps(message, default=str).encode())
+        if topic == WAVEFORM_TOPIC:
+            last_waveform = sent
         if i % 200 == 0:
             db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.published": round(100 * i / len(timeline))}})
     producer.flush()
-    return len(timeline)
+    return last_waveform.get(timeout=30) if last_waveform else None  # RecordMetadata: partition, offset
 
 
 def empty_reasons(spec, counts, n_stations):
@@ -272,8 +280,43 @@ def empty_reasons(spec, counts, n_stations):
     return reasons
 
 
+def result_counts(run_id):
+    return {name: db[name].count_documents({"run_id": run_id}) for name in ("pick", "arrival", "cluster", "event")}
+
+
+def consumed(record) -> bool:
+    """Has the P-Pick consumer group committed past the run's last waveform message?"""
+    admin = KafkaAdminClient(bootstrap_servers=f"{os.getenv('kafka_host')}:{os.getenv('kafka_port')}")
+    try:
+        offsets = admin.list_consumer_group_offsets(P_PICK_GROUP)
+    finally:
+        admin.close()
+    committed = offsets.get(TopicPartition(WAVEFORM_TOPIC, record.partition))
+    return committed is not None and committed.offset > record.offset
+
+
+def wait_for_results(run_id, record):
+    deadline = time.monotonic() + SETTLE_MAX_SEC
+    while record is not None and time.monotonic() < deadline:
+        try:
+            if consumed(record):
+                break
+        except Exception as exc:  # admin API unavailable: fall back to the timing rules below
+            print(f"[runner] consumer offset check failed: {exc}")
+            break
+        time.sleep(5)
+    time.sleep(SETTLE_SEC)  # downstream stages (arrival, association, locmag) finish after P-Pick
+    last = result_counts(run_id)
+    while time.monotonic() < deadline:
+        time.sleep(QUIET_SEC)
+        current = result_counts(run_id)
+        if current == last:
+            return
+        last = current
+
+
 def finish(run, n_stations):
-    counts = {name: db[name].count_documents({"run_id": run["run_id"]}) for name in ("pick", "arrival", "cluster", "event")}
+    counts = result_counts(run["run_id"])
     db.analysis_runs.update_one(
         {"_id": run["_id"]},
         {"$set": {"status": "done", "finished_at": now(), "progress.published": 100, "progress.counts": counts,
@@ -301,8 +344,7 @@ def process(run):
             raise ValueError("no waveform data for the requested stations and time")
         db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.traces": len(stream)}})
         save_input(run, stream)
-        publish(run, stream)
-        time.sleep(SETTLE_SEC)
+        wait_for_results(run["run_id"], publish(run, stream))
         finish(run, len({(tr.stats.network, tr.stats.station) for tr in stream}))
         print(f"[runner] {run['run_id']} done")
     except Exception as exc:
