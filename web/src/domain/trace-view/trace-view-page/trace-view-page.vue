@@ -54,7 +54,7 @@ const xScale = ref(d3.scaleUtc().domain([startDate.value.getTime(), endDate.valu
 
 const router = useRouter()
 const { query: routeQuery } = useRoute()
-const { data, isLoading } = useGetStationList(true)
+const { data, isLoading } = useGetStationList()
 const { data: profile, refetch: refetchProfile, isLoading: isProfileLoading } = useGetProfile()
 const { mutateAsync: updateStationStatus } = useUpdateStationStatus()
 const [isSettingOpen, toggleSettingOpen] = useToggle()

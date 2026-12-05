@@ -8,6 +8,7 @@ import {
   revokeInvite,
   updateMember
 } from '@src/api-service/platform'
+import { isOidc } from '@src/auth'
 import { EmptyState } from '@src/components/empty-state'
 import { Input } from '@src/components/input/input'
 import { PageHeader } from '@src/components/page-header'
@@ -26,7 +27,9 @@ const members = ref<Member[]>([])
 const invites = ref<Invite[]>([])
 const loading = ref(true)
 const assignable = computed<Role[]>(() =>
-  profile.value?.role === 'superadmin' ? ['org_admin', 'operator', 'viewer', 'superadmin'] : ['org_admin', 'operator', 'viewer']
+  profile.value?.role === 'superadmin'
+    ? ['org_admin', 'operator', 'viewer', 'superadmin']
+    : ['org_admin', 'operator', 'viewer']
 )
 
 async function load() {
@@ -63,7 +66,9 @@ const resetDialog = ref<HTMLDialogElement | null>(null)
 const temporaryPassword = ref('')
 async function reset(member: Member) {
   try {
-    temporaryPassword.value = (await resetMemberPassword(member._id)).temporary_password
+    const result = await resetMemberPassword(member._id)
+    if (isOidc()) return void toast.success('Email atur ulang password dikirim lewat Keycloak')
+    temporaryPassword.value = result.temporary_password
     resetDialog.value?.showModal()
   } catch (error) {
     toast.error(apiError(error, 'Reset gagal'))
@@ -76,7 +81,14 @@ const inviteRole = ref<Role>('operator')
 const inviteLink = ref('')
 async function sendInvite() {
   try {
-    inviteLink.value = (await createInvite({ email_or_username: inviteTarget.value, role: inviteRole.value })).link
+    const result = await createInvite({ email_or_username: inviteTarget.value, role: inviteRole.value })
+    if (isOidc()) {
+      // Keycloak creates the account now and emails the activation link
+      toast.success('Akun dibuat, email aktivasi dikirim')
+      inviteDialog.value?.close()
+      return void load()
+    }
+    inviteLink.value = result.link
     invites.value = await getInvites()
   } catch (error) {
     toast.error(apiError(error, 'Undangan gagal dibuat'))
@@ -114,7 +126,14 @@ async function revoke(invite: Invite) {
       <section class="app-card mb-6 overflow-x-auto">
         <EmptyState v-if="loading" title="Memuat anggota" loading />
         <table v-else class="app-table w-full">
-          <thead><tr><th>Pengguna</th><th>Role</th><th>Status</th><th></th></tr></thead>
+          <thead>
+            <tr>
+              <th>Pengguna</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
           <tbody>
             <tr v-for="member in members" :key="member._id">
               <td>
@@ -135,7 +154,9 @@ async function revoke(invite: Invite) {
                 <span class="badge badge-outline" :class="member.is_active ? 'badge-success' : 'badge-ghost'">
                   {{ member.is_active ? 'Aktif' : 'Nonaktif' }}
                 </span>
-                <span v-if="member.must_change_password" class="badge badge-warning badge-outline ml-1">Password sementara</span>
+                <span v-if="member.must_change_password" class="badge badge-warning badge-outline ml-1"
+                  >Password sementara</span
+                >
               </td>
               <td class="whitespace-nowrap text-right">
                 <template v-if="member._id !== profile?._id">
@@ -154,7 +175,14 @@ async function revoke(invite: Invite) {
       <section class="app-card overflow-x-auto">
         <EmptyState v-if="!invites.length" title="Tidak ada undangan" icon="ri-mail-line" />
         <table v-else class="app-table w-full">
-          <thead><tr><th>Untuk</th><th>Role</th><th>Berlaku sampai</th><th></th></tr></thead>
+          <thead>
+            <tr>
+              <th>Untuk</th>
+              <th>Role</th>
+              <th>Berlaku sampai</th>
+              <th></th>
+            </tr>
+          </thead>
           <tbody>
             <tr v-for="invite in invites" :key="invite._id">
               <td>{{ invite.email_or_username }}</td>
@@ -179,7 +207,9 @@ async function revoke(invite: Invite) {
             <label class="form-control">
               <span class="mb-1.5 text-sm font-medium">Role</span>
               <select v-model="inviteRole" class="select select-bordered">
-                <option v-for="role in assignable.filter((r) => r !== 'superadmin')" :key="role" :value="role">{{ ROLE_LABEL[role] }}</option>
+                <option v-for="role in assignable.filter((r) => r !== 'superadmin')" :key="role" :value="role">
+                  {{ ROLE_LABEL[role] }}
+                </option>
               </select>
             </label>
           </div>
@@ -189,12 +219,20 @@ async function revoke(invite: Invite) {
           </div>
         </template>
         <template v-else>
-          <p class="mt-2 text-sm text-base-content/70">Kirim tautan ini (berlaku 72 jam). Jika email dikonfigurasi, tautan juga dikirim otomatis.</p>
+          <p class="mt-2 text-sm text-base-content/70">
+            Kirim tautan ini (berlaku 72 jam). Jika email dikonfigurasi, tautan juga dikirim otomatis.
+          </p>
           <div class="mt-3 flex gap-2">
-            <input class="input input-bordered input-sm w-full font-mono text-xs" :value="inviteLink" readonly aria-label="Tautan undangan" />
+            <input
+              class="input input-bordered input-sm w-full font-mono text-xs"
+              :value="inviteLink"
+              readonly
+              aria-label="Tautan undangan" />
             <button class="btn btn-sm" @click="copy(inviteLink)">Salin</button>
           </div>
-          <div class="modal-action"><button class="btn btn-primary btn-sm" @click="inviteDialog?.close()">Selesai</button></div>
+          <div class="modal-action">
+            <button class="btn btn-primary btn-sm" @click="inviteDialog?.close()">Selesai</button>
+          </div>
         </template>
       </div>
       <form method="dialog" class="modal-backdrop"><button>tutup</button></form>
@@ -205,10 +243,16 @@ async function revoke(invite: Invite) {
         <h3 id="reset-title" class="text-lg font-semibold">Password sementara</h3>
         <p class="mt-2 text-sm text-base-content/70">Tampil sekali. Pengguna wajib menggantinya saat masuk.</p>
         <div class="mt-3 flex gap-2">
-          <input class="input input-bordered input-sm w-full font-mono" :value="temporaryPassword" readonly aria-label="Password sementara" />
+          <input
+            class="input input-bordered input-sm w-full font-mono"
+            :value="temporaryPassword"
+            readonly
+            aria-label="Password sementara" />
           <button class="btn btn-sm" @click="copy(temporaryPassword)">Salin</button>
         </div>
-        <div class="modal-action"><button class="btn btn-primary btn-sm" @click="resetDialog?.close()">Tutup</button></div>
+        <div class="modal-action">
+          <button class="btn btn-primary btn-sm" @click="resetDialog?.close()">Tutup</button>
+        </div>
       </div>
     </dialog>
   </ConfigLayout>

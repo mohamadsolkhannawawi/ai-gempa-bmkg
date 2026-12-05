@@ -1,25 +1,23 @@
 <script setup lang="ts">
+import { isOidc, login as oidcLogin, setLocalToken } from '@src/auth'
 import { ThemeToggle } from '@src/components/theme-toggle'
 import { LoginResponse } from '@src/types/auth'
 import api from '@src/utils/api'
 import { useMutation } from '@tanstack/vue-query'
-import Cookies from 'js-cookie'
+import { AxiosError } from 'axios'
 import { toast } from 'vue3-toastify'
 
 import { LoginForm, LoginSchema } from '../login-form'
 
-const showLoginError = () => toast.error('Silahkan cek kembali username dan password Anda')
+// Login error codes (DESIGN §4.8)
+const LOGIN_ERROR: Record<string, string> = {
+  INVALID_CREDENTIALS: 'Username atau password salah.',
+  ACCOUNT_DISABLED: 'Akun ini dinonaktifkan oleh admin organisasi.',
+  EMAIL_NOT_VERIFIED: 'Email belum diverifikasi. Buka tautan verifikasi di email Anda.'
+}
 
 const onLoginSuccess = (data: LoginResponse) => {
-  if (!data.status) {
-    const message = (data as { message?: string }).message
-    if (message === 'EMAIL_NOT_VERIFIED') toast.error('Email belum diverifikasi. Buka tautan verifikasi di email Anda.')
-    else if (message === 'account is disabled') toast.error('Akun ini dinonaktifkan oleh admin organisasi.')
-    else showLoginError()
-    return
-  }
-
-  Cookies.set('access_token', data.data.access_token, { expires: 1 })
+  if (data.data) setLocalToken(data.data.access_token)
   location.reload()
 }
 
@@ -33,8 +31,8 @@ const { isPending, mutate: login } = useMutation({
   onSuccess({ data }) {
     if (data) onLoginSuccess(data)
   },
-  onError: () => {
-    showLoginError()
+  onError: (error: AxiosError<{ code?: string }>) => {
+    toast.error(LOGIN_ERROR[error.response?.data?.code ?? ''] ?? 'Login gagal. Coba lagi beberapa saat lagi.')
   }
 })
 </script>
@@ -55,7 +53,8 @@ const { isPending, mutate: login } = useMutation({
         </div>
 
         <div class="app-card p-6 sm:p-8">
-          <LoginForm :is-loading="isPending" @submit="login" />
+          <button v-if="isOidc()" class="btn btn-primary w-full" @click="oidcLogin()">Masuk dengan SSO</button>
+          <LoginForm v-else :is-loading="isPending" @submit="login" />
         </div>
 
         <p class="mt-6 text-center text-xs text-base-content/50">Akses terbatas untuk operator terdaftar.</p>

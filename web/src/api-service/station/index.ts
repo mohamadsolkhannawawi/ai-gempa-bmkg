@@ -1,4 +1,3 @@
-import { API_BFF_URL } from '@src/constants/env'
 import { AddStationPayload, Station, StationWaveformStatus } from '@src/types/station'
 import api from '@src/utils/api'
 
@@ -9,7 +8,7 @@ export const putUpdateStationStatusAPI = async (payload: PutUpdateStationStatusP
   return data
 }
 
-export const getStationListAPI = async (useRealAPI = false, params?: GetStationListQuery) => {
+export const getStationListAPI = async (params?: GetStationListQuery) => {
   const { data } = await api.get<{ data: { stations: Station[]; total?: number } }>('/station/getall', { params })
   return { data: data.data.stations, total: data.data.total }
 }

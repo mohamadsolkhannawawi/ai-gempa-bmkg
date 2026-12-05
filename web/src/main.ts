@@ -52,6 +52,7 @@ import { setupCalendar } from 'v-calendar'
 import { createApp } from 'vue'
 
 import App from './App.vue'
+import { initAuth } from './auth'
 import { useTheme } from './hooks/use-theme'
 import { IS_PREVIEW } from './preview/flag'
 import router from './routes'
@@ -122,5 +123,5 @@ app.use(VueQueryPlugin, {
 })
 app.use(router)
 
-const boot = IS_PREVIEW ? import('./preview').then((m) => m.installPreview()) : Promise.resolve()
+const boot = IS_PREVIEW ? import('./preview').then((m) => m.installPreview()) : initAuth()
 boot.then(() => app.mount('#app'))
