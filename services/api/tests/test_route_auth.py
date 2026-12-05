@@ -8,6 +8,7 @@ PUBLIC = {
     ("POST", "/api/v1/auth/signup"),
     ("POST", "/api/v1/auth/verify-email"),
     ("POST", "/api/v1/auth/accept-invite"),
+    ("GET", "/api/v1/auth/config"),
     ("GET", "/"),
 }
 

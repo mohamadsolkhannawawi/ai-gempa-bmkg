@@ -1,7 +1,10 @@
 """Shared authentication and authorization for every API route (ARCHITECTURE §4.7).
 
 Authorization always reads the user from the database; the JWT payload is only a hint
-for the UI, so a role change applies on the next request."""
+for the UI, so a role change applies on the next request.
+
+AUTH_PROVIDER=local (default) verifies the app's own HS256 tokens; AUTH_PROVIDER=oidc verifies
+Keycloak RS256 tokens and mirrors the user (auth/oidc.py, PRD D11)."""
 import os
 
 from bson import ObjectId
@@ -11,11 +14,15 @@ from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 
 from configuration.database import get_db
+from utils.errors import ApiError
 
 SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
 if not SECRET_KEY:
     raise RuntimeError("JWT_SECRET_KEY is not set (see .env.example)")
 ALGORITHM = "HS256"
+AUTH_PROVIDER = os.environ.get("AUTH_PROVIDER", "local")
+if AUTH_PROVIDER not in ("local", "oidc"):
+    raise RuntimeError("AUTH_PROVIDER must be local or oidc")
 
 ROLES = ("superadmin", "org_admin", "operator", "viewer")
 # Roles that may change data inside their organization (DESIGN §2.2)
@@ -41,7 +48,19 @@ def decode_token(token: str) -> dict:
 
 
 def user_from_token(token: str):
-    """Resolve a token to the user document, or raise 401. Also used by the WebSocket servers."""
+    """Resolve a token to the user document, or raise 401/403. Also used by the WebSocket servers."""
+    if AUTH_PROVIDER == "oidc":
+        from auth import oidc
+
+        try:
+            user = oidc.user_from_token(token)
+        except oidc.TokenRejected as exc:
+            if exc.code:
+                raise ApiError(403, exc.code, "Akun Keycloak belum punya role atau organisasi Seisra")
+            raise _unauthorized()
+        if user.get("is_active") is False:
+            raise _unauthorized()
+        return user
     payload = decode_token(token)
     users = get_db()["user"]
     user = None
@@ -55,6 +74,12 @@ def user_from_token(token: str):
     if user is None or user.get("is_active") is False:
         raise _unauthorized()
     return user
+
+
+def local_auth_only():
+    """Dependency for password, signup and invite endpoints: Keycloak owns them in oidc mode."""
+    if AUTH_PROVIDER == "oidc":
+        raise ApiError(404, "AUTH_PROVIDER_OIDC", "Akun dikelola lewat Keycloak")
 
 
 # POST routes a viewer may call: they change nothing but the caller's own password, or only compute
