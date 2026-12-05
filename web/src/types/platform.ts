@@ -16,6 +16,23 @@ export const STAGE_LABEL: Record<Stage, string> = {
   locmag: 'LocMag'
 }
 
+/** Why a stage or a tier field produced nothing (execution_meta.unavailable, run progress.empty; PRD D10). */
+export const REASON_LABEL: Record<string, string> = {
+  no_window: 'tidak ada waveform di sekitar pick',
+  short_window: 'waveform di sekitar pick terlalu pendek',
+  no_horizontal: 'butuh komponen horizontal (N/E)',
+  p_from_pick: 'waktu P diambil dari P-Pick',
+  s_single_band: 'S hanya terdeteksi di satu pita frekuensi',
+  min_stations: 'butuh data dari minimal 3 stasiun',
+  not_computed: 'tidak dihasilkan oleh mesin tier ini',
+  no_pick: 'tidak ada sinyal yang melewati ambang deteksi tier ini',
+  no_arrival: 'waktu tiba tidak dapat ditentukan',
+  no_cluster: 'pick tidak membentuk event (waktu/jarak tidak konsisten)',
+  no_event: 'lokasi tidak dapat dihitung'
+}
+
+export const reasonLabel = (code: string) => REASON_LABEL[code] ?? code
+
 export const STAGE_DESCRIPTION: Record<Stage, string> = {
   p_pick: 'Mendeteksi kedatangan gelombang P di tiap stasiun',
   phase_arrival: 'Menentukan waktu tiba P dan S yang presisi',
@@ -74,8 +91,6 @@ export interface Profile extends User {
   plan: PlanSummary | null
   credits: CreditSummary | null
   pipeline: PipelineSummary | null
-  /** Demo server: live results carry simulated tier fields too (PRD D9). */
-  simulate_live?: boolean
 }
 
 export interface ModelCard {
@@ -92,6 +107,10 @@ export interface CatalogTier {
   model_card?: ModelCard
   /** Trained model registered for this tier; absent = builtin algorithm (DESIGN §5.4). */
   model?: string
+  /** Builtin algorithm of the tier (DESIGN §5.2). */
+  algorithm?: string
+  /** Extra result fields this tier reports. */
+  fields?: string[]
 }
 
 export interface PresetRow {
@@ -109,7 +128,6 @@ export interface PipelineCatalog {
   tiers: Tier[]
   max_tier: Tier | null
   catalog_version: number
-  simulate_live?: boolean
 }
 
 export interface Issue {
@@ -263,7 +281,13 @@ export interface Run {
   station_hours: number
   credits_reserved: number
   credits_charged?: number
-  progress: { published?: number; traces?: number; counts?: Record<string, number> }
+  progress: {
+    published?: number
+    traces?: number
+    counts?: Record<string, number>
+    /** Why an enabled stage produced nothing (reason codes, see REASON_LABEL). */
+    empty?: Partial<Record<Stage, string>>
+  }
   error?: string
   created_at: string
   finished_at: string | null
@@ -282,10 +306,8 @@ export interface ExecutionMeta {
   tier_status: Partial<Record<Stage, TierStatus>>
   degraded: { reason: string } | null
   model_variants?: Partial<Record<Stage, string>>
-  // Fields of this result taken from the tier's simulation profile, per stage (PRD D9)
-  simulated?: Partial<Record<Stage, string[]>>
-  // Whole result made up by the Workbench scenario because the stage found nothing (PRD D9)
-  scenario?: boolean
+  // Tier fields this result could not compute, with a reason code per field (PRD D10)
+  unavailable?: Partial<Record<Stage, Record<string, string>>>
   latency_ms?: Partial<Record<Stage, number>>
 }
 

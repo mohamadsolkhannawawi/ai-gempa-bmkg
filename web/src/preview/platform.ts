@@ -3,7 +3,7 @@
 // billing_service) closely enough to exercise every UI state; it is not a second implementation
 // of those rules and never ships in production builds.
 //
-// Knobs (query string, remembered per tab): ?role=viewer&plan=free&credits=0&degraded=1&demo=1
+// Knobs (query string, remembered per tab): ?role=viewer&plan=free&credits=0&degraded=1
 import type {
   CatalogStation,
   ExecutionMeta,
@@ -34,7 +34,8 @@ interface TierProfiles {
   default_status: Record<Stage, Record<Tier, TierStatus>>
   presets: Record<string, { name: string; tier: Tier; default?: boolean }>
   fallback: { tier: Tier; max_stations: number }
-  simulation: Record<Stage, Partial<Record<Tier, Record<string, unknown>>>>
+  params: Record<Stage, Record<Tier, { algorithm: string }>>
+  fields: Record<Stage, Record<Tier, string[]>>
 }
 
 // shared/tier-profiles.json is the single source of tier numbers. A glob (not an import) so the
@@ -62,20 +63,17 @@ interface Knobs {
   plan: string
   credits: number | null
   degraded: boolean
-  /** SIMULATE_TIERS=1 on the server (PRD D9) */
-  demo: boolean
 }
 const readKnobs = (): Knobs => {
   const saved = JSON.parse(sessionStorage.getItem(KNOB_KEY) ?? '{}')
   const q = new URLSearchParams(location.search)
-  for (const key of ['role', 'plan', 'credits', 'degraded', 'demo']) if (q.has(key)) saved[key] = q.get(key)
+  for (const key of ['role', 'plan', 'credits', 'degraded']) if (q.has(key)) saved[key] = q.get(key)
   sessionStorage.setItem(KNOB_KEY, JSON.stringify(saved))
   return {
     role: (['superadmin', 'org_admin', 'operator', 'viewer'].includes(saved.role) ? saved.role : 'org_admin') as Role,
     plan: ['free', 'basic', 'pro', 'institusi'].includes(saved.plan) ? saved.plan : 'basic',
     credits: saved.credits === undefined || saved.credits === '' ? null : Number(saved.credits),
-    degraded: saved.degraded === '1' || saved.degraded === 'true',
-    demo: saved.demo === '1' || saved.demo === 'true'
+    degraded: saved.degraded === '1' || saved.degraded === 'true'
   }
 }
 export const knobs = readKnobs()
@@ -305,18 +303,15 @@ const seedRun = (id: string, preset: string, group: string, ago: number): Run =>
 state.runs = [seedRun('preview-run-a', 'hemat', 'preview-group-1', 1), seedRun('preview-run-b', 'presisi', 'preview-group-1', 1)]
 
 /**
- * Results of a run: richer tiers produce more picks, S arrivals and uncertainty fields. Like the
- * backend registry (DESIGN §5.4), fields listed in tier-profiles `simulation` are reported in
- * execution_meta.simulated, and the docs carry `station`, latency per stage and magnitudes.
+ * Results of a run: richer tiers produce more picks, S arrivals and uncertainty fields (the
+ * tier-profiles `fields`), and the docs carry `station`, latency per stage and magnitudes.
  */
 const runResults = (run: Run) => {
   const spec = normalize(run.spec)
   const executed = cfg.stages.filter((s) => spec[s].enabled)
   const level = (s: Stage) => (spec[s].enabled && spec[s].tier ? rank(spec[s].tier!) : -1)
   const latency = Object.fromEntries(executed.map((s) => [s, 40 + 60 * level(s) + (s === 'locmag' ? 120 : 0)]))
-  const metaFor = (stage: Stage, doc: Record<string, unknown>): ExecutionMeta => {
-    const configured = Object.keys(cfg.simulation[stage]?.[spec[stage].tier!] ?? {})
-    const simulated = configured.filter((f) => f in doc)
+  const metaFor = (stage: Stage): ExecutionMeta => {
     return {
       source: 'sandbox',
       run_id: run.run_id,
@@ -327,10 +322,10 @@ const runResults = (run: Run) => {
       degraded: null,
       // like the workers: each doc carries the latency of the stages up to and including its own
       latency_ms: Object.fromEntries(Object.entries(latency).filter(([s]) => cfg.stages.indexOf(s as Stage) <= cfg.stages.indexOf(stage))),
-      ...(simulated.length ? { simulated: { [stage]: simulated } } : {})
+      model_variants: Object.fromEntries(executed.map((s) => [s, `${cfg.params[s][spec[s].tier!].algorithm}[${spec[s].tier}]`]))
     }
   }
-  const stamp = <T extends Record<string, unknown>>(stage: Stage, doc: T) => ({ ...doc, execution_meta: metaFor(stage, doc) })
+  const stamp = <T extends Record<string, unknown>>(stage: Stage, doc: T) => ({ ...doc, execution_meta: metaFor(stage) })
   const event = fixtures.events[0]
   const stations = event.arrivals.filter((a) => a.phase_type === 'P').map((a) => a.station_details)
   const pick = level('p_pick') < 0 ? [] : stations.slice(0, 2 + level('p_pick')).map((s, i) => stamp('p_pick', {
@@ -343,7 +338,7 @@ const runResults = (run: Run) => {
   const arrival = level('phase_arrival') < 0 ? [] : pick.flatMap((p) => [
     stamp('phase_arrival', { _id: `${p._id}-P`, phase_type: 'P', station: p.station, timestamp: p.timestamp, ...(level('phase_arrival') >= 3 ? { dt_p: 0.11 } : {}) }),
     ...(level('phase_arrival') >= 1
-      ? [stamp('phase_arrival', { _id: `${p._id}-S`, phase_type: 'S', station: p.station, timestamp: sTime(p.timestamp), ...(level('phase_arrival') >= 3 ? { dt_s: 0.2 } : {}) })]
+      ? [stamp('phase_arrival', { _id: `${p._id}-S`, phase_type: 'S', station: p.station, timestamp: sTime(p.timestamp), ...(level('phase_arrival') >= 2 ? { sp_interval: 7.5 } : {}), ...(level('phase_arrival') >= 3 ? { dt_s: 0.2 } : {}) })]
       : [])
   ])
   const cluster = level('association') < 0 ? [] : level('association') === 0
@@ -351,7 +346,7 @@ const runResults = (run: Run) => {
     : [stamp('association', {
         _id: `${run.run_id}-cl-0`, picks: pick.map((p) => p._id), origin_time: event.cluster_detail[0].origin_time,
         ...(level('association') >= 2 ? { azimuth_gap: 140 - 40 * (level('association') - 2), rms_residual: 0.6 } : {}),
-        ...(level('association') >= 3 ? { association_probability: 0.93 } : {})
+        ...(level('association') >= 3 ? { association_score: 0.83 } : {})
       })]
   const events = level('locmag') < 0 ? [] : cluster.slice(0, level('association') === 0 ? 1 : cluster.length).map((c, i) => {
     const magnitude = r3(3.6 + level('locmag') * 0.3)
@@ -410,7 +405,7 @@ const estimateRuns = (body: any) => {
 
 /** GET /user/me: the user with organization, plan, credits and pipeline (DESIGN §4.3). */
 export const me = () =>
-  ok({ ...fixtures.profile, role: knobs.role, org_id: ORG.id, email: 'admin@preview.local', must_change_password: false, simulate_live: knobs.demo, ...accountSummary() })
+  ok({ ...fixtures.profile, role: knobs.role, org_id: ORG.id, email: 'admin@preview.local', must_change_password: false, ...accountSummary() })
 
 export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   // ---- account
@@ -521,7 +516,7 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
       const { weight, status } = row(stage, tier)
       const card = state.models.find((m) => m.stage === stage && m.tier === tier)
       return [tier, {
-        weight, status,
+        weight, status, algorithm: cfg.params[stage][tier].algorithm, fields: cfg.fields[stage][tier],
         ...(status !== 'planned' ? { billing_weight: billingWeight(stage, tier) } : {}),
         ...(card ? { model_card: { model_id: card.model_id, version: card.version, metrics: card.metrics, benchmark_version: card.benchmark_version } } : {})
       }]
@@ -532,8 +527,7 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
     }),
     tiers: cfg.tiers,
     max_tier: plan().max_tier,
-    catalog_version: 1,
-    simulate_live: knobs.demo
+    catalog_version: 1
   })],
   ['get', /^\/pipeline\/profile$/, () => ok(profileSummary())],
   ['post', /^\/pipeline\/compile$/, ({ body }) => {
