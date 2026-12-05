@@ -112,3 +112,23 @@ def test_migration_moves_legacy_users_and_keeps_default_org_running():
     assert legacy["role"] == "operator" and legacy["legacy_role"] == "user"
     assert db.org_stations.find_one({"org_id": legacy["org_id"], "station_id": station})["enabled"] is True
     assert db.subscriptions.find_one({"org_id": legacy["org_id"]})["plan_id"] == "institusi"
+
+
+def test_demo_seed_creates_orgs_and_accounts_once(client):
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("seed_demo", Path(__file__).resolve().parents[1] / "scripts" / "seed_demo.py")
+    seed_demo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(seed_demo)
+    for code in ("AAA", "BBB", "CCC", "DDD", "EEE", "FFF"):
+        db.station.insert_one({"code": code, "network": "IA"})
+
+    created = seed_demo.seed(db, "demo-pass-123")
+    assert {"BMKG Demo", "Org Gratis", "demo_admin", "demo_operator", "demo_viewer", "gratis_admin"} <= set(created)
+    assert seed_demo.seed(db, "demo-pass-123") == []  # idempotent
+    demo = db.organizations.find_one({"name": "BMKG Demo"})
+    assert db.subscriptions.find_one({"org_id": demo["_id"]})["plan_id"] == "pro"
+    assert db.org_stations.count_documents({"org_id": demo["_id"], "enabled": True}) == 5
+    assert db.pipeline_lanes.find_one({"org_ids": demo["_id"]}) is not None
+    assert login(client, "demo_viewer", "demo-pass-123")

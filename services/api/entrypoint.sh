@@ -58,6 +58,10 @@ echo "[CONTROLLER] Migrating users into organizations..."
 python3 /app/scripts/migrate_orgs.py || echo "[CONTROLLER] ✗ Organization migration failed, continuing"
 
 echo "[CONTROLLER]"
+echo "[CONTROLLER] Demo accounts (only when SEED_DEMO_PASSWORD is set)..."
+python3 /app/scripts/seed_demo.py || echo "[CONTROLLER] ✗ Demo seed failed, continuing"
+
+echo "[CONTROLLER]"
 echo "[CONTROLLER] Ensuring MongoDB indexes..."
 python3 /app/scripts/ensure_indexes.py || echo "[CONTROLLER] ✗ Index creation failed, continuing"
 
