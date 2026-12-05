@@ -119,3 +119,14 @@ def test_catalog_lists_weights_status_and_presets(client):
     assert data["stages"]["p_pick"]["high"]["billing_weight"] == 2
     assert {p["id"]: p["billing_weight"] for p in data["presets"]}["standard"] == 8
     assert data["max_tier"] == "medium"
+
+
+def test_tier_profile_lookup_works_at_image_depth():
+    """Regression: in the image the module sits at /app/services/ and parents[3] raised IndexError."""
+    from pathlib import PurePosixPath
+
+    from services import pricing_service
+
+    candidates = pricing_service._candidates(PurePosixPath("/app/services/pricing_service.py"))
+    assert "/shared/tier-profiles.json" in candidates
+    assert "/app/shared/tier-profiles.json" in candidates

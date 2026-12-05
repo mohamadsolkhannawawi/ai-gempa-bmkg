@@ -9,7 +9,8 @@ STAGES = ("p_pick", "phase_arrival", "association", "locmag")
 _CANDIDATES = (
     os.getenv("TIER_PROFILES_PATH", ""),
     "/shared/tier-profiles.json",  # mounted by compose
-    str(Path(__file__).resolve().parents[3] / "shared" / "tier-profiles.json"),  # repo checkout
+    # repo checkout: shared/ next to any parent (a fixed depth breaks when the package is copied shallower)
+    *(str(parent / "shared" / "tier-profiles.json") for parent in Path(__file__).resolve().parents),
 )
 
 
