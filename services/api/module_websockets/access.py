@@ -18,6 +18,17 @@ async def authenticate(websocket: WebSocket):
         return None
 
 
+def station_keys(user):
+    """`NET.STA` codes whose live waveform the user may watch; None = every station (superadmin)."""
+    if user.get("role") == "superadmin":
+        return None
+    from configuration.database import get_db
+
+    db = get_db()
+    ids = [l["station_id"] for l in db.org_stations.find({"org_id": user.get("org_id"), "enabled": True}, {"station_id": 1})]
+    return {f"{s.get('network')}.{s.get('code')}" for s in db.station.find({"_id": {"$in": ids}}, {"network": 1, "code": 1})}
+
+
 def _context(message):
     if isinstance(message, dict):
         return message.get("pipeline_ctx")

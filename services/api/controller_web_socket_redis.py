@@ -36,16 +36,19 @@ logger = logging.getLogger(__name__)
 
 
 @sio.event
-async def connect(sid: str, environ: Dict[str, Any]):
+async def connect(sid: str, environ: Dict[str, Any], auth=None):
+    """Clients send `auth: {token}` (the same bearer token as the REST API)."""
+    from auth import user_from_token  # imported here so this module loads without auth env in tests
+    from module_websockets.access import station_keys
+
+    try:
+        user = user_from_token((auth or {}).get("token") or "")
+        stations = station_keys(user)
+    except Exception:
+        raise ConnectionRefusedError("unauthorized")
     logger.info(f"Client connected: {sid}")
     clients[sid] = True
-    try:
-        # Additional setup if needed
-        await sio.save_session(sid, {"connected": True})
-    except Exception as e:
-        logger.error(f"Error during client setup for {sid}: {e}")
-    finally:
-        gc.collect()
+    await sio.save_session(sid, {"stations": stations})
 
 @sio.event
 async def disconnect(sid: str):
@@ -66,6 +69,9 @@ async def disconnect(sid: str):
 @sio.event
 async def waveform(sid: str, data: str):
     channel = data
+    stations = (await sio.get_session(sid)).get("stations")
+    if stations is not None and ".".join(str(channel).split(".")[:2]) not in stations:
+        return  # not one of the organization's stations
     await sio.enter_room(sid, channel)  # Join the client to the room
     task = asyncio.create_task(send_data(sid, channel))  # Create a subscription task
     tasks[sid] = task  # Track the task
