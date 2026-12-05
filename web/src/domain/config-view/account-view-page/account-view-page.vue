@@ -45,9 +45,9 @@ async function save() {
       <PageHeader title="Akun" />
       <section class="app-card mb-6 p-5">
         <dl class="app-dl">
-          <div><dt>Username</dt><dd>{{ profile?.username }}</dd></div>
-          <div><dt>Organisasi</dt><dd>{{ profile?.org?.name ?? '—' }}</dd></div>
-          <div><dt>Role</dt><dd>{{ profile ? ROLE_LABEL[profile.role as keyof typeof ROLE_LABEL] ?? profile.role : '' }}</dd></div>
+          <div class="contents"><dt>Username</dt><dd>{{ profile?.username }}</dd></div>
+          <div class="contents"><dt>Organisasi</dt><dd>{{ profile?.org?.name ?? '—' }}</dd></div>
+          <div class="contents"><dt>Role</dt><dd>{{ profile ? ROLE_LABEL[profile.role as keyof typeof ROLE_LABEL] ?? profile.role : '' }}</dd></div>
         </dl>
       </section>
       <section class="app-card space-y-3 p-5">

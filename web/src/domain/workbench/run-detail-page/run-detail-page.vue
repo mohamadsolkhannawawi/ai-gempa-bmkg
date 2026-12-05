@@ -132,9 +132,9 @@ const fmt = (value: number | null) => (value === null ? '—' : fmtCredits(Math.
           </li>
         </ul>
         <dl class="app-dl mt-3">
-          <div><dt>Jam-stasiun</dt><dd class="font-mono tabular-nums">{{ fmtCredits(run.station_hours) }}</dd></div>
-          <div><dt>Kredit</dt><dd class="font-mono tabular-nums">{{ fmtCredits(run.credits_charged ?? run.credits_reserved) }}</dd></div>
-          <div><dt>Dibuat</dt><dd>{{ fmtDate(run.created_at, true) }}</dd></div>
+          <div class="contents"><dt>Jam-stasiun</dt><dd class="font-mono tabular-nums">{{ fmtCredits(run.station_hours) }}</dd></div>
+          <div class="contents"><dt>Kredit</dt><dd class="font-mono tabular-nums">{{ fmtCredits(run.credits_charged ?? run.credits_reserved) }}</dd></div>
+          <div class="contents"><dt>Dibuat</dt><dd>{{ fmtDate(run.created_at, true) }}</dd></div>
         </dl>
         <progress v-if="run.status === 'running'" class="progress progress-primary mt-3 w-full" :value="run.progress.published ?? 0" max="100" />
         <p v-if="run.status === 'failed'" class="mt-3 text-sm text-error">{{ run.error }} — kredit dikembalikan otomatis.</p>
