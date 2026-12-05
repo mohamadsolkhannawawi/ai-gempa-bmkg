@@ -57,6 +57,18 @@ services:
       interval: 10s
       retries: 12
 
+  kafka-init:   # waveform topic partitioned per station so P-Pick consumers scale out (idempotent)
+    image: apache/kafka:3.7.1
+    env_file: .env
+    depends_on: { kafka: { condition: service_healthy } }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists
+        --topic "$$waveform_topic" --partitions "$${waveform_partitions:-4}" &&
+        { /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --alter
+        --topic "$$waveform_topic" --partitions "$${waveform_partitions:-4}" 2>/dev/null || true; }
+
   redis:
     image: redis:7.2.5-alpine
     restart: unless-stopped
@@ -180,7 +192,11 @@ services:
     <<: *ai
     build: ./ai/p-pick/consumer
     environment: { nginx_host: p-pick-lb, nginx_port: "80", OPENBLAS_NUM_THREADS: "1" }
-    depends_on: [p-pick-lb, kafka]
+    # one synchronous request per message: throughput scales with replicas (<= waveform_partitions)
+    deploy: { replicas: "${p_pick_consumer_replicas:-4}" }
+    depends_on:
+      p-pick-lb: { condition: service_started }
+      kafka-init: { condition: service_completed_successfully }
 
   phase-arrival:
     <<: *ai

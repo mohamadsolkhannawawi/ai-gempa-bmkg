@@ -109,7 +109,7 @@ def get_waveform_data(db,fdsn_urls, network, station, location, channel):
                                             "waveform":waveform2.tolist()
                                         }
 
-                                        producer.send('waveform_seedlink',json.dumps (json_string))
+                                        producer.send('waveform_seedlink',json.dumps (json_string), key=f"{st[0].stats.network}.{st[0].stats.station}".encode())
                                         # Ensure all messages are sent and then close the producer
                                         producer.flush()
                     

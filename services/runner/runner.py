@@ -249,18 +249,24 @@ def publish(run, stream):
     if not timeline:
         return None
     t_first, wall_first = timeline[0][0], time.monotonic()
-    last_waveform = None
+    last_sent = {}  # station key -> send future of its last waveform message
     for i, (t, topic, message) in enumerate(timeline):
         wait = (t - t_first) / SPEEDUP - (time.monotonic() - wall_first)
         if wait > 0:
             time.sleep(wait)
-        sent = producer.send(topic, json.dumps(message, default=str).encode())
-        if topic == WAVEFORM_TOPIC:
-            last_waveform = sent
+        # keyed by station like seedlink: one partition per station keeps its chunks in order
+        key = f"{message['network']}.{message['station']}".encode() if topic == WAVEFORM_TOPIC else None
+        sent = producer.send(topic, json.dumps(message, default=str).encode(), key=key)
+        if key:
+            last_sent[key] = sent
         if i % 200 == 0:
             db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.published": round(100 * i / len(timeline))}})
     producer.flush()
-    return last_waveform.get(timeout=30) if last_waveform else None  # RecordMetadata: partition, offset
+    last = {}  # partition -> offset of the run's last waveform message there
+    for future in last_sent.values():
+        meta = future.get(timeout=30)
+        last[meta.partition] = max(meta.offset, last.get(meta.partition, -1))
+    return last or None
 
 
 def empty_reasons(spec, counts, n_stations):
@@ -284,22 +290,22 @@ def result_counts(run_id):
     return {name: db[name].count_documents({"run_id": run_id}) for name in ("pick", "arrival", "cluster", "event")}
 
 
-def consumed(record) -> bool:
-    """Has the P-Pick consumer group committed past the run's last waveform message?"""
+def consumed(last) -> bool:
+    """Has the P-Pick consumer group committed past the run's last waveform message on every partition?"""
     admin = KafkaAdminClient(bootstrap_servers=f"{os.getenv('kafka_host')}:{os.getenv('kafka_port')}")
     try:
         offsets = admin.list_consumer_group_offsets(P_PICK_GROUP)
     finally:
         admin.close()
-    committed = offsets.get(TopicPartition(WAVEFORM_TOPIC, record.partition))
-    return committed is not None and committed.offset > record.offset
+    committed = {tp.partition: meta.offset for tp, meta in offsets.items() if tp.topic == WAVEFORM_TOPIC}
+    return all(committed.get(partition, -1) > offset for partition, offset in last.items())
 
 
-def wait_for_results(run_id, record):
+def wait_for_results(run_id, last):
     deadline = time.monotonic() + SETTLE_MAX_SEC
-    while record is not None and time.monotonic() < deadline:
+    while last and time.monotonic() < deadline:
         try:
-            if consumed(record):
+            if consumed(last):
                 break
         except Exception as exc:  # admin API unavailable: fall back to the timing rules below
             print(f"[runner] consumer offset check failed: {exc}")
