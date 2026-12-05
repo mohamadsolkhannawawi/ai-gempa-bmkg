@@ -1,0 +1,37 @@
+flowchart LR
+  VW(["viewer"])
+  OP(["operator"])
+  OA(["org_admin"])
+  SA(["superadmin"])
+
+  subgraph SEISRA["Seisra"]
+    UC1(("Login dan navigasi"))
+    UC2(("Pantau live: peta, gempa, trace"))
+    UC3(("Origin Locator dan koreksi pick"))
+    UC4(("Workbench: run dan bandingkan"))
+    UC5(("Atur AI Pipeline live"))
+    UC6(("Plan, kredit, invoice"))
+    UC7(("Kelola stasiun"))
+    UC8(("Kelola anggota dan organisasi"))
+    UC9(("Katalog platform, tandai lunas"))
+  end
+
+  KC[["Keycloak (OIDC)"]]
+  SL[["Server SeedLink"]]
+  FD[["Layanan FDSN"]]
+
+  VW --- UC1 & UC2
+  OP --- UC3 & UC4
+  OA --- UC5 & UC6 & UC7 & UC8
+  SA --- UC9
+
+  OP -.->|mewarisi| VW
+  OA -.->|mewarisi| OP
+  SA -.->|mewarisi| OA
+
+  UC1 --- KC
+  UC8 --- KC
+  UC2 --- SL
+  UC7 --- SL
+  UC7 --- FD
+  UC4 --- FD
