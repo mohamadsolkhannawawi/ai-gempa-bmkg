@@ -16,7 +16,9 @@ def detect_pick(segment, ncheck, threshold=THRESHOLD):
     picks = []
     for seg in segment:
         aic = aic_simple(seg)
-        picks.append(np.max(aic[np.isfinite(aic)]) - np.min(aic[np.isfinite(aic)]))
+        finite = aic[np.isfinite(aic)]
+        # a flat window (gap filled with a constant, zero padding) has no finite AIC: no pick there
+        picks.append(finite.max() - finite.min() if finite.size else 0.0)
     picks = np.array(picks)
     if picks.max() > threshold:
         # Applied ncheck

@@ -77,3 +77,11 @@ def test_buffer_trims_overlap_and_reads_windows():
     window = buffer.window("live", "S", PICK, 180, pad=False)["Z"]
     assert len(window) == 180 and window[99] == 1.0 and window[100] == 2.0
     assert buffer.end_time("live", "S") == PICK + 9
+
+
+def test_flat_window_gives_no_pick_instead_of_crashing():
+    # a gap filled with a constant has no finite AIC; it used to raise and drop the whole trace
+    detect_pick = pick_service.single_channel_processing.__globals__["detect_pick"]
+
+    segments = np.zeros((6, 160))
+    assert not detect_pick(segments, 4, 500).any()
