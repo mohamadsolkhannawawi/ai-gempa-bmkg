@@ -7,6 +7,7 @@ from repositories.user_repository import user_find_by_username_repository
 from repositories.user_repository import user_find_by_id_repository
 from repositories.user_repository import user_update_by_id_repository
 from repositories.user_repository import user_find_all_repository
+from utils.errors import ApiError
 from utils.util import get_response
 from utils.util import verify_password
 from utils.util import convert_object_id
@@ -45,14 +46,13 @@ def create_access_token(data: dict, expires_delta: timedelta):
 def user_login_service(db, username, password):
 
     user_data = user_find_by_username_repository(db, username)
-    if user_data == None:
-        return get_response(False, "please check your credentials", None)
-    if not verify_password(pwd_context, password, user_data["password"]):
-        return get_response(False, "please check your credentials", None)
+    # Same answer for unknown user and wrong password, so usernames cannot be probed
+    if user_data is None or not user_data.get("password") or not verify_password(pwd_context, password, user_data["password"]):
+        raise ApiError(401, "INVALID_CREDENTIALS", "Username atau password salah")
     if user_data.get("is_active") is False:
-        return get_response(False, "account is disabled", None)
+        raise ApiError(403, "ACCOUNT_DISABLED", "Akun ini dinonaktifkan oleh admin organisasi")
     if user_data.get("email_verified") is False:
-        return get_response(False, "EMAIL_NOT_VERIFIED", None)
+        raise ApiError(403, "EMAIL_NOT_VERIFIED", "Email belum diverifikasi")
 
     org_id = user_data.get("org_id")
     access_token = create_access_token(

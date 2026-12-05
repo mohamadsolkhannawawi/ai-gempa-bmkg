@@ -75,7 +75,7 @@ def test_signup_creates_free_org_after_email_verification(client, monkeypatch, c
     monkeypatch.setenv("ALLOW_SELF_SIGNUP", "true")
     body = {"org_name": "Lab", "username": "labadmin", "email": "lab@example.org", "password": "lab-pass-1"}
     assert client.post("/api/v1/auth/signup", json=body).json()["status"] is True
-    assert client.post("/api/v1/user/login", json={"username": "labadmin", "password": "lab-pass-1"}).json()["message"] == "EMAIL_NOT_VERIFIED"
+    assert client.post("/api/v1/user/login", json={"username": "labadmin", "password": "lab-pass-1"}).json()["code"] == "EMAIL_NOT_VERIFIED"
     token = capsys.readouterr().out.split("verify-email?token=")[1].split()[0]
     assert client.post("/api/v1/auth/verify-email", json={"token": token}).json()["status"] is True
     headers = {"Authorization": f"Bearer {login(client, 'labadmin', 'lab-pass-1')}"}
