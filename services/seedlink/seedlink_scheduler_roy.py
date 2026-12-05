@@ -231,8 +231,11 @@ def batch_run_client(arr_datas):
             for data in arr_datas:
                 network = data['network']
                 station = data['station']
+                # SeedLink selector LLCCC; without a location every sensor of the station
+                # (e.g. IU.DAV 00 and 10) would land on the same trace
+                location = data['location'] if isinstance(data['location'], str) else ''
                 for channel in data['channel']:
-                    client.select_stream(network, station, channel)
+                    client.select_stream(network, station, location + channel)
             station = ""
             if is_add == False:
                 clients.append(client)       
