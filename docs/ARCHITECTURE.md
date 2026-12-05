@@ -212,7 +212,7 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
   waveform yang dipotong runner dari data unggahan.
 - Sebelum publish, runner menyimpan input (20 Hz) ke `/archive/runs/{run_id}/input.mseed`
   untuk `GET /runs/{id}/waveform`.
-- Setelah publish + `RUNNER_SETTLE_SEC`, runner menghitung hasil, mencatat alasan fase kosong
+- Setelah publish, runner menunggu consumer group P-Pick melewati pesan waveform terakhir run (worker juga melayani lane live), lalu `RUNNER_SETTLE_SEC`, lalu sampai jumlah hasil stabil 30 s (maks. `RUNNER_SETTLE_MAX_SEC`). Kemudian runner menghitung hasil, mencatat alasan fase kosong
   di `progress.empty`, dan menandai `done`; gagal → `failed`, kredit dikembalikan job `settle_runs`.
 - Unggahan dan folder run dihapus setelah 30 hari (`scripts/prune.sh`).
 
