@@ -40,6 +40,7 @@ waveform_consumer = KafkaConsumer(
     group_id=os.getenv("p_pick_consumer_group", "seisra-p-pick-consumer"),
     request_timeout_ms=30000,
     api_version_auto_timeout_ms=30000,
+    max_poll_interval_ms=600000,  # one message may take up to 340 s; stay in the group meanwhile
 )
 db = mongodb_client[DB_NAME]
 pick_col = db['pick']
@@ -47,7 +48,7 @@ station_col = db['station']
 
 def send_to_service(url, data):
     try:
-        resp = requests.post(url, json=data, timeout=120)
+        resp = requests.post(url, json=data, timeout=340)  # above nginx/gunicorn 330 s
         if resp.status_code == 200:
             print(f"  → Predict OK: {resp.status_code}")
         else:
