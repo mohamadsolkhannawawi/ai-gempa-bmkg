@@ -1,16 +1,11 @@
 <script setup lang="ts">
+import { accountUrl, isOidc, logout } from '@src/auth'
 import useGetProfile from '@src/hooks/use-get-profile'
-import Cookies from 'js-cookie'
 import { computed } from 'vue'
 
 const { data: profile } = useGetProfile()
 
 const initial = computed(() => profile.value?.username?.[0]?.toUpperCase() ?? '?')
-
-const logout = () => {
-  Cookies.remove('access_token')
-  location.reload()
-}
 </script>
 
 <template>
@@ -34,6 +29,12 @@ const logout = () => {
         </div>
       </div>
       <div class="my-1 border-t border-base-300" />
+      <a
+        v-if="isOidc()"
+        :href="accountUrl()"
+        class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-base-content hover:bg-base-200">
+        Kelola akun
+      </a>
       <button
         class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-error hover:bg-error/10"
         @click="logout">

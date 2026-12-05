@@ -32,7 +32,7 @@ const pickStations = ref<Record<string, Date>>({})
 const interval = ref<number | null>(null)
 
 usePickingSocket((newPick) => handleNewPick(newPick))
-const { data: stationResponse, isLoading: isStationsLoading, refetch: fetchStations } = useGetStationList(true)
+const { data: stationResponse, isLoading: isStationsLoading, refetch: fetchStations } = useGetStationList()
 const { data: profile } = useGetProfile()
 const stationList = computed(() => stationResponse.value?.data ?? [])
 const disabledIds = computed(() => profile.value?.disable_stations ?? [])

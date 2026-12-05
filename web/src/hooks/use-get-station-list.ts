@@ -1,10 +1,10 @@
 import { getStationListAPI } from '@src/api-service/station'
 import { useQuery } from '@tanstack/vue-query'
 
-const useGetStationList = (useRealAPI = false) =>
+const useGetStationList = () =>
   useQuery({
     queryKey: ['station-list'],
-    queryFn: () => getStationListAPI(useRealAPI)
+    queryFn: () => getStationListAPI()
   })
 
 export default useGetStationList

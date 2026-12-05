@@ -1,16 +1,14 @@
 import axios, { AxiosError } from 'axios'
-import Cookies from 'js-cookie'
 
+import { freshToken, getAccessToken, isOidc, login, logout } from '../auth'
 import { API_BASE_URL } from '../constants/env'
-
-const COOKIE_ACCESS_TOKEN_KEY = 'access_token'
 
 const api = axios.create({
   baseURL: API_BASE_URL
 })
 
-api.interceptors.request.use((config) => {
-  const token = Cookies.get(COOKIE_ACCESS_TOKEN_KEY)
+api.interceptors.request.use(async (config) => {
+  const token = await freshToken()
 
   if (token) {
     config.headers['Authorization'] = `Bearer ${token}`
@@ -24,12 +22,10 @@ api.interceptors.response.use(
     return response
   },
   (error: AxiosError) => {
-    const hasCookie = Cookies.get(COOKIE_ACCESS_TOKEN_KEY)
-    if (error.response?.status === 401) {
-      if (hasCookie) {
-        Cookies.remove(COOKIE_ACCESS_TOKEN_KEY)
-        location.reload()
-      }
+    // An expired or revoked session: start over at the login screen
+    if (error.response?.status === 401 && getAccessToken()) {
+      if (isOidc()) login()
+      else logout()
     }
 
     return Promise.reject(error)

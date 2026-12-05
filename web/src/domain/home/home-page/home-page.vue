@@ -17,7 +17,7 @@ import { RecentFeed } from '../recent-feed'
 
 const { data: profile } = useGetProfile()
 const { data: recentEvents, isLoading: isEventsLoading, dataUpdatedAt } = useRecentEvents()
-const { data: stationResponse } = useGetStationList(true)
+const { data: stationResponse } = useGetStationList()
 const now = useNow({ interval: 30_000 })
 
 const greeting = computed(() => {
