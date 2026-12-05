@@ -4,6 +4,7 @@ import { PageHeader } from '@src/components/page-header'
 import { TierBadges } from '@src/components/tier-badges'
 import {
   ExecutionMeta,
+  reasonLabel,
   Run,
   RunResults,
   RunTrace,
@@ -74,20 +75,18 @@ const metaOf = (id: string): ExecutionMeta | null => {
   const r = results.value[id]
   return (r?.event[0] ?? r?.cluster[0] ?? r?.arrival[0] ?? r?.pick[0])?.execution_meta ?? null
 }
-const scenarioStages = (id: string) => {
+// tier fields no document of the run could compute, with the reason (PRD D10)
+const unavailableFields = (id: string) => {
   const r = results.value[id]
   if (!r) return []
-  const used: Array<[Stage, Array<Record<string, any>>]> = [['p_pick', r.pick], ['phase_arrival', r.arrival], ['association', r.cluster], ['locmag', r.event]]
-  return used.filter(([, docs]) => docs.some((d) => d.execution_meta?.scenario)).map(([s]) => STAGE_LABEL[s])
-}
-const simulatedFields = (id: string) => {
-  const r = results.value[id]
-  if (!r) return []
-  const names = new Set<string>()
+  const found = new Map<string, string>()
   for (const docs of [r.pick, r.arrival, r.cluster, r.event])
-    for (const d of docs) for (const fields of Object.values(d.execution_meta?.simulated ?? {})) (fields as string[]).forEach((f) => names.add(f))
-  return [...names].sort()
+    for (const d of docs)
+      for (const fields of Object.values(d.execution_meta?.unavailable ?? {}))
+        for (const [field, reason] of Object.entries(fields as Record<string, string>)) found.set(field, reason)
+  return [...found].sort()
 }
+const emptyStages = (run: Run) => Object.entries(run.progress.empty ?? {}) as Array<[Stage, string]>
 
 // P/S markers on the waveform: arrivals when Phase Arrival ran, else the P picks
 const markers = computed<WaveMarker[]>(() =>
@@ -139,11 +138,19 @@ const fmt = (value: number | null) => (value === null ? '—' : fmtCredits(Math.
         <progress v-if="run.status === 'running'" class="progress progress-primary mt-3 w-full" :value="run.progress.published ?? 0" max="100" />
         <p v-if="run.status === 'failed'" class="mt-3 text-sm text-error">{{ run.error }} — kredit dikembalikan otomatis.</p>
         <div v-if="metaOf(run.run_id)" class="mt-3"><TierBadges :meta="metaOf(run.run_id)" compact hide-skipped /></div>
-        <p v-if="simulatedFields(run.run_id).length" class="mt-2 text-xs text-base-content/60">
-          Disimulasikan dari profil tier: {{ simulatedFields(run.run_id).join(', ') }}.
-        </p>
-        <p v-if="scenarioStages(run.run_id).length" class="mt-1 text-xs text-base-content/60">
-          Output skenario (algoritma tidak menemukan hasil): {{ scenarioStages(run.run_id).join(', ') }}.
+        <ul v-if="metaOf(run.run_id)?.model_variants" class="mt-2 text-xs text-base-content/60">
+          <li v-for="(engine, stage) in metaOf(run.run_id)!.model_variants" :key="stage">
+            Mesin {{ STAGE_LABEL[stage as Stage] }}: <span class="font-mono">{{ engine }}</span>
+          </li>
+        </ul>
+        <ul v-if="emptyStages(run).length" class="mt-2 space-y-0.5 text-xs text-base-content/70">
+          <li v-for="[stage, reason] in emptyStages(run)" :key="stage">
+            {{ STAGE_LABEL[stage] }} tidak menghasilkan data: {{ reasonLabel(reason) }}.
+          </li>
+        </ul>
+        <p v-if="unavailableFields(run.run_id).length" class="mt-2 text-xs text-base-content/60">
+          Tidak dihitung:
+          {{ unavailableFields(run.run_id).map(([field, reason]) => `${field} (${reasonLabel(reason)})`).join(', ') }}.
         </p>
         <button v-if="run.status === 'done' || run.status === 'failed'" class="btn btn-ghost btn-xs mt-3" @click="remove(run)">Hapus run</button>
       </article>

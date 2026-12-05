@@ -37,12 +37,5 @@ const isAdmin = computed(() => hasRole(profile.value?.role, ADMIN_ROLES))
       <span>{{ credits.used_pct }}% kredit bulan ini sudah terpakai.</span>
       <RouterLink to="/config/plan" class="link link-primary text-sm">Lihat pemakaian</RouterLink>
     </div>
-    <div
-      v-if="profile.simulate_live"
-      role="status"
-      class="alert rounded-none border-x-0 border-t-0 border-info/30 bg-info/10 py-2 text-sm text-base-content">
-      <v-icon name="ri-flask-line" class="text-info" />
-      <span>Mode demo: field tambahan tiap tier pada data live disimulasikan sampai model per tier tersedia (badge Simulasi).</span>
-    </div>
   </div>
 </template>
