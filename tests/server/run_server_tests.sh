@@ -43,6 +43,7 @@ stack() {
 e2e() {
   echo "== End-to-end checks"
   docker compose cp tests/server/e2e_check.py api:/app/e2e_check.py
+  docker compose cp samples/palu-2018-mseed.zip api:/app/e2e_sample.zip   # official sample (PRD D12)
   docker compose exec -T api python3 /app/e2e_check.py "$@"
 }
 
