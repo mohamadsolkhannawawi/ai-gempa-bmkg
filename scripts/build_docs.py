@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 import docx
+from docx.image.image import Image
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm
@@ -154,7 +155,10 @@ class Writer:
     def image(self, caption, path):
         file = (SOURCE / path) if path else None
         if file and file.is_file():
-            self.d.add_picture(str(file), width=Cm(15))
+            size = Image.from_file(str(file))
+            # 15 cm wide, unless that makes it taller than 20 cm (tall diagrams must fit a page)
+            width = min(15.0, 20.0 * size.px_width / size.px_height)
+            self.d.add_picture(str(file), width=Cm(width))
             self.d.paragraphs[-1].alignment = 1
         else:
             self.paragraph(f"[Tempel gambar: {caption}]", self.style("Caption"))
@@ -313,4 +317,7 @@ if __name__ == "__main__":
     wanted = set(sys.argv[1:])
     for md in sorted(SOURCE.glob("*.md")):
         if not wanted or md.stem in wanted:
-            build(md)
+            try:
+                build(md)
+            except PermissionError as err:  # the .docx is open in Word
+                print(f"{md.name}: SKIPPED, close {Path(err.filename).name} in Word and run again")
