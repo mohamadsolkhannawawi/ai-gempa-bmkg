@@ -44,7 +44,7 @@ Template tidak memuat legenda kolom **R**. Dokumen ini memakai nilai berikut:
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
 | a. | Penanganan informasi pada sistem seperti klasifikasi dan pelabelan informasi harus sesuai dengan ketentuan yang berlaku | S | Data diberi label organisasi (`org_ids`, `org_id`) dan asal (`source: live/sandbox`) (DESIGN §3.3). Dokumen rilis berklasifikasi "Rahasia". Belum ada skema klasifikasi data formal di aplikasi. |
-| b. | Database harus diproteksi agar tidak dapat diakses, dilihat, di copy oleh pihak yang tidak berwenang. | S | MongoDB, Redis, dan Kafka tidak membuka port ke host (`compose.yaml`). Setiap query API difilter organisasi lewat `auth.org_filter`/`auth.scope.scoped`. Kekurangan: MongoDB tanpa autentikasi; jaringan compose bukan `internal: true`; `public-api` (port 38007) tanpa auth membaca event semua organisasi. |
+| b. | Database harus diproteksi agar tidak dapat diakses, dilihat, di copy oleh pihak yang tidak berwenang. | S | MongoDB, Redis, dan Kafka tidak membuka port ke host (`compose.yaml`). Setiap query API difilter organisasi lewat `auth.org_filter`/`auth.scope.scoped`. Kekurangan: MongoDB tanpa autentikasi; jaringan compose bukan `internal: true`; `public-api` (port 38007) adalah feed publik tanpa auth, hanya berisi event live (sandbox disaring). |
 | c. | Informasi sensitif yang dikirimkan melalui jaringan harus diproteksi agar informasi tidak dicuri.  Misal menggunakan password, enkripsi, dsb | S | Token Bearer di header; mode oidc memakai Authorization Code + PKCE S256 (`web/src/auth/index.ts:52`). CSP, `X-Frame-Options`, dan `nosniff` aktif. Enkripsi transport bergantung pada TLS reverse proxy; trafik internal (Kafka `PLAINTEXT`, Mongo, Redis) tidak terenkripsi. |
 
 ## 3. Persyaratan Access Control
@@ -151,7 +151,7 @@ Rincian bandit (kode non-tes):
 
 # Pengujian Keamanan Fungsional
 
-Bukti pytest diambil dari `services/api/tests/` (70 tes terkait keamanan lulus pada 5 Desember 2026, Python 3.10). Bukti e2e diambil dari `tests/server/e2e_check.py`, yang dijalankan di server pada 5 Desember 2026.
+Bukti pytest diambil dari `services/api/tests/` (seluruh 102 tes API lulus pada 5 Desember 2026, Python 3.10, termasuk 73 tes terkait keamanan) dan `services/public-api/tests/` (2 tes). Bukti e2e diambil dari `tests/server/e2e_check.py`, yang dijalankan di server pada 5 Desember 2026.
 
 | ID | Skenario | Hasil yang Diharapkan | Bukti | Status |
 |---|---|---|---|---|
@@ -169,6 +169,9 @@ Bukti pytest diambil dari `services/api/tests/` (70 tes terkait keamanan lulus p
 | ST-12 | Akun dinonaktifkan atau organisasi dibekukan | 401/403 | `test_oidc_auth.py::test_user_deactivated_in_the_app_is_rejected`; `test_org_access.py::test_frozen_org_is_locked_out` | Lulus |
 | ST-13 | Uji koneksi stasiun ke host internal (SSRF) | Ditolak | `test_billing_stations.py::test_connection_test_blocks_internal_hosts` | Lulus |
 | ST-14 | Hasil sandbox tampil di tampilan live | Tidak tampil | `test_lanes_jobs_runs.py::test_sandbox_results_stay_out_of_live_views` | Lulus |
+| ST-15 | Feed publik `/autogempa`, `/gempaterkini` dengan event sandbox lebih baru | Hanya event live | `services/public-api/tests/test_live_only.py::test_feeds_skip_sandbox_events` | Lulus |
+| ST-16 | Error tak tertangani dan reset password gagal | 500 `INTERNAL_ERROR` tanpa detail internal | `test_security_hardening.py::test_unhandled_error_hides_internal_detail`, `::test_reset_password_failure_hides_internal_detail` | Lulus |
+| ST-17 | Permintaan dari origin lain | Tanpa header `Access-Control-Allow-Origin` | `test_security_hardening.py::test_cross_origin_requests_get_no_cors_grant` | Lulus |
 
 # Pemindaian yang Dijalankan di Server
 
@@ -184,9 +187,9 @@ Pemindaian berikut membutuhkan Docker dan dijalankan di server rilis oleh pihak 
 
 | No | Risiko | Dampak | Rekomendasi |
 |---|---|---|---|
-| 1 | `public-api` (port 38007) tanpa auth; `/autogempa` dan `/gempaterkini` membaca event semua organisasi termasuk `source: sandbox` (`services/public-api/repositories/*_repo.py:7`) | Kebocoran data antar-organisasi dan hasil Workbench | Filter `source: live` dan organisasi yang diizinkan, atau tutup port bila tidak dipakai. |
-| 2 | Handler 500 dan reset/ganti password mengembalikan `str(exc)` (`controller_api.py:103`, `user_service.py:141,174`) | Detail internal bocor ke klien | Kembalikan pesan generik; catat detail di log server. |
-| 3 | CORS `allow_origins=["*"]` dengan `allow_credentials=True` (`controller_api.py:47-53`) | Origin mana pun dapat memanggil API dari browser | Batasi ke `PUBLIC_BASE_URL`. |
+| 1 | `public-api` (port 38007) tanpa auth; `/autogempa` dan `/gempaterkini` dahulu ikut membaca event `source: sandbox` | Hasil Workbench organisasi bocor ke feed publik | Diperbaiki: kedua feed hanya membaca event live (`services/public-api/repositories/auto_gempa_repo.py`, tes `services/public-api/tests/test_live_only.py`). Feed ini sengaja publik (event live dari stasiun publik); tutup port bila tidak dipakai. |
+| 2 | Handler 500 dan reset/ganti password dahulu mengembalikan `str(exc)` | Detail internal bocor ke klien | Diperbaiki: pesan generik `INTERNAL_ERROR`, detail hanya di log server (`controller_api.py`, `user_service.py`, tes `test_security_hardening.py`). |
+| 3 | CORS dahulu `allow_origins=["*"]` dengan `allow_credentials=True` | Origin mana pun dapat memanggil API dari browser | Diperbaiki: API hanya menerima origin sendiri; origin tambahan lewat `CORS_ORIGINS` (`controller_api.py`, tes `test_cross_origin_requests_get_no_cors_grant`). |
 | 4 | Mode local: token di cookie yang dapat dibaca JavaScript, tanpa `Secure`, berlaku 24 jam (`web/src/auth/index.ts:21`, `user_service.py:32`) | Token dapat dicuri bila ada XSS | Pakai mode oidc di produksi, atau perpendek umur token. |
 | 5 | HSTS dikomentari; container web hanya HTTP | Password dan token terbaca bila TLS tidak dipasang | Pasang TLS di reverse proxy, lalu aktifkan HSTS. |
 | 6 | Keycloak compose memakai `start-dev` | Tidak layak produksi | Hanya untuk uji; produksi memakai Keycloak divisi terkait dengan TLS. |

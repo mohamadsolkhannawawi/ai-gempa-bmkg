@@ -1,3 +1,4 @@
+import logging
 import os
 import secrets
 from bson import ObjectId
@@ -137,8 +138,9 @@ def user_update_password_service(db, user_id, old_password, new_password, curren
             {"$set": {"password": get_password_hash(pwd_context, new_password), "must_change_password": False}},
         )
         return get_response(True, "update password success", None)
-    except Exception as e:
-        return get_response(False, "update password failed " + str(e), None)
+    except Exception:
+        logging.exception("update password failed")
+        return get_response(False, "update password failed", None)
 
 
 def set_temporary_password(db, user) -> str:
@@ -170,8 +172,9 @@ def user_reset_password_service(db, user_id, current_user):
 
         temporary_password = set_temporary_password(db, user_data)
         return get_response(True, "reset password success", {"temporary_password": temporary_password})
-    except Exception as e:
-        return get_response(False, "reset password failed " + str(e), None)
+    except Exception:
+        logging.exception("reset password failed")
+        return get_response(False, "reset password failed", None)
 
 
 def user_get_detail_me_service(db, current_user):

@@ -44,7 +44,9 @@ app = FastAPI()
 # T24Forecast.Base.metadata.create_all(bind=engine)
 # User.Base.metadata.create_all(bind=engine)
 
-origins = ["*"]
+# The dashboard calls the API on its own origin (nginx / Vite proxy), so cross-origin access
+# is off unless CORS_ORIGINS lists trusted origins.
+origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -95,13 +97,10 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(500)
 async def internal_server_error(request: Request, exc: Exception):
-
+    logging.error("unhandled error on %s", request.url.path, exc_info=exc)
     return JSONResponse(
         status_code=500,
-        content=jsonable_encoder({"success": False,
-            "code": 500,
-            "message" : str(exc),
-        }),
+        content={"status": False, "success": False, "code": "INTERNAL_ERROR", "message": "Terjadi kesalahan pada server"},
     )
 
 @app.middleware("http")

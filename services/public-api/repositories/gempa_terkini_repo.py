@@ -1,10 +1,10 @@
-
-
+from repositories.auto_gempa_repo import LIVE_ONLY
 
 
 def get_gempa_terkini_repo(db):
-  
+
     event_data = db.event.aggregate([
+        {"$match": LIVE_ONLY},
         {
             "$lookup": {
                 "from": "origin",

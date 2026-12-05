@@ -1,10 +1,11 @@
-
-
+# Public feed: live results only, never Workbench (sandbox) runs.
+LIVE_ONLY = {"source": {"$ne": "sandbox"}}
 
 
 def get_auto_gempa_repo(db):
   
     event_data = db.event.aggregate([
+        {"$match": LIVE_ONLY},
         {
             "$lookup": {
                 "from": "origin",
@@ -25,7 +26,7 @@ def get_auto_gempa_repo(db):
             "$limit": 1
         }
     ])
-    event_data = list(event_data)[0]
+    event_data = next(iter(event_data), None)
 
     if event_data:
         # Join dengan magnitude collection berdasarkan magnitude_ids
