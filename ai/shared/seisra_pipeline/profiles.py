@@ -25,3 +25,10 @@ def profiles() -> dict:
 
 def params(stage: str, tier: str) -> dict:
     return profiles()["params"][stage][tier]
+
+
+def unavailable(stage: str, tier: str, doc: dict, reason: str, only=None) -> dict:
+    """{field: reason} for the tier's extra fields (`fields` in tier-profiles) missing from `doc`.
+    `only` limits the check to some of them (e.g. the S fields of an S arrival)."""
+    expected = profiles().get("fields", {}).get(stage, {}).get(tier, [])
+    return {f: reason for f in expected if f not in doc and (only is None or f in only)}

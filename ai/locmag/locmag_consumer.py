@@ -23,7 +23,8 @@ from obspy import UTCDateTime
 
 from seisra_pipeline.context import enabled, result_fields, stage_params
 from seisra_pipeline.meta import execution_meta
-from seisra_pipeline.registry import adapter, keras_path, simulate
+from seisra_pipeline.profiles import unavailable
+from seisra_pipeline.registry import adapter, keras_path
 
 # LocMag per tier (DESIGN §5.2). Every tier uses the CNN on the 8 s, 3-component window each
 # pick carries (P-Pick puts it there, so LocMag also runs when Phase Arrival is off):
@@ -134,7 +135,8 @@ def weighted_mean(estimates, weights):
 def locate(params, picks, tier=None):
     """Location, depth, magnitude and the tier's extra fields."""
     algorithm = params['algorithm']
-    if algorithm in ('cnn_single', 'cnn_scaled'):
+    # one station gives no spread to measure: the error fields are left out (reason min_stations)
+    if algorithm in ('cnn_single', 'cnn_scaled') or len(picks) < 2:
         first = picks[0]
         result = to_estimate(first, predict([window_array(first['window'])], tier)[0])
         if algorithm == 'cnn_single':
@@ -225,10 +227,8 @@ def process_cluster_data(cluster):
     result = (adapter('locmag', tier) or (lambda pr, pk: locate(pr, pk, tier)))(params, picks)
     latency_ms = (time.perf_counter() - started) * 1000
     extra = {k: v for k, v in result.items() if k not in ('longitude', 'latitude', 'depth', 'mag', 'origin_time')}
-    simulated = simulate(ctx, 'locmag', extra, cluster['_id'])
-    if 'mag_uncertainty' in extra:
-        result['mag_uncertainty'] = extra['mag_uncertainty']
-    meta = execution_meta(ctx, 'locmag', metrics={'stations_used': len(picks)}, simulated=simulated,
+    missing = unavailable('locmag', tier, extra, 'min_stations' if len(picks) < 2 else 'not_computed')
+    meta = execution_meta(ctx, 'locmag', metrics={'stations_used': len(picks)}, unavailable=missing,
                           latency_ms=latency_ms)
     magnitude = {'type': 'Mw', 'value': round(result['mag'], 2), 'modified_by': None}
     if 'mag_uncertainty' in result:

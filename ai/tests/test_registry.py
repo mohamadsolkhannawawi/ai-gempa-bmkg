@@ -1,4 +1,4 @@
-"""Model registry and simulated tier output (DESIGN §5.4, PRD D9)."""
+"""Model registry and the tier fields a result could not compute (DESIGN §5.4, PRD D10)."""
 import copy
 
 from bson import ObjectId
@@ -6,59 +6,26 @@ from bson import ObjectId
 from conftest import ctx, load_worker
 from seisra_pipeline import registry
 from seisra_pipeline.meta import execution_meta
-from seisra_pipeline.profiles import profiles
+from seisra_pipeline.profiles import profiles, unavailable
 
 association = load_worker("association/association_consumer.py", "association_consumer_registry")
 
 
-def test_live_is_never_simulated_without_the_demo_flag(monkeypatch):
-    monkeypatch.delenv("SIMULATE_TIERS", raising=False)
-    doc = {}
-    assert registry.simulate(ctx(locmag="high"), "locmag", doc, "c1") == [] and doc == {}
+def test_unavailable_lists_only_missing_tier_fields():
+    assert unavailable("p_pick", "low", {}, "no_window") == {}  # low reports no extra field
+    assert unavailable("locmag", "high", {"erh_km": 1.2}, "min_stations") == {"erz_km": "min_stations", "mag_uncertainty": "min_stations"}
+    assert unavailable("phase_arrival", "extra_high", {}, "s_single_band", only=("dt_s",)) == {"dt_s": "s_single_band"}
 
 
-def test_demo_flag_simulates_live(monkeypatch):
-    monkeypatch.setenv("SIMULATE_TIERS", "1")
-    doc = {}
-    added = registry.simulate(ctx(locmag="high"), "locmag", doc, "c1")
-    assert set(added) == {"erh_km", "erz_km", "mag_uncertainty"} and 3 <= doc["erh_km"] <= 15
-
-
-def test_sandbox_fills_only_missing_fields_and_is_deterministic():
-    the_ctx = ctx(source="sandbox", run_id="r1", locmag="extra_high")
-    real = {"erh_km": 1.23}
-    added = registry.simulate(the_ctx, "locmag", real, "c1")
-    assert real["erh_km"] == 1.23 and "erh_km" not in added  # a computed value is never replaced
-    assert set(real["error_ellipse"]) == {"major_km", "minor_km", "azimuth_deg"} and real["confidence_level"] == 0.9
-    again = {"erh_km": 1.23}
-    registry.simulate(the_ctx, "locmag", again, "c1")
-    assert again == real
-
-
-def test_tiers_differ_and_low_adds_nothing():
-    sandbox = dict(source="sandbox", run_id="r1")
-    low, xh = {}, {}
-    assert registry.simulate(ctx(**sandbox, p_pick="low"), "p_pick", low, "s|t") == [] and low == {}
-    registry.simulate(ctx(**sandbox, p_pick="extra_high"), "p_pick", xh, "s|t")
-    assert {"confidence", "pick_quality", "snr_db", "uncertainty_sec"} <= set(xh)
-
-
-def test_phase_arrival_profile_is_per_phase():
-    the_ctx = ctx(source="sandbox", run_id="r1", phase_arrival="extra_high")
-    p, s = {}, {}
-    registry.simulate(the_ctx, "phase_arrival", p, "pk", part="P")
-    registry.simulate(the_ctx, "phase_arrival", s, "pk", part="S")
-    assert set(p) == {"dt_p"} and set(s) == {"dt_s"}
-    assert registry.simulate(the_ctx, "phase_arrival", {}, "pk") == []  # no part: nothing applies
-
-
-def test_execution_meta_records_simulated_fields_latency_and_scenario():
-    meta = execution_meta(ctx(source="sandbox", locmag="high"), "locmag", simulated=["erz_km", "erh_km"],
-                          latency_ms=12.345, scenario=True)
-    assert meta["simulated"] == {"locmag": ["erh_km", "erz_km"]} and meta["latency_ms"] == {"locmag": 12.3}
-    assert meta["scenario"] is True
+def test_execution_meta_records_unavailable_fields_and_latency():
+    meta = execution_meta(ctx(locmag="high"), "locmag", unavailable={"erz_km": "min_stations"}, latency_ms=12.345)
+    assert meta["unavailable"] == {"locmag": {"erz_km": "min_stations"}} and meta["latency_ms"] == {"locmag": 12.3}
     plain = execution_meta(ctx(locmag="high"), "locmag")
-    assert "simulated" not in plain and "latency_ms" not in plain and "scenario" not in plain
+    assert "unavailable" not in plain and "latency_ms" not in plain and "simulated" not in plain
+
+
+def test_profiles_carry_no_simulation():
+    assert "simulation" not in profiles() and "scenario" not in profiles()
 
 
 def test_registered_model_file_and_python_adapter(tmp_path, monkeypatch):
@@ -78,7 +45,7 @@ def test_registered_model_file_and_python_adapter(tmp_path, monkeypatch):
     assert registry.adapter("association", "medium") is None
 
 
-def test_association_extra_high_is_usable_and_simulated_in_workbench():
+def test_association_extra_high_computes_its_score():
     association.cluster_col.delete_many({})
     for i, code in enumerate(("AAA", "BBB", "CCC")):
         association.db.station.update_one({"network": "IA", "code": code},
@@ -88,6 +55,7 @@ def test_association_extra_high_is_usable_and_simulated_in_workbench():
         association.consume_pick({"station_id": str(ObjectId()), "network": "IA", "station": code, "pipeline_ctx": the_ctx,
                                   "picks": [{"_id": str(ObjectId()), "timestamp": f"2026-12-04T01:00:{10 + i:02d}Z"}]})
     saved = association.cluster_col.find_one({"run_id": "run-x"})
-    assert saved["n_stations"] == 3 and 0.8 <= saved["association_probability"] <= 0.99
-    assert saved["execution_meta"]["simulated"] == {"association": ["association_probability"]}
+    # DBSCAN chains neighbours, so the outer picks can lie beyond eps of the median origin
+    assert saved["n_stations"] == 3 and 0 < saved["association_score"] <= 1
+    assert "association_probability" not in saved and "unavailable" not in saved["execution_meta"]
     assert "latency_ms" in saved["execution_meta"]
