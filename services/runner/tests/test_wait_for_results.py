@@ -12,29 +12,55 @@ import runner  # noqa: E402
 
 
 def test_waits_for_the_consumer_then_for_counts_to_settle(monkeypatch):
-    record = SimpleNamespace(partition=0, offset=41)
     lag = iter([False, False, True])
     counts = iter([{"pick": 2}, {"pick": 5}, {"pick": 5}])
     sleeps = []
-    monkeypatch.setattr(runner, "consumed", lambda r: next(lag))
+    monkeypatch.setattr(runner, "consumed", lambda last: next(lag))
     monkeypatch.setattr(runner, "result_counts", lambda run_id: next(counts))
     monkeypatch.setattr(runner.time, "sleep", sleeps.append)
-    runner.wait_for_results("run_x", record)
+    runner.wait_for_results("run_x", {0: 41})
     assert sleeps == [5, 5, runner.SETTLE_SEC, runner.QUIET_SEC, runner.QUIET_SEC]
 
 
-def test_committed_offset_must_pass_the_last_message(monkeypatch):
+def test_committed_offset_must_pass_the_last_message_on_every_partition(monkeypatch):
     class Admin:
         def __init__(self, **_):
             pass
 
         def list_consumer_group_offsets(self, group):
-            return {runner.TopicPartition(runner.WAVEFORM_TOPIC, 0): SimpleNamespace(offset=42)}
+            return {runner.TopicPartition(runner.WAVEFORM_TOPIC, 0): SimpleNamespace(offset=42),
+                    runner.TopicPartition(runner.WAVEFORM_TOPIC, 1): SimpleNamespace(offset=7),
+                    runner.TopicPartition("other_topic", 2): SimpleNamespace(offset=99)}
 
         def close(self):
             pass
 
     monkeypatch.setattr(runner, "KafkaAdminClient", Admin)
-    assert runner.consumed(SimpleNamespace(partition=0, offset=41))
-    assert not runner.consumed(SimpleNamespace(partition=0, offset=42))
-    assert not runner.consumed(SimpleNamespace(partition=1, offset=0))
+    assert runner.consumed({0: 41, 1: 6})
+    assert not runner.consumed({0: 41, 1: 7})
+    assert not runner.consumed({0: 42})
+    assert not runner.consumed({2: 0})
+
+
+def test_publish_keys_waveform_by_station_and_reports_last_offset_per_partition(monkeypatch):
+    sent = []
+
+    class Producer:
+        def send(self, topic, value, key=None):
+            sent.append((topic, key))
+            meta = SimpleNamespace(partition=0 if key == b"GE.BKB" else 1, offset=len(sent))
+            return SimpleNamespace(get=lambda timeout: meta)
+
+        def flush(self):
+            pass
+
+    msg = lambda sta: {"network": "GE", "station": sta}  # noqa: E731
+    monkeypatch.setattr(runner, "producer", Producer(), raising=False)
+    monkeypatch.setattr(runner, "db", SimpleNamespace(analysis_runs=SimpleNamespace(update_one=lambda *a: None)))
+    monkeypatch.setattr(runner, "context", lambda run: {})
+    monkeypatch.setattr(runner, "chunks", lambda s: [(0, msg("BKB")), (1, msg("LUWI")), (2, msg("BKB"))])
+    monkeypatch.setattr(runner, "external_picks", lambda *a: [])
+    monkeypatch.setattr(runner, "external_clusters", lambda *a: [])
+    monkeypatch.setattr(runner, "SPEEDUP", 1e9)
+    assert runner.publish({"_id": 1}, None) == {0: 3, 1: 2}
+    assert [k for _, k in sent] == [b"GE.BKB", b"GE.LUWI", b"GE.BKB"]

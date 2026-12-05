@@ -150,7 +150,7 @@ def get_waveform_data_end_day(fdsn_url, network, station, channel):
                             # st.write(path+"/"+file_waveform_times1[1]+"_"+file_waveform_times2[0]+"_"+network+"."+station+"."+channel+".mseed", format="MSEED")
                         
                              # Send a message
-                    producer.send('waveform_seedlink',json.dumps (json_string))
+                    producer.send('waveform_seedlink',json.dumps (json_string), key=f"{st[0].stats.network}.{st[0].stats.station}".encode())
                             # Ensure all messages are sent and then close the producer
                     producer.flush()
 

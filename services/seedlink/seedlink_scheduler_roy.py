@@ -187,7 +187,9 @@ class MySeedLinkClient(EasySeedLinkClient):
             }
 
             # Send a message
-            producer.send(WAVEFORM_TOPIC, json.dumps(json_string).encode())
+            # keyed by station: its records stay in order on one partition while consumers scale out
+            producer.send(WAVEFORM_TOPIC, json.dumps(json_string).encode(),
+                          key=f"{trace.stats.network}.{trace.stats.station}".encode())
             
             # Ensure all messages are sent and then close the producer
             producer.flush()
