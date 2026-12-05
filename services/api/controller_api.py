@@ -5,10 +5,8 @@ from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.concurrency import iterate_in_threadpool
-from passlib.context import CryptContext
 from datetime import date,timedelta
 from dotenv import load_dotenv
-from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 import routes.origin_routes
@@ -28,6 +26,7 @@ import routes.wadati_routes
 import routes.arrival_katalog_routes
 import routes.pipeline_routes
 import routes.org_routes
+import routes.auth_routes
 import routes.billing_routes
 import routes.station_org_routes
 import routes.run_routes
@@ -41,8 +40,6 @@ import os
 
 load_dotenv()
 app = FastAPI()
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 # User.Base.metadata.create_all(bind=engine)
 # T24Forecast.Base.metadata.create_all(bind=engine)
 # User.Base.metadata.create_all(bind=engine)
@@ -72,16 +69,12 @@ app.include_router(routes.arrival_katalog_routes.router)
 app.include_router(routes.pipeline_routes.router)
 app.include_router(routes.org_routes.router)
 app.include_router(routes.org_routes.public_router)
+app.include_router(routes.auth_routes.router)
 app.include_router(routes.billing_routes.router)
 app.include_router(routes.billing_routes.admin_router)
 app.include_router(routes.station_org_routes.router)  # after station_routes: legacy exact paths match first
 app.include_router(routes.run_routes.router)
 
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
-if not SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY is not set (see .env.example)")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -122,8 +115,8 @@ async def add_process_time_header(request: Request, call_next):
     today = date.today()
     today_date = today.strftime("%d-%b-%Y")
     trace_id = my_random_string()
-    log = "\n"+ str(datetime.datetime.now()) +" Request "+trace_id+" : "+ request.url._url+", "+request.method+", "+ request.client.host+ ", "+request.headers.get('User-Agent')
-    log += "\n"+ str(datetime.datetime.now()) +" Response "+trace_id+" : "+ response_body[0].decode()
+    log = "\n"+ str(datetime.datetime.now()) +" Request "+trace_id+" : "+ request.url._url+", "+request.method+", "+ request.client.host+ ", "+str(request.headers.get('User-Agent'))
+    log += "\n"+ str(datetime.datetime.now()) +" Response "+trace_id+" : "+ b"".join(response_body).decode(errors="replace")  # 204 responses have no body
     log += "\n"+ str(datetime.datetime.now()) +" Response Time "+trace_id+" : "+ str(int(process_time*1000))+"\n"
     # log += "\nTimestamp "+trace_id+" : "+ str(datetime.datetime.now())+"\n"
     os.makedirs('./logs', exist_ok=True)

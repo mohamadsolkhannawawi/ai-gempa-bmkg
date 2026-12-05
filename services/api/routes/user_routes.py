@@ -1,9 +1,7 @@
 from fastapi import APIRouter, Depends, status, Request, File, Form, UploadFile
-from auth import get_current_user
+from auth import get_current_user, local_auth_only
 from fastapi.exceptions import HTTPException
 from fastapi.security import OAuth2PasswordBearer
-from passlib.context import CryptContext
-from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 from configuration.database import get_database_connection
 from dotenv import load_dotenv
@@ -19,13 +17,6 @@ import os
 from services.station_service import station_add_to_user_service
 
 # exception and validation
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
-if not SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY is not set (see .env.example)")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
 
 origins = ["*"]
@@ -56,7 +47,7 @@ router = APIRouter(prefix="/api/v1/user")
 
 
 ################################## GET ALL SERVER ##################################
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(local_auth_only)])
 async def user_login(
     request: Request,
 ):
@@ -71,7 +62,7 @@ async def user_login(
     return response
 
 
-@router.post("/register")
+@router.post("/register", dependencies=[Depends(local_auth_only)])
 async def user_register(
     request: Request,
     current_user: dict = Depends(get_current_user),
@@ -91,7 +82,7 @@ async def user_register(
 
 
 ################################## GET ALL SERVER ##################################
-@router.put("/updatepassword")
+@router.put("/updatepassword", dependencies=[Depends(local_auth_only)])
 async def user_update_password(
     request: Request, current_user: dict = Depends(get_current_user)
 ):
@@ -109,7 +100,7 @@ async def user_update_password(
     return response
 
 
-@router.put("/resetpassword")
+@router.put("/resetpassword", dependencies=[Depends(local_auth_only)])
 async def user_reset_password(
     request: Request, current_user: dict = Depends(get_current_user)
 ):

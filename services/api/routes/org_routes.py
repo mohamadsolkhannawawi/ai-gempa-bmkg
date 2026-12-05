@@ -9,8 +9,9 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import APIRouter, Body, Depends
 
-from auth import ADMIN_ROLES, ROLES, get_current_user, require_role
+from auth import ADMIN_ROLES, AUTH_PROVIDER, ROLES, get_current_user, local_auth_only, require_role
 from configuration.database import get_db
+from services import user_directory
 from services.org_service import create_org
 from services.user_service import pwd_context, set_temporary_password
 from utils.errors import ApiError, forbidden, not_found, validation
@@ -121,6 +122,11 @@ async def update_member(member_id: str, body: dict = Body(...), user: dict = Dep
         update["is_active"] = bool(body["is_active"])
     if not update:
         raise validation("Tidak ada perubahan")
+    if member.get("idp_sub"):  # Keycloak is the source of truth; the mirror follows
+        if "role" in update:
+            user_directory.set_role(member["idp_sub"], update["role"])
+        if "is_active" in update:
+            user_directory.set_active(member["idp_sub"], update["is_active"])
     db.user.update_one({"_id": member["_id"]}, {"$set": update})
     return get_response(True, "anggota diperbarui", _member({**member, **update}))
 
@@ -132,6 +138,8 @@ async def deactivate_member(member_id: str, user: dict = Depends(require_role(*A
     member = _load_member(db, user, member_id)
     if member["_id"] == user["_id"]:
         raise forbidden("Akun Anda sendiri tidak dapat dinonaktifkan")
+    if member.get("idp_sub"):
+        user_directory.set_active(member["idp_sub"], False)
     db.user.update_one({"_id": member["_id"]}, {"$set": {"is_active": False}})
     return get_response(True, "anggota dinonaktifkan", None)
 
@@ -140,6 +148,9 @@ async def deactivate_member(member_id: str, user: dict = Depends(require_role(*A
 async def reset_member_password(member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     member = _load_member(db, user, member_id)
+    if member.get("idp_sub"):
+        user_directory.reset_password(member["idp_sub"])
+        return get_response(True, "email atur ulang password dikirim", None)
     return get_response(True, "password sementara dibuat", {"temporary_password": set_temporary_password(db, member)})
 
 
@@ -178,6 +189,8 @@ async def create_invite(body: dict = Body(...), user: dict = Depends(require_rol
     if role == "superadmin":
         raise forbidden("Superadmin tidak diundang lewat organisasi")
     org_id = _target_org(user, body.get("org_id"))
+    if AUTH_PROVIDER == "oidc":
+        return _invite_keycloak(db, user, org_id, target.lower(), role)
     token = secrets.token_urlsafe(32)
     invite = {
         "org_id": org_id,
@@ -197,6 +210,31 @@ async def create_invite(body: dict = Body(...), user: dict = Depends(require_rol
     return get_response(True, "undangan dibuat", {"_id": str(invite_id), "link": link, "expires_at": invite["expires_at"]})
 
 
+def _invite_keycloak(db, actor, org_id, email, role):
+    """oidc mode: the account is created in Keycloak right away and mirrored here."""
+    if not EMAIL_RE.match(email):
+        raise validation("Undangan Keycloak memakai email")
+    org = db.organizations.find_one({"_id": org_id}, {"slug": 1}) or {}
+    idp_sub = user_directory.invite(org.get("slug"), email, role)
+    member = {
+        "username": email,
+        "email": email,
+        "role": role,
+        "org_id": org_id,
+        "idp": "oidc",
+        "idp_sub": idp_sub,
+        "is_active": True,
+        "invited_by": actor["_id"],
+        "region": "Indonesia",
+        "modules": [],
+        "stations": [],
+        "disable_stations": [],
+        "created_at": _now(),
+    }
+    member["_id"] = db.user.insert_one(member).inserted_id
+    return get_response(True, "akun dibuat, email aktivasi dikirim", _member(member))
+
+
 @router.delete("/invites/{invite_id}")
 async def revoke_invite(invite_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
@@ -208,7 +246,7 @@ async def revoke_invite(invite_id: str, user: dict = Depends(require_role(*ADMIN
     return get_response(True, "undangan dibatalkan", None)
 
 
-@public_router.post("/accept-invite")
+@public_router.post("/accept-invite", dependencies=[Depends(local_auth_only)])
 async def accept_invite(body: dict = Body(...)):
     db = get_db()
     invite = db.invites.find_one({"token_hash": _hash(str(body.get("token", "")))})
@@ -279,7 +317,7 @@ async def update_settings(body: dict = Body(...), user: dict = Depends(require_r
 # ------------------------------------------------------------------ self-signup
 
 
-@public_router.post("/signup")
+@public_router.post("/signup", dependencies=[Depends(local_auth_only)])
 async def signup(body: dict = Body(...)):
     if os.getenv("ALLOW_SELF_SIGNUP", "false").lower() != "true":
         raise not_found()
@@ -321,7 +359,7 @@ async def signup(body: dict = Body(...)):
     return get_response(True, "periksa email untuk verifikasi", None)
 
 
-@public_router.post("/verify-email")
+@public_router.post("/verify-email", dependencies=[Depends(local_auth_only)])
 async def verify_email(body: dict = Body(...)):
     db = get_db()
     user = db.user.find_one({"verify_token_hash": _hash(str(body.get("token", "")))})
