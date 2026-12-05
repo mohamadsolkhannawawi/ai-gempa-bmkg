@@ -9,6 +9,7 @@ Without --mseed it downloads a real earthquake from the GEOFON FDSN service (nee
 It creates its own organizations (prefix `e2e-`), so live data of other organizations is untouched.
 Exit code 0 = every check passed."""
 import argparse
+import csv
 import io
 import json
 import os
@@ -89,14 +90,19 @@ def fetch_event():
             if len({tr.stats.channel[-1] for tr in st}) < 3:
                 continue
             stream += st
-            rows.append(f"{station.code},{station.site.name or station.code},{network.code},\"['BHZ','BHN','BHE']\","
-                        f"{station.longitude},{station.latitude},{station.elevation},,,")
+            rows.append([station.code, station.site.name or station.code, network.code, "['BHZ','BHN','BHE']",
+                         station.longitude, station.latitude, station.elevation, "", "", ""])
     if len(rows) < 3:
         raise SystemExit("could not download 3 stations with 3 components; pass --mseed and --stations instead")
     buffer = io.BytesIO()
     stream.write(buffer, format="MSEED")
-    stations_csv = "code,name,network,channel,longitude,latitude,elevation,location,server_seedlink,server_fdsn\n" + "\n".join(rows) + "\n"
-    return buffer.getvalue(), stations_csv
+    # csv module: GEOFON site names contain commas ("Bukit Kototabang, Indonesia")
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["code", "name", "network", "channel", "longitude", "latitude", "elevation", "location",
+                     "server_seedlink", "server_fdsn"])
+    writer.writerows(rows)
+    return buffer.getvalue(), out.getvalue()
 
 
 def zip_upload(mseed_bytes, stations_csv):
@@ -244,6 +250,11 @@ def credits_and_fallback(admin, org_id, org_admin):
 
     db = get_db()
     oid = ObjectId(org_id)
+    # a live lane exists only for organizations with enabled stations (lane_service.desired_lanes)
+    catalog = need(*call("GET", "/station/catalog?limit=2", org_admin), "station catalog")["stations"]
+    for station in catalog:
+        status, body = call("PUT", f"/station/org/{station['_id']}", org_admin, {"enabled": True})
+        check(f"enable station {station.get('code')} for the organization", status == 200, body)
     left = billing_service.balance(db, oid)["left"]
     billing_service.charge(db, oid, left + 1000, "live", ref="e2e-drain")
     credit_guard(db)
