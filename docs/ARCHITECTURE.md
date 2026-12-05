@@ -63,7 +63,7 @@ Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Pengecuali
 | `api` | `services/api/` | REST API (`controller_api_app.py`); seed admin & stasiun saat start (`entrypoint.sh`). |
 | `ws-general` | `services/api/` | WebSocket event, pick, arrival pick (`controller_web_socket.py`). |
 | `ws-waveform` | `services/api/` | Socket.IO waveform live dari Redis (`controller_web_socket_redis.py`). |
-| `seedlink` | `services/seedlink/` | Menarik stream SeedLink → Kafka; replika membagi daftar stasiun. |
+| `seedlink` | `services/seedlink/` | Menarik stream SeedLink → Kafka; replika membagi daftar stasiun. Daftar = gabungan `org_stations` aktif; perubahan memicu restart otomatis dalam 60 s. |
 | `archiver` | `services/archiver/` | Menulis waveform ke `/archive`. |
 | `record-stream` | `services/record-stream/` | Menyajikan potongan waveform dari archive. |
 | `fdsn`, `fdsn-api` | `services/fdsn/` | Mengisi celah archive dari FDSN dan melayani query gaya FDSN. |
