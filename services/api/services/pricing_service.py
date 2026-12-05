@@ -10,11 +10,17 @@ from pathlib import Path
 HOURS_PER_MONTH = 720
 MILLI = 1000
 
-_CANDIDATES = [
-    os.getenv("TIER_PROFILES_PATH", ""),
-    "/shared/tier-profiles.json",  # mounted by compose
-    str(Path(__file__).resolve().parents[3] / "shared" / "tier-profiles.json"),  # repo checkout
-]
+def _candidates(here: Path) -> list:
+    # The image puts this file at /app/services/ (only 2 parents), a repo checkout deeper:
+    # look for shared/ next to every parent instead of a fixed depth.
+    return [
+        os.getenv("TIER_PROFILES_PATH", ""),
+        "/shared/tier-profiles.json",  # mounted by compose
+        *(str(parent / "shared" / "tier-profiles.json") for parent in here.parents),  # repo checkout
+    ]
+
+
+_CANDIDATES = _candidates(Path(__file__).resolve())
 
 
 @lru_cache(maxsize=1)
