@@ -67,6 +67,7 @@ See [docs/local-development.md](docs/local-development.md) for working against t
 campus server, and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how data flows.
 Planned work is described in [docs/PRD.md](docs/PRD.md),
 [docs/DESIGN.md](docs/DESIGN.md) and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+The demo script (accounts, presentation flow, UI checklist) is [docs/DEMO.md](docs/DEMO.md).
 
 ## Retention
 
