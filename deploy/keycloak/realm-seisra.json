@@ -1,0 +1,219 @@
+{
+  "realm": "seisra",
+  "displayName": "Seisra",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "passwordPolicy": "length(8)",
+  "roles": {
+    "client": {
+      "seisra-api": [
+        {
+          "name": "superadmin",
+          "description": "Seisra platform administrator"
+        },
+        {
+          "name": "org_admin",
+          "description": "Organization administrator"
+        },
+        {
+          "name": "operator",
+          "description": "Organization operator"
+        },
+        {
+          "name": "viewer",
+          "description": "Read-only member"
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "name": "orgs",
+      "subGroups": [
+        {
+          "name": "seisra-default"
+        },
+        {
+          "name": "bmkg-demo"
+        }
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "seisra-web",
+      "name": "Seisra dashboard",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${SEISRA_WEB_URL}/*"
+      ],
+      "webOrigins": [
+        "${SEISRA_WEB_URL}"
+      ],
+      "rootUrl": "${SEISRA_WEB_URL}",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${SEISRA_WEB_URL}/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "seisra-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "seisra-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "seisra-api",
+      "name": "Seisra API (audience and roles only)",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "seisra-admin",
+      "name": "Seisra user directory (service account)",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_ADMIN_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-seisra-admin",
+      "enabled": true,
+      "serviceAccountClientId": "seisra-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-groups",
+          "view-clients"
+        ]
+      }
+    },
+    {
+      "username": "kc_superadmin",
+      "enabled": true,
+      "email": "superadmin@seisra.test",
+      "emailVerified": true,
+      "firstName": "kc_superadmin",
+      "lastName": "Seisra",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_TEST_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "seisra-api": [
+          "superadmin"
+        ]
+      },
+      "groups": [
+        "/orgs/seisra-default"
+      ]
+    },
+    {
+      "username": "kc_org_admin",
+      "enabled": true,
+      "email": "org-admin@seisra.test",
+      "emailVerified": true,
+      "firstName": "kc_org_admin",
+      "lastName": "Seisra",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_TEST_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "seisra-api": [
+          "org_admin"
+        ]
+      },
+      "groups": [
+        "/orgs/bmkg-demo"
+      ]
+    },
+    {
+      "username": "kc_operator",
+      "enabled": true,
+      "email": "operator@seisra.test",
+      "emailVerified": true,
+      "firstName": "kc_operator",
+      "lastName": "Seisra",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_TEST_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "seisra-api": [
+          "operator"
+        ]
+      },
+      "groups": [
+        "/orgs/bmkg-demo"
+      ]
+    },
+    {
+      "username": "kc_viewer",
+      "enabled": true,
+      "email": "viewer@seisra.test",
+      "emailVerified": true,
+      "firstName": "kc_viewer",
+      "lastName": "Seisra",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KEYCLOAK_TEST_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "clientRoles": {
+        "seisra-api": [
+          "viewer"
+        ]
+      },
+      "groups": [
+        "/orgs/bmkg-demo"
+      ]
+    }
+  ]
+}

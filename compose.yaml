@@ -213,6 +213,26 @@ services:
     ports: ["${WEB_PORT:-8080}:80"]
     depends_on: [api, ws-general, ws-waveform, record-stream]
 
+  # ------------------------------------------------------------- identity
+  # Test Keycloak for the oidc integration (PRD D11, docs/keycloak-integration.md). Production
+  # uses the other division's Keycloak; start this one with `--profile keycloak`.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6.4
+    command: ["start-dev", "--import-realm"]
+    restart: unless-stopped
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_BOOTSTRAP_PASSWORD:-}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:38008}   # token `iss` = what the browser sees
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"                        # the API may call http://keycloak:8080
+      # placeholders filled into realm-seisra.json on import
+      SEISRA_WEB_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      KEYCLOAK_TEST_PASSWORD: ${KEYCLOAK_TEST_PASSWORD:-}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-}
+    ports: ["${KEYCLOAK_PORT:-38008}:8080"]
+    volumes: ["./deploy/keycloak:/opt/keycloak/data/import:ro"]
+    profiles: [keycloak]
+
 volumes:
   kafka-data:
   mongo-data:
