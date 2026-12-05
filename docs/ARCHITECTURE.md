@@ -183,15 +183,15 @@ Fase yang tidak berjalan dicatat di `execution_meta.stages_skipped`.
 | `profiles.py` | Resolver `(stage, tier) → params`, dibaca dari `shared/tier-profiles.json`. |
 | `context.py` | Parse/validasi `pipeline_ctx`, prefix key Redis per lane, cache profil lane. |
 | `buffer.py` | `StationBuffer`: buffer waveform 20 Hz per scope/stasiun di `redis-ai`. |
-| `meta.py` | Builder `execution_meta` (termasuk `latency_ms`, `simulated`, `scenario`). |
-| `registry.py` | Model terdaftar per (fase, tier) dari `models` + `MODELS_DIR`, adapter Python, dan simulasi field (PRD D9, DESIGN §5.4). |
+| `meta.py` | Builder `execution_meta` (termasuk `latency_ms`, `model_variants`, `unavailable`). |
+| `registry.py` | Model terdaftar per (fase, tier) dari `models` + `MODELS_DIR`, dan adapter Python (DESIGN §5.4). |
 
 Pemilihan algoritma per tier ada di tiap worker, berdasarkan `params[stage][tier].algorithm`
 (mis. `aic`, `aic+cnn`, `ar_pick`, `dbscan_traveltime`, `cnn_bootstrap`). Model khusus baru
 (F6) **tidak** perlu mengubah worker: file `.h5` atau adapter Python ditaruh di `./models`
 (di-mount ke `/models`, read-only) dan didaftarkan di `models` pada `shared/tier-profiles.json`;
-`registry` memakainya sebelum algoritma bawaan. Simulasi field hanya aktif untuk sandbox atau
-`SIMULATE_TIERS=1`.
+`registry` memakainya sebelum algoritma bawaan. Tidak ada nilai simulasi (PRD D10); field tier
+yang tidak terhitung dicatat di `execution_meta.unavailable`.
 
 - `shared/tier-profiles.json` di root repo adalah **satu sumber** profil tier. Dipakai oleh
   worker AI, API (`PricingService`, compiler), dan fixture `dev:preview`.
@@ -212,9 +212,8 @@ Pemilihan algoritma per tier ada di tiap worker, berdasarkan `params[stage][tier
   waveform yang dipotong runner dari data unggahan.
 - Sebelum publish, runner menyimpan input (20 Hz) ke `/archive/runs/{run_id}/input.mseed`
   untuk `GET /runs/{id}/waveform`.
-- Setelah publish + `RUNNER_SETTLE_SEC`, runner menjalankan skenario (`scenario.fill`, hanya
-  bila `RUNNER_SCENARIO=1` dan ada koleksi run yang kosong), menghitung hasil, dan menandai
-  `done`; gagal → `failed`, kredit dikembalikan job `settle_runs`.
+- Setelah publish + `RUNNER_SETTLE_SEC`, runner menghitung hasil, mencatat alasan fase kosong
+  di `progress.empty`, dan menandai `done`; gagal → `failed`, kredit dikembalikan job `settle_runs`.
 - Unggahan dan folder run dihapus setelah 30 hari (`scripts/prune.sh`).
 
 ### 4.7 Auth & isolasi
@@ -284,9 +283,8 @@ berubah ketika invoice berstatus `paid`, sehingga menambah gateway tidak menguba
   API (38007).
 - Server kampus `riset-01` adalah sistem bersama. Lihat [local-development.md](local-development.md)
   dan [AGENTS.md](../AGENTS.md).
-- Mode demo (PRD D9): `SIMULATE_TIERS=1` di `.env` menambah nilai simulasi ke hasil live
-  (default `0`); `RUNNER_SCENARIO=0` mematikan skenario Workbench. Folder `./models` (isi
-  di-gitignore kecuali `README.md`) berisi model terlatih per tier.
+- Folder `./models` (isi di-gitignore kecuali `README.md`) berisi model terlatih per tier
+  ([PLAN_MODEL.md](PLAN_MODEL.md)).
 - Celah yang diketahui:
   - MongoDB 4.4 sudah end-of-life.
   - `seedlink`/`archiver` membaca nomor replika lewat Docker socket.

@@ -19,12 +19,12 @@ Tampilan belum dicek menyeluruh di browser; panduan ini sekaligus menjadi daftar
 | **Plan** | Gratis (5 stasiun, s.d. Medium), Basic (15, s.d. High), Pro (40, s.d. Extra High), Institusi (kontrak). |
 | **Kredit** | jam-stasiun × bobot tier fase aktif. Habis → pipeline live turun ke Low (fallback), Workbench berhenti. |
 | **Badge "Preview"** | Model khusus tier itu belum lulus benchmark; kredit dihitung seperti tier di bawahnya. |
-| **Badge "Simulasi"** | Field tier yang belum dihitung model AI diisi nilai simulasi (mode demo, PRD D9). Akan hilang begitu model `.h5` per tier didaftarkan. |
-| **Badge "Skenario"** | Hasil contoh Workbench saat algoritma tidak menemukan apa pun di data. Tidak pernah dipakai untuk data live. |
+| **Badge "n tak dihitung"** | Field tier yang tidak bisa dihitung untuk data itu (mis. tanpa kanal horizontal), dengan alasannya di tooltip (PRD D10). Tidak ada angka simulasi. |
+| **Mesin** | Tooltip chip tier dan halaman run menyebut algoritma bawaan atau model terdaftar yang dipakai tiap fase. |
 | **Workbench vs live** | Workbench = analisis data unggahan (sandbox). Hasilnya **tidak** muncul di halaman live (Beranda, Gempa, Locator). |
 
-Sampaikan terus terang: angka "Simulasi" bukan hasil model; tujuannya membuktikan setiap
-pilihan fase dan tier sudah mengalir sampai tampilan, sehingga model baru tinggal dipasang.
+Sampaikan terus terang: tier saat ini dibedakan oleh algoritma klasik; model AI per tier
+menyusul lewat registry (docs/PLAN_MODEL.md) tanpa mengubah tampilan.
 
 ---
 
@@ -37,8 +37,6 @@ Di `~/GEMPA/ai-gempa-bmkg/.env` pastikan:
 | Variabel | Nilai demo |
 |---|---|
 | `SEED_DEMO_PASSWORD` | password akun demo (min. 8 karakter) |
-| `SIMULATE_TIERS` | `1` (data live ikut diberi field simulasi + banner demo) |
-| `RUNNER_SCENARIO` | `1` |
 | `ALLOW_SELF_SIGNUP` | `true` (untuk demo daftar organisasi baru) |
 
 Setelah mengubah `.env`:
@@ -126,8 +124,7 @@ harus terlihat; centang di §6 bila sesuai.
 1. Login `demo_operator`.
 2. **Beranda (`/`)**: kartu **Plan & Kredit** (plan Pro, sisa kredit, perkiraan habis, tier
    pipeline aktif) dan kartu gempa terbaru dengan chip tier.
-3. Banner info demo di atas halaman (karena `SIMULATE_TIERS=1`).
-4. **Trace (`/trace-view`)**: waveform live stasiun; di header ada chip tier pipeline
+3. **Trace (`/trace-view`)**: waveform live stasiun; di header ada chip tier pipeline
    organisasi (`P-Pick · Medium`, dst.).
 
 > Data live bergantung pada stasiun yang online dan gempa nyata. Jika Beranda/Gempa masih
@@ -181,7 +178,7 @@ harus terlihat; centang di §6 bila sesuai.
 | Kartu run | tier per fase, kredit terpakai (Hemat 0,6 vs Presisi 2,1) |
 | Tabel per fase A vs B | Pick, confidence rata-rata (hanya B), latensi tiap fase, Arrival P/S (S hanya B), Cluster, stasiun per cluster, Event, Magnitudo, ERH (hanya B) |
 | Fase mati | baris bertuliskan "fase mati" |
-| Catatan | daftar field "Simulasi" dan fase "Skenario" bila ada |
+| Catatan | mesin per fase, field yang tidak dihitung beserta alasan, alasan fase kosong |
 | Waveform | pilih stasiun; garis P dan S; run B garis putus-putus |
 | Tabel event | waktu asal, posisi, kedalaman (A: tetap 10 km), magnitudo, ketidakpastian (B), badge tier |
 | Tabel pick & arrival | per stasiun; "Phase Arrival mati" bila fase dimatikan |
@@ -321,8 +318,6 @@ screenshot.
 ## 8. Setelah demo
 
 - Kembalikan pipeline BMKG Demo ke **Standard** bila diubah.
-- Mode demo bisa tetap aktif. Untuk mematikan: `SIMULATE_TIERS=0` lalu
-  `docker compose --profile all up -d --force-recreate`.
 - Mulai dari database bersih (menghapus semua user, event, run, dan isi Kafka; arsip waveform
   tetap):
 
@@ -341,7 +336,5 @@ screenshot.
 1. Latih model per fase × tier, taruh file di `./models/`, daftarkan di `models` pada
    `shared/tier-profiles.json` (format: `models/README.md`, kontrak: DESIGN §5.4), restart
    worker terkait. Label tier di `/config/pipeline` berubah menjadi "Model terdaftar: …".
-2. Hapus field yang kini dihitung model dari `simulation` di `shared/tier-profiles.json`;
-   badge "Simulasi" untuk field itu hilang.
-3. Ukur dengan benchmark (DESIGN §5.3); status tier naik dari Preview ke Tersedia lewat
+2. Ukur dengan benchmark (DESIGN §5.3); status tier naik dari Preview ke Tersedia lewat
    Katalog platform → Model card + Bobot tier.
