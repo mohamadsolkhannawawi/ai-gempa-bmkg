@@ -273,10 +273,10 @@ v-for="issue in issuesFor(stage)" :key="issue.code" class="flex gap-2"
             </tbody>
           </table>
           <dl v-if="estimate" class="app-dl mt-3">
-            <div><dt>Kredit / jam-stasiun</dt><dd class="font-mono tabular-nums">{{ estimate.billing_weight }}</dd></div>
-            <div><dt>Stasiun aktif</dt><dd class="font-mono tabular-nums">{{ estimate.station_count }}</dd></div>
-            <div><dt>Perkiraan / bulan</dt><dd class="font-mono tabular-nums">{{ fmtCredits(estimate.monthly_credits_estimate) }}</dd></div>
-            <div><dt>Sisa kredit</dt><dd class="font-mono tabular-nums">{{ fmtCredits(estimate.credits_left) }}</dd></div>
+            <div class="contents"><dt>Kredit / jam-stasiun</dt><dd class="font-mono tabular-nums">{{ estimate.billing_weight }}</dd></div>
+            <div class="contents"><dt>Stasiun aktif</dt><dd class="font-mono tabular-nums">{{ estimate.station_count }}</dd></div>
+            <div class="contents"><dt>Perkiraan / bulan</dt><dd class="font-mono tabular-nums">{{ fmtCredits(estimate.monthly_credits_estimate) }}</dd></div>
+            <div class="contents"><dt>Sisa kredit</dt><dd class="font-mono tabular-nums">{{ fmtCredits(estimate.credits_left) }}</dd></div>
           </dl>
           <ul v-if="estimate" class="mt-3 space-y-1 text-sm">
             <li v-for="error in estimate.errors.filter((e) => !e.stage)" :key="error.code" class="text-error">{{ error.message }}</li>
