@@ -314,6 +314,7 @@ screenshot.
 | Run lama di `running` | normal ±3–5 menit; cek `docker compose logs --tail 50 runner p-pick phase-arrival` |
 | Run `failed` | kredit otomatis dikembalikan; pesan error ada di halaman run |
 | Beranda/Gempa kosong | belum ada event live; fokus ke Workbench |
+| Trace tanpa waveform (`max: -`) | `docker compose exec -T seedlink python - < scripts/check_seedlink.py` menampilkan stasiun yang LIVE dari IP server. Matikan stasiun yang tidak LIVE di `/config/station`, lalu `docker compose restart seedlink` (seedlink membaca daftar stasiun hanya saat start). |
 
 ---
 

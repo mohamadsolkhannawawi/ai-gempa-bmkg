@@ -19,3 +19,4 @@ pub20_17,"AU.MTN (Australia, dist=4.87°)",MTN,AU,"['BHE', 'BHN', 'BHZ']",,131.1
 pub20_18,"TM.SRIT (Thailand, dist=5.04°)",SRIT,TM,"['HHE', 'HHN', 'HHZ']",,99.601994,8.59549,0,rtserve.earthscope.org:18000,EARTHSCOPE
 pub20_19,"S1.AUNHS (Australia, dist=5.13°)",AUNHS,S1,"['BHE', 'BHN', 'BHZ', 'HHE', 'HHN', 'HHZ']",,136.7832,-12.1874,0,auspass.edu.au:18000,EARTHSCOPE
 pub20_20,"AU.COEN (Australia, dist=6.11°)",COEN,AU,"['BHE', 'BHN', 'BHZ', 'BNZ']",,143.174896,-13.9574,0,rtserve.earthscope.org:18000,EARTHSCOPE
+pub20_21,"S1.AUKAT (Australia, live 2026-12-05)",AUKAT,S1,"['BHE', 'BHN', 'BHZ', 'HHE', 'HHN', 'HHZ']",,132.2829,-14.4624,122,auspass.edu.au:18000,AUSPASS
