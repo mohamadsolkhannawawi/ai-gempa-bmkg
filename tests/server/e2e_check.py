@@ -210,29 +210,28 @@ def differentiation(org_admin, upload_id):
     check("pick counts differ between low and medium", pick_counts["hemat"] != pick_counts["standard"], pick_counts)
     check("standard produced at least one event", len(docs("standard", "event")) > 0, "no event: check the AI logs")
 
-    # demo mode (PRD D9): every configuration shows output, shaped by its tiers, and says what is simulated
-    def every(name, kind, test):
-        return bool(docs(name, kind)) and all(test(d) for d in docs(name, kind))
-
+    # PRD D10: no made-up output. A tier field is either computed or listed in execution_meta.unavailable,
+    # and a stage that produced nothing says why in the run's progress.empty.
     def meta(d):
         return d.get("execution_meta", {})
 
+    def reported(name, kind, stage, field):
+        return all(field in d or field in meta(d).get("unavailable", {}).get(stage, {}) for d in docs(name, kind))
+
     for name, the_spec in configs.items():
+        run = wait_run(org_admin, runs[name])
+        empty = (run.get("progress") or {}).get("empty") or {}
         for kind, stage in (("pick", "p_pick"), ("arrival", "phase_arrival"), ("cluster", "association"), ("event", "locmag")):
             if the_spec[stage]["enabled"]:
-                check(f"{name}: {kind} output exists (algorithm or scenario)", docs(name, kind))
-        # scenario documents are not timed: no worker ran for them
-        check(f"{name}: worker results carry latency_ms",
-              all(meta(d).get("latency_ms", {}).get("p_pick") is not None for d in docs(name, "pick") if not d.get("scenario")))
-        scenario_docs = [d for kind in ("pick", "arrival", "cluster", "event") for d in docs(name, kind) if d.get("scenario")]
-        check(f"{name}: scenario documents are marked in execution_meta", all(meta(d).get("scenario") for d in scenario_docs))
-    check("hemat: nothing simulated (low has no simulation profile)",
-          not [d for kind in ("pick", "event") for d in docs("hemat", kind) if meta(d).get("simulated")])
-    check("presisi: picks report confidence and pick_quality", every("presisi", "pick", lambda d: "confidence" in d and "pick_quality" in d))
-    check("ekstra: picks report uncertainty_sec", every("ekstra", "pick", lambda d: "uncertainty_sec" in d))
-    check("ekstra: events report an error ellipse", every("ekstra", "event", lambda d: "error_ellipse" in d))
-    check("ekstra: simulated fields are listed per stage",
-          any(meta(d).get("simulated") for kind in ("pick", "event") for d in docs("ekstra", kind)))
+                check(f"{name}: {stage} has output or a reason", docs(name, kind) or stage in empty, empty)
+        all_docs = [d for kind in ("pick", "arrival", "cluster", "event") for d in docs(name, kind)]
+        check(f"{name}: nothing simulated or scenario", not [d for d in all_docs if "simulated" in meta(d) or meta(d).get("scenario") or d.get("scenario")])
+        check(f"{name}: worker results carry latency_ms", all(meta(d).get("latency_ms", {}).get("p_pick") is not None for d in docs(name, "pick")))
+    check("presisi: picks report confidence and pick_quality",
+          reported("presisi", "pick", "p_pick", "confidence") and reported("presisi", "pick", "p_pick", "pick_quality"))
+    check("ekstra: picks report uncertainty_sec (or why not)", reported("ekstra", "pick", "p_pick", "uncertainty_sec"))
+    check("ekstra: events report an error ellipse (or why not)", reported("ekstra", "event", "locmag", "error_ellipse"))
+    check("ekstra: clusters report association_score", reported("ekstra", "cluster", "association", "association_score"))
     run_id = runs.get("standard")
     if run_id:
         status, body = call("GET", f"/runs/{run_id}/waveform", org_admin)

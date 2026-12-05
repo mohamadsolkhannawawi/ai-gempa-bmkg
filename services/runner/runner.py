@@ -19,7 +19,6 @@ from kafka import KafkaProducer
 from obspy import Stream, UTCDateTime, read
 from pymongo import MongoClient, ReturnDocument
 
-import scenario
 from seisra_pipeline.context import result_fields
 from seisra_pipeline.meta import execution_meta
 from seisra_pipeline.profiles import STAGES
@@ -38,8 +37,6 @@ SAMPLE_RATE = 20
 WINDOW = 160
 BEFORE_SEC = 5
 CHANNEL_PREFIXES = ("BH", "HH", "SH")
-# fill stages that produced nothing with scenario output until per-tier models exist (PRD D9)
-SCENARIO = os.getenv("RUNNER_SCENARIO", "1").strip().lower() in ("1", "true", "yes")
 
 db = MongoClient(host=os.getenv("database_host"), port=int(os.getenv("database_port", "27017")))[os.getenv("database_name")]
 producer = None
@@ -258,11 +255,29 @@ def publish(run, stream):
     return len(timeline)
 
 
-def finish(run):
+def empty_reasons(spec, counts, n_stations):
+    """Why an enabled stage produced nothing, for the result page (PRD D10: no made-up output)."""
+    on = lambda stage: (spec.get(stage) or {}).get("enabled")  # noqa: E731
+    reasons = {}
+    if on("p_pick") and not counts["pick"]:
+        reasons["p_pick"] = "no_pick"
+    if on("phase_arrival") and not counts["arrival"]:
+        reasons["phase_arrival"] = "no_pick" if not counts["pick"] else "no_arrival"
+    if on("association") and not counts["cluster"]:
+        multi = spec["association"].get("tier") != "low"
+        reasons["association"] = ("no_pick" if not counts["pick"]
+                                  else "min_stations" if multi and n_stations < 3 else "no_cluster")
+    if on("locmag") and not counts["event"]:
+        reasons["locmag"] = reasons.get("association") or "no_event"
+    return reasons
+
+
+def finish(run, n_stations):
     counts = {name: db[name].count_documents({"run_id": run["run_id"]}) for name in ("pick", "arrival", "cluster", "event")}
     db.analysis_runs.update_one(
         {"_id": run["_id"]},
         {"$set": {"status": "done", "finished_at": now(), "progress.published": 100, "progress.counts": counts,
+                  "progress.empty": empty_reasons(run.get("spec") or {}, counts, n_stations),
                   "credits_charged": run["credits_reserved"]}},
     )
 
@@ -288,11 +303,7 @@ def process(run):
         save_input(run, stream)
         publish(run, stream)
         time.sleep(SETTLE_SEC)
-        if SCENARIO:
-            added = scenario.fill(db, run, context(run), stream, station_doc)
-            if added:
-                db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.scenario": added}})
-        finish(run)
+        finish(run, len({(tr.stats.network, tr.stats.station) for tr in stream}))
         print(f"[runner] {run['run_id']} done")
     except Exception as exc:
         traceback.print_exc()
