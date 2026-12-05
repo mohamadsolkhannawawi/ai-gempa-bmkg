@@ -154,16 +154,16 @@ hasil, dan respons endpoint hasil. Dibuat oleh `ai/shared/seisra_pipeline/meta.p
   "credits": {"weight_per_station_hour": 8, "billing_weight": 8},
   "degraded": null,
   "latency_ms": {"p_pick": 41.2, "phase_arrival": 180.5},
-  "simulated": {"phase_arrival": ["dt_p"]},
-  "scenario": true
+  "unavailable": {"locmag": {"erh_km": "min_stations", "erz_km": "min_stations"}}
 }
 ```
 
 - `model_variants[stage]` = nama model terdaftar (§5.4) atau `<algoritma>[<tier>]` bawaan.
 - `latency_ms` = waktu proses per fase (diukur di worker) untuk fase sampai dokumen ini.
-- `simulated` (PRD D9) = field per fase yang diisi dari profil simulasi, bukan dihitung.
-  Hanya ada di Workbench atau saat `SIMULATE_TIERS=1`.
-- `scenario: true` = seluruh dokumen dibuat skenario Workbench (runner tidak menemukan hasil).
+- `unavailable` (PRD D10) = field tambahan tier (daftar `fields` di `tier-profiles.json`)
+  yang tidak bisa dihitung untuk dokumen ini, dengan kode alasan: `no_window`, `short_window`,
+  `no_horizontal`, `p_from_pick`, `s_single_band`, `min_stations`, `not_computed`. Field itu
+  tidak dikirim di dokumen. Tidak ada nilai simulasi atau skenario.
 
 - `stages_executed` = fase aktif sampai fase yang membuat dokumen itu; `stages_skipped` = fase
   yang mati di pipeline. `profile_version` = versi lane; `profile_versions` = versi profil
@@ -248,11 +248,10 @@ Profil lane **tidak** di Redis: worker membaca koleksi `pipeline_lanes` (cache 1
 Satu sumber untuk worker, API (`PricingService`, compiler), dan fixture preview. Isinya:
 `stages`, `tiers`, `weights`, `default_status` (status awal saat seed katalog), `presets`
 (`hemat`/`standard`/`presisi`), `fallback` (`tier: low`, `max_stations: 5`), dan `params`
-per fase × tier (lihat §5.2). Parameter `ar_pick` disetel untuk data 20 Hz. Tambahan
-mode demo (§5.4): `models` (model terlatih terdaftar per fase × tier, awalnya kosong),
-`simulation` (rentang nilai field per fase × tier; `[a, b]` = uniform, list lain = pilih
-satu, skalar = tetap; Phase Arrival per fase `P`/`S`), dan `scenario` (Vp, Vs, rentang
-magnitudo per tier LocMag, rentang kedalaman).
+per fase × tier (lihat §5.2). Parameter `ar_pick` disetel untuk data 20 Hz. Tambahan:
+`models` (model terlatih terdaftar per fase × tier, awalnya kosong, §5.4) dan `fields`
+(field tambahan yang diharapkan per fase × tier; yang tidak terhitung masuk
+`execution_meta.unavailable`).
 
 ## 4. Kontrak API
 
@@ -263,7 +262,7 @@ Semua endpoint butuh token kecuali yang ditandai **publik**.
 
 | Method & path | Role | Request → Response (`data`) |
 |---|---|---|
-| `GET /pipeline/catalog` | semua | `{stages: {p_pick: {low: {weight, status, model_card?, model?}, …}}, presets[], simulate_live}`. `model` = `model_id`/`file`/`entry` yang terdaftar di `models` (API tidak memeriksa file; worker yang tidak menemukan file kembali ke algoritma bawaan dan mencatat log); tanpa `model` = algoritma bawaan. |
+| `GET /pipeline/catalog` | semua | `{stages: {p_pick: {low: {weight, status, algorithm, fields[], model_card?, model?}, …}}, presets[]}`. `algorithm` = algoritma bawaan tier, `fields` = field tambahan tier. `model` = `model_id`/`file`/`entry` yang terdaftar di `models` (API tidak memeriksa file; worker yang tidak menemukan file kembali ke algoritma bawaan dan mencatat log); tanpa `model` = algoritma bawaan. |
 | `GET /pipeline/profile` | semua | Profil aktif org + `draft_spec` |
 | `POST /pipeline/compile` | semua | `{stages, context: live\|workbench}` → `{valid, errors[], warnings[], spec_hash, tier_status}` |
 | `POST /pipeline/estimate` | semua | `{stages}` → `{weight_per_station_hour, lines[], monthly_credits_estimate, credits_left, exhaust_date_estimate}` |
@@ -350,10 +349,8 @@ sama dengan `GET /billing/summary`.
                "spec": {"p_pick": {"enabled": true, "tier": "medium"}, "…": {}},
                "tiers": {"p_pick": "medium", "phase_arrival": "medium", "association": "medium", "locmag": "medium"},
                "weight_per_station_hour": 8, "billing_weight": 8, "draft_spec": null},
-  "simulate_live": false }
+}
 ```
-
-`simulate_live` = server memakai `SIMULATE_TIERS=1` (PRD D9); UI menampilkan banner demo.
 
 Kredit di respons API ditampilkan dalam satuan kredit (desimal maks. 3 digit). Ledger
 menyimpan mili-kredit.
@@ -487,7 +484,7 @@ Tanpa komponen horizontal, semua tier hanya melaporkan P (S tidak dikirim).
 | low | Per-pick (perilaku lama): cluster 1 stasiun | `n_stations` = 1 | available |
 | medium | Pick dalam 30 s dari stasiun ≤ 300 km dari stasiun pertama, min. 3 stasiun | `n_stations`, `station_ids` | available |
 | high | DBSCAN pada estimasi waktu asal t − d/Vp (Vp 6 km/s, eps 2 s), min. 3 stasiun ≤ 500 km | + `azimuth_gap`, `rms_residual` | available |
-| extra_high | DBSCAN travel-time lebih rapat (eps 1,5 s, jendela 60 s, ≤ 600 km). Pengganti sementara model probabilistik (GaMMA/PyOcto, F6) | sama dengan high; `association_probability` hanya dari simulasi (§5.4) | preview |
+| extra_high | DBSCAN travel-time lebih rapat (eps 1,5 s, jendela 60 s, ≤ 600 km). Pengganti sementara model probabilistik (GaMMA/PyOcto, F6) | + `association_score` (fraksi pick dalam eps dari median waktu asal) | preview |
 
 **LocMag** (`ai/locmag`)
 
@@ -518,17 +515,17 @@ Semua event membawa `arrival_source`: `phase_arrival` atau `p_pick` (Phase Arriv
 Status naik ke `available` hanya jika metrik utama lebih baik secara bermakna dari tier
 `available` di bawahnya, pada dataset benchmark beku yang sama.
 
-### 5.4 Registry model, simulasi & skenario (PRD D9)
+### 5.4 Registry model (PRD D10)
 
 `ai/shared/seisra_pipeline/registry.py` memilih eksekusi per (fase, tier):
 
 1. **Model terdaftar** di `models` (`shared/tier-profiles.json`), file-nya ada di
    `MODELS_DIR` (compose: `./models:/models:ro`). File hilang → log + lanjut ke langkah 2.
 2. **Algoritma bawaan** (§5.2).
-3. **Simulasi** melengkapi field di `simulation[stage][tier]` yang **belum** ada di dokumen,
-   hanya untuk `source=sandbox` atau `SIMULATE_TIERS=1`. Nilai deterministik (seed sha256
-   dari id dokumen), dicatat di `execution_meta.simulated`. Cluster association hanya
-   disimulasikan bila > 1 stasiun.
+
+Field tier (`fields[stage][tier]`) yang tidak bisa dihitung tidak diisi; worker mencatatnya
+di `execution_meta.unavailable` dengan kode alasan (§3.2). Tidak ada simulasi atau skenario.
+Rencana model per tier: `docs/PLAN_MODEL.md`.
 
 Format pendaftaran (detail di `models/README.md`):
 
@@ -546,13 +543,9 @@ Format pendaftaran (detail di `models/README.md`):
 | Association | — | `fn(ctx, params, candidates) → [(picks, origin_time, fields)]` |
 | LocMag | input (n, 160, 3) → 5 nilai ter-skala (seperti model bawaan) | `fn(params, picks) → dict` seperti `locate()` |
 
-**Skenario Workbench** (`services/runner/scenario.py`, `RUNNER_SCENARIO=1`, default aktif):
-bila setelah pipeline selesai sebuah koleksi run masih kosong, runner membuat hasil contoh
-dari waveform yang diunggah, sesuai fase aktif dan tier: pick di puncak STA/LTA kanal Z,
-arrival P (+S dari jarak ke centroid stasiun bila Phase Arrival ≥ medium dan ada N/E),
-cluster (low: satu per pick), event + `magnitude` (low: kedalaman tetap 10 km). Semua
-dokumen membawa `scenario: true` di dokumen dan `execution_meta`. Live tidak pernah
-memakai skenario.
+**Run kosong:** bila sebuah fase aktif tidak menghasilkan dokumen, runner mengisi
+`progress.empty[stage]` (`no_pick`, `no_arrival`, `min_stations`, `no_cluster`, `no_event`)
+dan UI menampilkan alasannya.
 
 ## 6. Desain halaman
 
@@ -647,7 +640,7 @@ memakai skenario.
   tersimpan, tabel event dengan ketidakpastian hanya bila tier menghitungnya).
 - **Ditambah (D9):** tabel metrik per fase (jumlah pick, confidence rata-rata, latensi tiap
   fase dari `execution_meta.latency_ms`, arrival P/S, cluster, stasiun per cluster, event,
-  magnitudo, ERH); fase mati tampil "fase mati"; catatan field simulasi dan fase skenario;
+  magnitudo, ERH); fase mati tampil "fase mati"; field yang tidak dihitung beserta alasan, mesin per fase, dan alasan fase kosong;
   waveform Z/N/E (`RunWaveform`, SVG) per stasiun dengan garis P (`--pick-p`) dan S
   (`--pick-s`), run B putus-putus; tabel event (magnitudo, ketidakpastian, `TierBadges`);
   tabel pick & arrival per stasiun.
@@ -670,9 +663,9 @@ memakai skenario.
 | stage di `stages_skipped` | Panel diganti `EmptyState`: "Fase ini tidak aktif di pipeline organisasi Anda" + tombol ke `/config/pipeline` |
 | field opsional tidak ada | Baris `.app-dl` disembunyikan (bukan "—") |
 | `degraded` | `badge badge-error badge-outline`: `Fallback Low` |
-| `simulated` ada | badge `Simulasi` (tooltip: daftar field per fase dari profil simulasi) |
-| `scenario: true` | badge `Skenario` (hasil contoh Workbench) |
-| `/user/me` `simulate_live` | banner info di semua halaman: hasil live memuat nilai simulasi |
+| `unavailable[stage]` ada | `badge badge-ghost`: `n tak dihitung` (tooltip: field + alasan, `REASON_LABEL`) |
+| `model_variants[stage]` | tooltip chip: `Mesin: <model_id atau algoritma[tier]>`; halaman run menulisnya per fase |
+| run `progress.empty[stage]` | halaman run: "<Fase> tidak menghasilkan data: <alasan>" (`no_pick`, `no_arrival`, `min_stations`, `no_cluster`, `no_event`) |
 
 `TierBadges` (`compact`, `hideSkipped`) juga menampilkan fase mati sebagai chip coret
 "· mati".
@@ -700,13 +693,12 @@ Perubahan per halaman (status F5.9):
   billing ditiru agar semua status UI bisa dicoba; ini bukan implementasi kedua.
 - Hasil run Workbench dibangkitkan deterministik dari tier per fase: tier lebih tinggi →
   lebih banyak pick, S muncul mulai Phase Arrival Medium, `erh_km/erz_km` mulai LocMag High,
-  elips mulai Extra High. Field yang tercantum di `simulation` dilaporkan di
-  `execution_meta.simulated`; dokumen membawa `station`, `latency_ms`, dan event membawa
+  elips mulai Extra High (field sesuai `fields` di tier-profiles); dokumen membawa `station`,
+  `latency_ms`, `model_variants`, dan event membawa
   `magnitudes`. `GET /runs/:id/waveform` mengembalikan trace sintetis Z/N/E. Event live di
   preview membawa `execution_meta` lane org.
 - `mock-adapter.ts` memasang rute `platform.ts` sebelum rute lama; mock `/pipeline/config`
   lama dihapus. Dev server mode preview mengizinkan `../shared` lewat `server.fs.allow`.
 - Query pengalih (diingat per tab di `sessionStorage`): `?role=viewer|operator|org_admin|superadmin`,
-  `plan=free|basic|pro|institusi`, `credits=<sisa kredit, mis. 0>`, `degraded=1`,
-  `demo=1` (`simulate_live`, banner demo).
+  `plan=free|basic|pro|institusi`, `credits=<sisa kredit, mis. 0>`, `degraded=1`.
 - Build produksi tidak boleh memuat kode preview. CI memeriksa `preview-admin` tidak ada di `dist`.

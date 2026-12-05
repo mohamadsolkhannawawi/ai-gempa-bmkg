@@ -111,8 +111,8 @@ Aturan verifikasi:
 - Lapisan `src/auth/` dengan antarmuka `getAccessToken()`, `login()`, `logout()`, dan
   `onTokenChange()`:
   - `local`: form login sekarang.
-  - `oidc`: `oidc-client-ts` (Authorization Code + PKCE, token di memori, renew sebelum
-    `exp`, logout ke `end_session_endpoint`).
+  - `oidc`: `keycloak-js` (adapter resmi yang direkomendasikan Keycloak; Authorization Code +
+    PKCE S256, token di memori, `updateToken()` sebelum `exp`, `logout({redirectUri})`).
 - `utils/api.ts`, `utils/socket-url.ts`, dan `utils/waveform-socket.ts` mengambil token dari
   `getAccessToken()`. Socket.IO mengirim `auth: {token}`.
 - Gerbang tetap memakai `/user/me` (role dan org dari backend, sehingga route guard tidak berubah).
@@ -209,7 +209,7 @@ Satu sprint ±1–2 minggu untuk satu pengembang. Workstream E bisa mulai parale
 
 ## 9. Butuh persetujuan sebelum dikerjakan
 
-- Dependency frontend `oidc-client-ts` (alternatif: `keycloak-js`, yang mengikat ke Keycloak).
+- Dependency frontend `keycloak-js` (disetujui 2026-12-05).
 - Service Keycloak di `compose.yaml` (profil `keycloak`, hanya untuk uji).
 - Alat uji eksternal (tidak masuk dependency aplikasi): k6, OWASP ZAP, pip-audit, gitleaks, Trivy, pandoc.
 - Penghapusan simulasi/skenario (D10) termasuk data hasil lama yang bertanda `simulated`/`scenario`.

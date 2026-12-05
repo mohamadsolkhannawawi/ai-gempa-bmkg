@@ -236,14 +236,14 @@ Rancangan dan alasan: [PLAN_RILIS.md](PLAN_RILIS.md). Urutan: A → C1–C4 → 
 Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
 
 **A. Output nyata per pilihan**
-- [ ] **F7.A1 `association_score` nyata di association extra_high** (PLAN_RILIS §3.1).
+- [x] **F7.A1 `association_score` nyata di association extra_high** (PLAN_RILIS §3.1).
   - Selesai jika: test unit skor; tidak ada field association dari simulasi.
-- [ ] **F7.A2 `execution_meta.unavailable` {field: alasan}** di keempat worker + render di UI.
+- [x] **F7.A2 `execution_meta.unavailable` {field: alasan}** di keempat worker + render di UI.
   - Selesai jika: sampel 1 stasiun memberi `min_stations`; UI menampilkan alasan; DESIGN §3.2 diperbarui.
-- [ ] **F7.A3 Hapus simulasi & skenario (persetujuan).** Registry, `simulation`, `scenario.py`, `simulate_live`, badge/banner, preview `?demo=1`, env, test, docs (PRD D9, AGENTS.md, DESIGN §5.4).
+- [x] **F7.A3 Hapus simulasi & skenario (persetujuan).** Registry, `simulation`, `scenario.py`, `simulate_live`, badge/banner, preview `?demo=1`, env, test, docs (PRD D9, AGENTS.md, DESIGN §5.4).
   - Selesai jika: `grep -ri "simulat\|scenario"` di kode aplikasi kosong; semua test lulus.
-- [ ] **F7.A4 Label mesin (`model_variants`) di halaman run, Events, Origin Locator.**
-- [ ] **F7.A5 Empty state Workbench dengan alasan.**
+- [x] **F7.A4 Label mesin (`model_variants`) di halaman run, Events, Origin Locator.**
+- [x] **F7.A5 Empty state Workbench dengan alasan.**
 - [ ] **F7.A6 E2E diferensiasi tanpa simulasi** (5 konfigurasi, sampel multi-stasiun).
   - Selesai jika: `tests/server/e2e_check.py` lulus di riset-01 tanpa field `simulated`.
 
@@ -251,7 +251,7 @@ Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
 - [ ] **F7.B1 Provider auth backend** (`auth/providers/{local,oidc}.py`, JWKS, JIT `idp_sub`, `GET /auth/config`, `GET /auth/check`).
   - Selesai jika: pytest token RS256 sah/salah/kedaluwarsa/alg palsu, pemetaan role & org, user nonaktif; mode `local` tidak berubah.
 - [ ] **F7.B2 Port `UserDirectory`** (`local`, `keycloak` Admin REST) + endpoint password lokal dimatikan di mode `oidc`.
-- [ ] **F7.B3 Lapisan `src/auth/` frontend** (`local`, `oidc` dengan `oidc-client-ts` **(persetujuan)**), token untuk api/WS/Socket.IO, `/auth/callback`, UI akun mode `oidc`.
+- [ ] **F7.B3 Lapisan `src/auth/` frontend** (`local`, `oidc` dengan `keycloak-js`), token untuk api/WS/Socket.IO, `/auth/callback`, UI akun mode `oidc`.
   - Selesai jika: typecheck + build lulus; kedua mode login di preview dan compose.
 - [ ] **F7.B4 Realm uji + profil compose `keycloak` (persetujuan)** dan `docs/keycloak-integration.md`.
   - Selesai jika: E2E login per role, isolasi org, logout lewat Keycloak di compose.
@@ -320,3 +320,4 @@ Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
 | 2026-12-05 | F3 (ingest) | Hasil cek di riset-01: EarthScope bisa dijangkau (COEN/MTN masuk), tetapi hanya 5 stasiun AU yang di-ingest karena hanya itu yang diaktifkan organisasi. Organisasi admin (Seisra Default) tidak mengaktifkan satu pun, padahal superadmin melihat seluruh katalog di Trace. Daftar live diambil dari `http://rtserve.earthscope.org/streams` (ringserver HTTP, tanpa koneksi SeedLink) + FDSN EarthScope. `station_public20.csv` kini berisi 23 stasiun live terdekat (≤ 6,1° dari kotak Indonesia, kanal BHZ/HHZ). TM.SKLT/TM.SRIT dikeluarkan (tidak ada di EarthScope), MS.KAPK juga (hanya EH*, tidak tampil di Trace). PS.JAY, II.COCO, PS.KOR, AU.KNRA ditambahkan. Stasiun dengan dua location code (II.KAPI, IU.DAV, II.COCO) kini memakai `location` 00, dan seedlink memilih stream dengan selector `LLCCC` agar dua sensor tidak tercampur. `seed_demo.py`: Seisra Default mengikuti semua stasiun seeded (`$setOnInsert`, sehingga stasiun yang dimatikan manual tetap mati); test diperluas. |
 | 2026-12-05 | F3 (ingest, server) | Di riset-01 setelah rebuild api + seedlink: ke-23 stasiun mengirim trace (log `Received trace`, 3 menit), baik dari EarthScope maupun AusPass. |
 | 2026-12-05 | F6, F7 (rencana) | `PLAN_MODEL.md`: kandidat model per fase × tier, kriteria penerimaan, data, prosedur pelatihan, pendaftaran, dan effort. `PLAN_RILIS.md` + fase F7: rilis tanpa simulasi (D10), siap Keycloak (D11, pemetaan auth saat ini), data contoh (D12), dokumen BRD/FSD/manual/uji. Temuan keamanan dicatat di F7.C1–C2: ws-waveform dan record-stream belum memakai auth. |
+| 2026-12-05 | F7.A1–A5 | Simulasi & skenario dihapus (registry, `simulation`/`scenario` di tier-profiles, `services/runner/scenario.py`, `simulate_live`, banner demo, badge Simulasi/Skenario, `SIMULATE_TIERS`/`RUNNER_SCENARIO`). `fields` per fase × tier di tier-profiles; worker mengisi `execution_meta.unavailable` {field: alasan} untuk field yang tidak terhitung. Association extra_high menghitung `association_score`. Katalog memuat `algorithm` + `fields`. Runner mengisi `progress.empty` (alasan fase kosong); UI menampilkan badge "n tak dihitung", mesin per fase, dan alasan kosong. pytest AI 32, runner 3, API 76; typecheck lulus. A6 menunggu run di server. |
