@@ -27,11 +27,11 @@ app = FastAPI()
 # T24Forecast.Base.metadata.create_all(bind=engine)
 # User.Base.metadata.create_all(bind=engine)
 
-origins = ["*"]
+origins = ["*"]  # public read-only feed, no credentials
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -64,13 +64,10 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(500)
 async def internal_server_error(request: Request, exc: Exception):
-
+    logging.error("unhandled error on %s", request.url.path, exc_info=exc)
     return JSONResponse(
         status_code=500,
-        content=jsonable_encoder({"success": False,
-            "code": 404,
-            "message" : str(exc),
-        }),
+        content={"success": False, "code": 500, "message": "Terjadi kesalahan pada server"},
     )
 
 @app.middleware("http")

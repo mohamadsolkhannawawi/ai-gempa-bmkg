@@ -450,6 +450,7 @@ Error tanpa kode khusus (mis. dari auth) memakai status HTTP sebagai `code` (`40
 | 503 | `DIRECTORY_UNAVAILABLE` (service account Keycloak belum diatur) |
 | 409 | `STATION_QUOTA_EXCEEDED`, `QUOTE_EXPIRED`, `CATALOG_CHANGED`, `DUPLICATE`, `LANES_FULL`, `RUN_ACTIVE` |
 | 413 | `UPLOAD_TOO_LARGE` |
+| 500 | `INTERNAL_ERROR` (pesan generik; detail hanya di log server) |
 
 Exception handler global diperbaiki agar mengembalikan status HTTP yang sebenarnya.
 
