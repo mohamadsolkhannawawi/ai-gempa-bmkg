@@ -190,7 +190,7 @@
       "medium": {
         "algorithm": "time_window",
         "window_sec": 30,
-        "max_distance_km": 300,
+        "max_distance_km": 500,
         "min_stations": 3
       },
       "high": {
