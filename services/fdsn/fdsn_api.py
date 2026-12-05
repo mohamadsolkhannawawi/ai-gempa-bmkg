@@ -5,10 +5,8 @@ from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.concurrency import iterate_in_threadpool
-from passlib.context import CryptContext
 from datetime import date,timedelta
 from dotenv import load_dotenv
-from jose import jwt, JWTError
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -29,8 +27,6 @@ import os
 
 load_dotenv()
 app = FastAPI()
-pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 # User.Base.metadata.create_all(bind=engine)
 # T24Forecast.Base.metadata.create_all(bind=engine)
 # User.Base.metadata.create_all(bind=engine)
@@ -49,11 +45,6 @@ app.include_router(routes.fdsn_route.router)
 
 
 
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "")
-if not SECRET_KEY:
-    raise RuntimeError("JWT_SECRET_KEY is not set (see .env.example)")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 
 #exception and validation
 
