@@ -9,6 +9,8 @@
 | `docs/ARCHITECTURE.md` | Current system, target design, and integration rules (Kafka, Redis, Mongo, auth). |
 | `docs/DESIGN.md` | Data schemas, API contracts, tier spec, UI rules and page designs. |
 | `docs/local-development.md` | How to run the UI, the local stack, and the campus backend. |
+| `docs/PLAN_RILIS.md` | Current priority (F7): no simulation, Keycloak-ready auth, sample data, release documents. |
+| `docs/PLAN_MODEL.md` | Per-tier model plan (F6): candidates, acceptance criteria, training data, registration. |
 
 The four product docs are written in Indonesian. Code, comments and commit messages stay
 in English. UI strings are Indonesian.
