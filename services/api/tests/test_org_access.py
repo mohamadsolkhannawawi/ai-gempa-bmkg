@@ -122,7 +122,10 @@ def test_demo_seed_creates_orgs_and_accounts_once(client):
     seed_demo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(seed_demo)
     for code in ("AAA", "BBB", "CCC", "DDD", "EEE", "FFF"):
-        db.station.insert_one({"code": code, "network": "IA"})
+        db.station.insert_one({"code": code, "network": "IA", "seeded": True})
+    off = db.station.find_one({"code": "FFF"})["_id"]
+    default_org = seed_demo.ensure_default_org(db)
+    db.org_stations.insert_one({"org_id": default_org["_id"], "station_id": off, "enabled": False})
 
     created = seed_demo.seed(db, "demo-pass-123")
     assert {"BMKG Demo", "Org Gratis", "demo_admin", "demo_operator", "demo_viewer", "gratis_admin"} <= set(created)
@@ -130,5 +133,8 @@ def test_demo_seed_creates_orgs_and_accounts_once(client):
     demo = db.organizations.find_one({"name": "BMKG Demo"})
     assert db.subscriptions.find_one({"org_id": demo["_id"]})["plan_id"] == "pro"
     assert db.org_stations.count_documents({"org_id": demo["_id"], "enabled": True}) == 5
+    # default organization follows every seeded station, but a station switched off stays off
+    assert db.org_stations.count_documents({"org_id": default_org["_id"], "enabled": True}) == 5
+    assert db.org_stations.find_one({"org_id": default_org["_id"], "station_id": off})["enabled"] is False
     assert db.pipeline_lanes.find_one({"org_ids": demo["_id"]}) is not None
     assert login(client, "demo_viewer", "demo-pass-123")

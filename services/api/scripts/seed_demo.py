@@ -5,7 +5,8 @@ run on every start: existing organizations and users are left as they are.
     BMKG Demo  (plan Pro):    demo_admin (org_admin), demo_operator (operator), demo_viewer (viewer)
     Org Gratis (plan Gratis): gratis_admin (org_admin)
 
-Every account uses SEED_DEMO_PASSWORD. Each organization gets the first stations of the catalog."""
+Every account uses SEED_DEMO_PASSWORD. Each organization gets the first stations of the catalog;
+the default organization (Seisra Default) gets every seeded station."""
 import os
 import sys
 from datetime import datetime, timezone
@@ -16,7 +17,7 @@ from configuration.database import get_db  # noqa: E402
 from repositories.user_repository import user_register_repository  # noqa: E402
 from services import billing_service  # noqa: E402  (registers the new-organization hooks)
 from services.lane_service import sync_lanes  # noqa: E402
-from services.org_service import create_org  # noqa: E402
+from services.org_service import create_org, ensure_default_org  # noqa: E402
 from services.user_service import pwd_context  # noqa: E402
 from utils.util import get_password_hash  # noqa: E402
 
@@ -49,6 +50,15 @@ def seed(db, password: str) -> list:
             user_register_repository(db, username, get_password_hash(pwd_context, password), "Indonesia",
                                      org["_id"], role, email_verified=True)
             created.append(username)
+    # The pre-existing organization (admin, superadmin) follows every seeded station, so Trace
+    # shows live waveforms for the whole catalog; $setOnInsert keeps stations switched off by hand.
+    default_org = ensure_default_org(db)
+    for station in db.station.find({"seeded": True}, {"_id": 1}):
+        db.org_stations.update_one(
+            {"org_id": default_org["_id"], "station_id": station["_id"]},
+            {"$setOnInsert": {"enabled": True, "added_at": datetime.now(timezone.utc)}},
+            upsert=True,
+        )
     sync_lanes(db)
     return created
 
