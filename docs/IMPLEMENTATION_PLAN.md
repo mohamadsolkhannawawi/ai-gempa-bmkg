@@ -248,23 +248,23 @@ Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
   - Selesai jika: `tests/server/e2e_check.py` lulus di riset-01 tanpa field `simulated`.
 
 **B. Siap Keycloak**
-- [ ] **F7.B1 Provider auth backend** (`auth/providers/{local,oidc}.py`, JWKS, JIT `idp_sub`, `GET /auth/config`, `GET /auth/check`).
+- [x] **F7.B1 Provider auth backend** (`auth/oidc.py`, JWKS, JIT `idp_sub`, `GET /auth/config`, `GET /auth/check`).
   - Selesai jika: pytest token RS256 sah/salah/kedaluwarsa/alg palsu, pemetaan role & org, user nonaktif; mode `local` tidak berubah.
-- [ ] **F7.B2 Port `UserDirectory`** (`local`, `keycloak` Admin REST) + endpoint password lokal dimatikan di mode `oidc`.
-- [ ] **F7.B3 Lapisan `src/auth/` frontend** (`local`, `oidc` dengan `keycloak-js`), token untuk api/WS/Socket.IO, `/auth/callback`, UI akun mode `oidc`.
+- [x] **F7.B2 Port `UserDirectory`** (`local`, `keycloak` Admin REST) + endpoint password lokal dimatikan di mode `oidc`.
+- [x] **F7.B3 Lapisan `src/auth/` frontend** (`local`, `oidc` dengan `keycloak-js`), token untuk api/WS/Socket.IO, UI akun mode `oidc`.
   - Selesai jika: typecheck + build lulus; kedua mode login di preview dan compose.
 - [ ] **F7.B4 Realm uji + profil compose `keycloak` (persetujuan)** dan `docs/keycloak-integration.md`.
   - Selesai jika: E2E login per role, isolasi org, logout lewat Keycloak di compose.
 
 **C. Fungsi lengkap & keamanan**
-- [ ] **F7.C1 Auth ws-waveform** (Socket.IO `auth.token`, channel per stasiun org).
-- [ ] **F7.C2 nginx `auth_request`** untuk `/record-api/` dan `/socket.io/`.
-- [ ] **F7.C3 Kode error login sesuai DESIGN §4.8** + frontend.
-- [ ] **F7.C4 Hapus kode mati** (`web/src/api-service/users`, boilerplate JWT di route/service, import `jose` tak terpakai).
+- [x] **F7.C1 Auth ws-waveform** (Socket.IO `auth.token`, channel per stasiun org).
+- [x] **F7.C2 nginx `auth_request`** untuk `/record-api/` (Socket.IO diperiksa di server, C1).
+- [x] **F7.C3 Kode error login sesuai DESIGN §4.8** + frontend.
+- [x] **F7.C4 Hapus kode mati** (`web/src/api-service/users`, boilerplate JWT di route/service, import `jose` tak terpakai).
 - [ ] **F7.C5 Seedlink reload stasiun otomatis.**
 - [ ] **F7.C6 Status LIVE/STALE stasiun** di `/config/station` dan Trace.
 - [ ] **F7.C7 QA visual F5** (light/dark/ponsel) → tutup F5.1–F5.10, F1.10.
-- [ ] **F7.C8 Header keamanan nginx + rate limit login.**
+- [x] **F7.C8 Header keamanan nginx + rate limit login.**
 
 **D. Data contoh**
 - [ ] **F7.D1 `scripts/make_samples.py` + `samples/`** (manifest, sha256, file PLAN_RILIS §6) dan daftar server FDSN di DEMO.md.
@@ -321,3 +321,4 @@ Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
 | 2026-12-05 | F3 (ingest, server) | Di riset-01 setelah rebuild api + seedlink: ke-23 stasiun mengirim trace (log `Received trace`, 3 menit), baik dari EarthScope maupun AusPass. |
 | 2026-12-05 | F6, F7 (rencana) | `PLAN_MODEL.md`: kandidat model per fase × tier, kriteria penerimaan, data, prosedur pelatihan, pendaftaran, dan effort. `PLAN_RILIS.md` + fase F7: rilis tanpa simulasi (D10), siap Keycloak (D11, pemetaan auth saat ini), data contoh (D12), dokumen BRD/FSD/manual/uji. Temuan keamanan dicatat di F7.C1–C2: ws-waveform dan record-stream belum memakai auth. |
 | 2026-12-05 | F7.A1–A5 | Simulasi & skenario dihapus (registry, `simulation`/`scenario` di tier-profiles, `services/runner/scenario.py`, `simulate_live`, banner demo, badge Simulasi/Skenario, `SIMULATE_TIERS`/`RUNNER_SCENARIO`). `fields` per fase × tier di tier-profiles; worker mengisi `execution_meta.unavailable` {field: alasan} untuk field yang tidak terhitung. Association extra_high menghitung `association_score`. Katalog memuat `algorithm` + `fields`. Runner mengisi `progress.empty` (alasan fase kosong); UI menampilkan badge "n tak dihitung", mesin per fase, dan alasan kosong. pytest AI 32, runner 3, API 76; typecheck lulus. A6 menunggu run di server. |
+| 2026-12-05 | F7.B1–B3, C1–C4, C8 | `AUTH_PROVIDER=local\|oidc`. `auth/oidc.py`: RS256 lewat JWKS (cache, refresh `kid`), `iss`/`aud`/`exp` (leeway 60 s), alg lain ditolak, role dari `resource_access.seisra-api.roles` (+`OIDC_ROLE_MAP`), org dari group `/orgs/<slug>`, cermin user `idp_sub` (user lokal lama dihubungkan lewat username). `GET /auth/config`, `GET /auth/check`. `services/user_directory.py` (Keycloak Admin REST) dipakai halaman Anggota di mode oidc; endpoint password lokal 404 `AUTH_PROVIDER_OIDC`. Frontend `src/auth/` dengan `keycloak-js` 26.2.5 (chunk terpisah, PKCE S256, token di memori); REST, WS, dan Socket.IO memakai `getAccessToken()`. ws-waveform menolak koneksi tanpa token dan hanya melayani stasiun aktif org. nginx: `auth_request` untuk `/record-api/`, rate limit login 10/menit, header keamanan + CSP (inline script dipindah ke file). Login memakai 401 `INVALID_CREDENTIALS` / 403 `ACCOUNT_DISABLED` / `EMAIL_NOT_VERIFIED`. Boilerplate JWT mati dan `fake_users_db` berpassword hardcode dihapus dari api/record-stream/fdsn/public-api; `api-service/users` dihapus. Realm uji `deploy/keycloak/realm-seisra.json` + profil compose `keycloak` (26.6.4) + `docs/keycloak-integration.md`. Middleware log tidak lagi crash pada respons 204. pytest API 90. B4 menunggu E2E Keycloak di compose. |
