@@ -1,0 +1,6 @@
+network,code,name,latitude,longitude,elevation
+GE,BKB,"BMKG/GEOFON Station Balikpapan, Kalimantan, Indonesia",-1.1073,116.9048,110.0
+GE,LUWI,"BMKG/GEOFON Station Lhokseumave, Sulawesi, Indonesia",-1.0418,122.7717,6.0
+GE,SANI,"BMKG/GEOFON Station Sanana, Moluccas, Indonesia",-2.0496,125.9881,30.0
+GE,TNTI,"BMKG/GEOFON Station Ternate, Indonesia",0.7718,127.3667,43.0
+GE,TOLI2,"BMKG/GEOFON Station Tolitoli, Sulawesi, Indonesia",1.11119,120.78174,51.0

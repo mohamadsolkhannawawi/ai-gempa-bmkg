@@ -14,6 +14,7 @@ flowchart LR
     UC7(("Kelola stasiun"))
     UC8(("Kelola anggota dan organisasi"))
     UC9(("Katalog platform, tandai lunas"))
+    UC10(("Log Audit dan cetak invoice"))
   end
 
   KC[["Keycloak (OIDC)"]]
@@ -22,7 +23,7 @@ flowchart LR
 
   VW --- UC1 & UC2
   OP --- UC3 & UC4
-  OA --- UC5 & UC6 & UC7 & UC8
+  OA --- UC5 & UC6 & UC7 & UC8 & UC10
   SA --- UC9
 
   OP -.->|mewarisi| VW
