@@ -11,7 +11,10 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
-  "passwordPolicy": "length(8)",
+  "passwordPolicy": "length(8) and digits(1) and notUsername and passwordHistory(3)",
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
   "roles": {
     "client": {
       "seisra-api": [

@@ -49,6 +49,41 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Invoke-Riset01
   the preview or the local stack to try write actions.
 - Process state and logs go to the ignored `.local-dev/` folder.
 
+## Backup & restore
+
+The `backup` service (compose profile `backup`, image `mongo:4.4`) runs `scripts/backup.sh`
+once at start and then every 24 hours:
+
+- `mongodump --archive --gzip` of `MONGO_DB_NAME` to `BACKUP_PATH/mongo/<db>-<time>.archive.gz`.
+  Dumps older than `BACKUP_KEEP_DAYS` (default 14) are deleted.
+- A mirror of the waveform archive in `BACKUP_PATH/archive` (new and changed files only). It
+  drops files older than `ARCHIVE_RETENTION_DAYS`, like the archive itself.
+
+`BACKUP_PATH` defaults to `./backups` (git-ignored). Use an absolute path or one starting with
+`./`; a bare name would be read as a Docker volume. Files are written as root.
+
+```bash
+docker compose --profile backup up -d backup                              # daily backups
+docker compose --profile backup run --rm backup sh /scripts/backup.sh     # one backup now
+docker compose --profile backup run --rm backup sh /scripts/restore_test.sh
+docker compose logs --tail 20 backup
+```
+
+`restore_test.sh` restores the newest dump into `<db>_restore_test`, prints the document count
+of every collection next to the live database, and drops the temporary database. PASS means
+the same count. WARN means both have data but the counts differ (writes since the dump).
+FAIL means a collection came back empty, and the script exits 1. The test needs free disk
+for one more copy of the database.
+
+A real restore replaces the live data, so stop the writers first:
+
+```bash
+docker compose stop api jobs locmag association phase-arrival runner
+docker compose --profile backup run --rm backup sh -c \
+  'mongorestore --host mongodb --drop --gzip --archive=/backups/mongo/<file>.archive.gz'
+docker compose up -d
+```
+
 ## Checks
 
 ```bash

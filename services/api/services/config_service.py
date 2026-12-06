@@ -1,3 +1,4 @@
+import logging
 import os
 
 
@@ -48,10 +49,11 @@ def config_create_service(
             "user register failed",
             None
         )
-    except Exception as e:
+    except Exception:
+        logging.exception("config request failed")
         return get_response(
             False,
-            str(e),
+            "config request failed",
             None
         )
     
@@ -75,10 +77,11 @@ def config_get_by_name_service(
             "cannot get config",
             None
         )
-    except Exception as e:
+    except Exception:
+        logging.exception("config request failed")
         return get_response(
             False,
-            str(e),
+            "config request failed",
             None
         )
 def config_get_by_all_service(
@@ -102,10 +105,11 @@ def config_get_by_all_service(
             "cannot get config all",
             None
         )
-    except Exception as e:
+    except Exception:
+        logging.exception("config request failed")
         return get_response(
             False,
-            str(e),
+            "config request failed",
             None
         )
     
@@ -137,9 +141,10 @@ def config_update_service(
             "cannot get config all",
             None
         )
-    except Exception as e:
+    except Exception:
+        logging.exception("config request failed")
         return get_response(
             False,
-            str(e),
+            "config request failed",
             None
         )

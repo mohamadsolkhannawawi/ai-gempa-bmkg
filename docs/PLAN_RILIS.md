@@ -176,7 +176,7 @@ Server FDSN untuk sumber Workbench "FDSN" dan uji koneksi stasiun:
 
 | Server | URL dasar | Catatan |
 |---|---|---|
-| Lokal (arsip Seisra) | `http://<server>:38002/fdsnws/` | Data dari stasiun live yang di-ingest |
+| Lokal (arsip Seisra) | `http://fdsn-api:8002/fdsnws/` (internal) | Data dari stasiun live yang di-ingest |
 | GEOFON | `https://geofon.gfz.de/fdsnws/` | Arsip GE (termasuk GE-BMKG historis) |
 | EarthScope | `https://service.earthscope.org/fdsnws/` | II, IU, PS, MY, MS |
 | AusPass | `http://auspass.edu.au/fdsnws/` | S1, AU |

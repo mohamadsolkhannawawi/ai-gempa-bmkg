@@ -14,12 +14,13 @@ from urllib.parse import urlparse
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Request
 
 from auth import ADMIN_ROLES, get_current_user, require_role
 from configuration.database import get_db
 from services import billing_service
 from services.lane_service import sync_lanes
+from utils import audit
 from utils.errors import ApiError, not_found, validation
 from utils.util import get_response
 
@@ -172,7 +173,7 @@ def _enable(db, org_id, station_id):
 
 
 @router.put("/org/{station_id}")
-async def set_org_station(station_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def set_org_station(request: Request, station_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     sid = _oid(station_id, "station_id")
     station = db.station.find_one({"_id": sid, **_visible(user)})
@@ -184,6 +185,8 @@ async def set_org_station(station_id: str, body: dict = Body(...), user: dict = 
     else:
         db.org_stations.update_one({"org_id": org_id, "station_id": sid}, {"$set": {"enabled": False}})
     sync_lanes(db)
+    audit.record(db, request, user, "station.enable" if body.get("enabled") else "station.disable", "station", sid,
+                 detail={"code": f"{station.get('network')}.{station.get('code')}"})
     return get_response(True, "stasiun diperbarui", {"used": billing_service.stations_used(db, org_id)})
 
 
@@ -191,7 +194,7 @@ async def set_org_station(station_id: str, body: dict = Body(...), user: dict = 
 
 
 @router.post("")
-async def create_station(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def create_station(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     """org_admin adds a station owned by the organization; superadmin adds to the shared catalog."""
     db = get_db()
     try:
@@ -206,6 +209,8 @@ async def create_station(body: dict = Body(...), user: dict = Depends(require_ro
     if owner:
         _enable(db, owner, data["_id"])
         sync_lanes(db)
+    audit.record(db, request, user, "station.create", "station", data["_id"],
+                 detail={"code": f"{data['network']}.{data['code']}", "shared_catalog": owner is None})
     return get_response(True, "stasiun ditambahkan", _station(data))
 
 
@@ -231,12 +236,14 @@ async def update_station(station_id: str, body: dict = Body(...), user: dict = D
 
 
 @router.delete("/{station_id}")
-async def delete_station(station_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def delete_station(request: Request, station_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     station = _editable(db, user, station_id)
     db.station.delete_one({"_id": station["_id"]})
     db.org_stations.delete_many({"station_id": station["_id"]})
     sync_lanes(db)
+    audit.record(db, request, user, "station.delete", "station", station["_id"],
+                 detail={"code": f"{station.get('network')}.{station.get('code')}"})
     return get_response(True, "stasiun dihapus", None)
 
 
@@ -363,7 +370,7 @@ def import_preview(body: dict = Body(...), user: dict = Depends(require_role(*AD
 
 
 @router.post("/import/commit")
-async def import_commit(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def import_commit(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     """Save the valid rows of a preview. They are enabled for the organization while quota allows."""
     db = get_db()
     preview = db.station_imports.find_one({"preview_id": body.get("preview_id"), "created_by": user["_id"]})
@@ -385,4 +392,6 @@ async def import_commit(body: dict = Body(...), user: dict = Depends(require_rol
     db.station_imports.delete_one({"_id": preview["_id"]})
     if enabled:
         sync_lanes(db)
+    audit.record(db, request, user, "station.import", "station_import", preview["preview_id"],
+                 detail={"added": added, "enabled": enabled})
     return get_response(True, "import selesai", {"added": added, "enabled": enabled})

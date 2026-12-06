@@ -1,14 +1,15 @@
 from fastapi import FastAPI, WebSocket
 from dotenv import load_dotenv
-from module_websockets.picking_websocket import picking_send_messages
-from module_websockets.arrival_picking_websocket import arrival_pick_send_messages
-from module_websockets.cluster_websocket import cluster_send_messages
-from module_websockets.event_websocket import event_send_messages
 from module_websockets.access import authenticate, visible_to
+from module_websockets.kafka_stream import topic_sender
 from fastapi.middleware.cors import CORSMiddleware
-import asyncio
 # Load environment variables
 load_dotenv()
+
+picking_send_messages = topic_sender("pick_topic", "pick")
+arrival_pick_send_messages = topic_sender("arrival_pick_topic", "arrival_pick")
+cluster_send_messages = topic_sender("cluster_topic", "cluster")
+event_send_messages = topic_sender("event_topic", "event")
 
 app = FastAPI()
 origins = ["*"]

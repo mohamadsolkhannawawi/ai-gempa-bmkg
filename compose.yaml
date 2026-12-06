@@ -97,6 +97,18 @@ services:
       interval: 10s
       retries: 12
 
+  # Daily mongodump + archive mirror into BACKUP_PATH (scripts/backup.sh, restore check:
+  # scripts/restore_test.sh). Start with `docker compose --profile backup up -d backup`.
+  # shortcut: runs every 24 h from container start, not at a fixed hour; use host cron with
+  # `docker compose --profile backup run --rm backup sh /scripts/backup.sh` for a fixed time.
+  backup:
+    <<: *service
+    image: mongo:4.4
+    command: ["sh", "-c", "while true; do sh /scripts/backup.sh || echo '[backup] FAILED'; sleep 86400; done"]
+    volumes: ["${BACKUP_PATH:-./backups}:/backups", "${ARCHIVE_PATH:-archive}:/archive:ro", "./scripts:/scripts:ro"]
+    depends_on: { mongodb: { condition: service_healthy } }
+    profiles: [backup]
+
   # -------------------------------------------------------------- backend
   api:
     <<: *service
@@ -161,13 +173,13 @@ services:
     <<: *service
     build: { context: ./services/fdsn, dockerfile: Dockerfile_API }
     volumes: ["${ARCHIVE_PATH:-archive}:/archive"]
-    ports: ["${FDSN_API_PORT:-38002}:8002"]
+    # internal only (no auth): the runner reads it as http://fdsn-api:8002
     depends_on: *infra
 
   public-api:
     <<: *service
     build: ./services/public-api
-    ports: ["${PUBLIC_API_PORT:-38007}:8007"]
+    # internal only (no auth); publish a port only behind an authenticating proxy
     depends_on: *infra
 
   flusher:

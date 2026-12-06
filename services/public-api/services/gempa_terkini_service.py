@@ -9,19 +9,19 @@ def get_gempa_terkini_service(db, format):
     gempa_list = []
     for arrival_data in arrival_datas:
         
-        utc_time_str =  str(arrival_data["origin_data"]["origin_time"])
+        utc_time_str =  str(arrival_data["origin_time"])
         utc_time = datetime.fromisoformat(utc_time_str).replace(tzinfo=timezone.utc)
         gmt7_time = utc_time + timedelta(hours=7)
         gmt7_time_str = gmt7_time.strftime("%Y-%m-%d %H:%M:%S")
         gempa ={
             "Tanggal": str(gmt7_time_str).split(" ")[0],
             "Jam":  str(gmt7_time_str).split(" ")[1] +" WIB",
-            "DateTime": arrival_data["origin_data"]["origin_time"],
-            "Coordinates":  str(arrival_data["origin_data"]["latitude"])+","+str(arrival_data["origin_data"]["longitude"]),
-            "Lintang": str(abs(arrival_data["origin_data"]["latitude"]))+' LS' if arrival_data["origin_data"]["latitude"] < 0 else str(abs(arrival_data["origin_data"]["latitude"]))+' LU',
-            "Bujur": str(abs(arrival_data["origin_data"]["longitude"]))+' BB' if arrival_data["origin_data"]["longitude"] < 0 else str(arrival_data["origin_data"]["longitude"]) +' BT',
-            "Magnitude": str(round(arrival_data["magnitude_data"]["value"],1)),
-            "Kedalaman": str(int(arrival_data["origin_data"]["depth"]))+" km",
+            "DateTime": arrival_data["origin_time"],
+            "Coordinates":  str(arrival_data["latitude"])+","+str(arrival_data["longitude"]),
+            "Lintang": str(abs(arrival_data["latitude"]))+' LS' if arrival_data["latitude"] < 0 else str(abs(arrival_data["latitude"]))+' LU',
+            "Bujur": str(abs(arrival_data["longitude"]))+' BB' if arrival_data["longitude"] < 0 else str(arrival_data["longitude"]) +' BT',
+            "Magnitude": str(round(arrival_data["magnitude"]["value"],1)),
+            "Kedalaman": str(int(arrival_data["depth"]))+" km",
         } 
         gempa_list.append(gempa)
     
@@ -59,9 +59,6 @@ def get_gempa_terkini_service(db, format):
 
         # Step 3: Convert DataFrame to XML string
         # custom_response = df.to_xml(root_name="Infogempa", row_name="gempa").replace("\n", "").strip()
-       
 
-    if arrival_data != None:
-        return custom_response
-
-    return get_response(False, "cannot get arrival detail", None)
+    # no qualifying event gives an empty "gempa" list
+    return custom_response

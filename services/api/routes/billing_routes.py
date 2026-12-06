@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Request
 
 from auth import ADMIN_ROLES, get_current_user, require_role
 from configuration.database import get_db
@@ -11,6 +11,7 @@ from services import billing_service
 from services.lane_service import sync_lanes
 from services.org_service import create_org
 from services.pricing_service import profiles, tiers, to_credits
+from utils import audit
 from utils.errors import ApiError, forbidden, not_found, validation
 from utils.util import get_response
 
@@ -27,6 +28,7 @@ ERRORS = {
     "TOPUP_MULTIPLE_OF_10000": (400, "Top-up harus kelipatan 10.000 kredit"),
     "EMPTY_QUOTE": (400, "Pilih plan atau jumlah top-up"),
     "INVOICE_NOT_PENDING": (409, "Invoice sudah diproses"),
+    "SELF_APPROVAL": (403, "Invoice tidak boleh ditandai oleh akun yang membuatnya"),
     "VALIDATION_ERROR": (400, "Data tidak valid"),
 }
 
@@ -51,7 +53,7 @@ def _oid(value):
 
 
 def _invoice(doc):
-    return {**{k: v for k, v in doc.items() if k not in ("_id", "org_id", "marked_by")},
+    return {**{k: v for k, v in doc.items() if k not in ("_id", "org_id", "marked_by", "created_by")},
             "_id": str(doc["_id"]), "org_id": str(doc["org_id"])}
 
 
@@ -83,7 +85,7 @@ async def usage(days: int = 30, user: dict = Depends(get_current_user)):
 
 
 @router.post("/quote")
-async def quote(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def quote(body: dict = Body(...), user: dict = Depends(require_role("org_admin"))):
     try:
         q = billing_service.create_quote(get_db(), _org_id(user), body.get("plan_id"), body.get("topup_credits"))
     except ValueError as err:
@@ -94,11 +96,15 @@ async def quote(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN
 
 
 @router.post("/checkout")
-async def checkout(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def checkout(request: Request, body: dict = Body(...), user: dict = Depends(require_role("org_admin"))):
+    db = get_db()
     try:
-        invoice = billing_service.checkout(get_db(), _org_id(user), body.get("quote_id"), user["_id"])
+        invoice = billing_service.checkout(db, _org_id(user), body.get("quote_id"), user["_id"])
     except ValueError as err:
+        audit.record(db, request, user, "billing.checkout", "quote", body.get("quote_id"), "failure", {"code": str(err)})
         _raise(err)
+    audit.record(db, request, user, "billing.checkout", "invoice", invoice["_id"], detail={
+        "number": invoice["number"], "amount_idr": invoice["amount_idr"], "items": [i["type"] for i in invoice["items"]]})
     return get_response(True, "invoice dibuat", _invoice(invoice))
 
 
@@ -110,11 +116,17 @@ async def invoices(user: dict = Depends(require_role(*ADMIN_ROLES))):
 
 
 @router.post("/invoices/{invoice_id}/mark")
-async def mark_invoice(invoice_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+async def mark_invoice(request: Request, invoice_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+    db = get_db()
+    oid = _oid(invoice_id)
+    org_id = (db.invoices.find_one({"_id": oid}, {"org_id": 1}) or {}).get("org_id")
     try:
-        billing_service.mark_invoice(get_db(), _oid(invoice_id), body.get("status"), user["_id"])
+        billing_service.mark_invoice(db, oid, body.get("status"), user["_id"])
     except ValueError as err:
+        audit.record(db, request, user, "billing.invoice_mark", "invoice", oid, "failure",
+                     {"status": body.get("status"), "code": str(err)}, org_id=org_id)
         _raise(err)
+    audit.record(db, request, user, "billing.invoice_mark", "invoice", oid, detail={"status": body.get("status")}, org_id=org_id)
     return get_response(True, "invoice diperbarui", None)
 
 
@@ -155,16 +167,17 @@ async def list_orgs(user: dict = Depends(require_role("superadmin"))):
 
 
 @admin_router.post("/orgs")
-async def add_org(body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+async def add_org(request: Request, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     name = str(body.get("name", "")).strip()
     if not 2 <= len(name) <= 120:
         raise validation("Nama organisasi 2-120 karakter")
     org = create_org(get_db(), name)
+    audit.record(get_db(), request, user, "admin.org_create", "organization", org["_id"], detail={"name": name}, org_id=org["_id"])
     return get_response(True, "organisasi dibuat", {"_id": str(org["_id"]), "slug": org["slug"]})
 
 
 @admin_router.put("/orgs/{org_id}")
-async def update_org(org_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+async def update_org(request: Request, org_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     """Freeze/unfreeze an organization, or assign a contract plan without an invoice."""
     db = get_db()
     oid = _oid(org_id)
@@ -180,6 +193,8 @@ async def update_org(org_id: str, body: dict = Body(...), user: dict = Depends(r
             billing_service.assign_plan(db, oid, body["plan_id"], user["_id"])
         except ValueError as err:
             _raise(err)
+    audit.record(db, request, user, "admin.org_update", "organization", oid,
+                 detail={k: body[k] for k in ("status", "plan_id") if k in body}, org_id=oid)
     return get_response(True, "organisasi diperbarui", None)
 
 
@@ -190,7 +205,7 @@ async def admin_plans(user: dict = Depends(require_role("superadmin"))):
 
 
 @admin_router.put("/plans/{plan_id}")
-async def admin_update_plan(plan_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+async def admin_update_plan(request: Request, plan_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     update = {}
     for key in ("price_idr", "monthly_credits", "station_quota", "price_idr_per_10k"):
         if key in body:
@@ -211,6 +226,7 @@ async def admin_update_plan(plan_id: str, body: dict = Body(...), user: dict = D
         raise validation("Tidak ada perubahan")
     if get_db().plans.update_one({"plan_id": plan_id}, {"$set": update}).matched_count == 0:
         raise not_found("Plan tidak ditemukan")
+    audit.record(get_db(), request, user, "admin.plan_update", "plan", plan_id, detail=update)
     return get_response(True, "plan diperbarui", None)
 
 
@@ -221,7 +237,7 @@ async def admin_catalog(user: dict = Depends(require_role("superadmin"))):
 
 
 @admin_router.put("/catalog/{stage}/{tier}")
-async def admin_update_catalog(stage: str, tier: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+async def admin_update_catalog(request: Request, stage: str, tier: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     """Weight or status change bumps the catalog version, which invalidates open quotes."""
     db = get_db()
     if stage not in profiles()["stages"] or tier not in tiers():
@@ -242,6 +258,8 @@ async def admin_update_catalog(stage: str, tier: str, body: dict = Body(...), us
     version = max([r.get("version", 1) for r in db.pricing_catalog.find()] or [1]) + 1
     update.update({"version": version, "updated_by": user["_id"], "updated_at": datetime.now(timezone.utc)})
     db.pricing_catalog.update_one({"stage": stage, "tier": tier}, {"$set": update})
+    audit.record(db, request, user, "admin.catalog_update", "pricing_catalog", f"{stage}/{tier}",
+                 detail={k: update[k] for k in ("weight", "status", "version") if k in update})
     return get_response(True, "katalog diperbarui", {"version": version})
 
 
@@ -278,3 +296,33 @@ async def admin_add_model(body: dict = Body(...), user: dict = Depends(require_r
     card["registered_by"] = user["_id"]
     card_id = get_db().model_registry.insert_one(card).inserted_id
     return get_response(True, "model card disimpan", {"_id": str(card_id)})
+
+
+# ------------------------------------------------------------------ audit log (read only)
+
+
+def _audit_item(doc) -> dict:
+    out = {k: doc.get(k) for k in audit.HASHED + ("hash",)}
+    out["_id"] = str(doc["_id"])
+    out["at"] = billing_service.aware(doc["at"]).isoformat()
+    for key in ("actor_id", "org_id"):
+        out[key] = str(out[key]) if out[key] is not None else None
+    return out
+
+
+@admin_router.get("/audit")
+async def audit_log(limit: int = 50, before: str | None = None, action: str | None = None,
+                    user: dict = Depends(require_role(*ADMIN_ROLES))):
+    """Newest first. superadmin sees every organization, org_admin only their own."""
+    query = {} if user.get("role") == "superadmin" else {"org_id": _org_id(user)}
+    if action:
+        query["action"] = action
+    if before:
+        try:
+            query["at"] = {"$lt": datetime.fromisoformat(before.replace("Z", "+00:00"))}
+        except ValueError:
+            raise validation("before harus waktu ISO 8601")
+    limit = max(1, min(limit, 200))
+    rows = [_audit_item(d) for d in get_db().audit_log.find(query).sort([("at", -1), ("seq", -1)]).limit(limit)]
+    next_before = rows[-1]["at"] if len(rows) == limit else None
+    return get_response(True, "ok", {"items": rows, "next_before": next_before})

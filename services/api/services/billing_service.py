@@ -7,6 +7,8 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
+from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 import services.lane_service  # noqa: F401  (registers the lane sync hook on profile changes)
 from services.org_service import on_org_created
@@ -279,9 +281,9 @@ class ManualProvider:
 
     name = "manual"
 
-    def create_invoice(self, db, quote) -> dict:
+    def create_invoice(self, db, quote, actor_id=None) -> dict:
         invoice = {
-            "number": f"INV-{now():%Y%m}-{secrets.token_hex(3).upper()}",
+            "number": next_invoice_number(db),
             "org_id": quote["org_id"],
             "quote_id": quote["quote_id"],
             "items": quote["items"],
@@ -289,6 +291,7 @@ class ManualProvider:
             "status": "pending",
             "provider": self.name,
             "provider_ref": None,
+            "created_by": actor_id,
             "created_at": now(),
         }
         invoice["_id"] = db.invoices.insert_one(invoice).inserted_id
@@ -303,6 +306,15 @@ class ManualProvider:
 
 
 PROVIDERS = {"manual": ManualProvider}
+
+
+def next_invoice_number(db) -> str:
+    """INV-YYYY-000123: one atomic counter per year, so numbers never repeat or skip back."""
+    year = now().year
+    counter = db.counters.find_one_and_update(
+        {"_id": f"invoice:{year}"}, {"$inc": {"seq": 1}}, upsert=True, return_document=ReturnDocument.AFTER
+    )
+    return f"INV-{year}-{counter['seq']:06d}"
 
 
 def get_provider():
@@ -353,22 +365,35 @@ def checkout(db, org_id, quote_id, actor_id) -> dict:
         raise ValueError("CATALOG_CHANGED")
     if db.invoices.find_one({"quote_id": quote_id}):
         raise ValueError("DUPLICATE")
-    invoice = get_provider().create_invoice(db, quote)
+    try:  # the unique quote_id index catches a concurrent checkout of the same quote
+        invoice = get_provider().create_invoice(db, quote, actor_id)
+    except DuplicateKeyError:
+        raise ValueError("DUPLICATE")
     if invoice["amount_idr"] == 0:  # switching to the free plan needs no payment
-        mark_invoice(db, invoice["_id"], "paid", actor_id)
+        _settle(db, invoice, "paid", actor_id)
         invoice = db.invoices.find_one({"_id": invoice["_id"]})
     return invoice
 
 
 def mark_invoice(db, invoice_id, status, actor_id):
+    if status not in ("paid", "void"):
+        raise ValueError("VALIDATION_ERROR")
     invoice = db.invoices.find_one({"_id": ObjectId(invoice_id)})
     if invoice is None:
         raise ValueError("NOT_FOUND")
-    if invoice["status"] != "pending":
+    if invoice.get("created_by") is not None and invoice["created_by"] == actor_id:
+        raise ValueError("SELF_APPROVAL")  # segregation of duties: the buyer cannot confirm the payment
+    _settle(db, invoice, status, actor_id)
+
+
+def _settle(db, invoice, status, actor_id):
+    """pending -> paid/void in one conditional update, so two concurrent calls cannot both grant credits."""
+    moved = db.invoices.update_one(
+        {"_id": invoice["_id"], "status": "pending"},
+        {"$set": {"status": status, "marked_by": actor_id, "marked_at": now()}},
+    )
+    if moved.modified_count == 0:
         raise ValueError("INVOICE_NOT_PENDING")
-    if status not in ("paid", "void"):
-        raise ValueError("VALIDATION_ERROR")
-    db.invoices.update_one({"_id": invoice["_id"]}, {"$set": {"status": status, "marked_by": actor_id, "marked_at": now()}})
     if status == "paid":
         for item in invoice["items"]:
             if item["type"] == "plan":

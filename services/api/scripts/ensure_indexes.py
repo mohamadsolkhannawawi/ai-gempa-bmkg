@@ -27,6 +27,13 @@ INDEXES = {
     "invoices": [[("org_id", ASCENDING), ("status", ASCENDING)]],
     "analysis_runs": [[("org_id", ASCENDING), ("created_at", DESCENDING)], [("status", ASCENDING)]],
     "notifications": [[("org_id", ASCENDING), ("at", DESCENDING)]],
+    "audit_log": [[("org_id", ASCENDING), ("at", DESCENDING)]],
+}
+
+# One invoice per quote, unique invoice numbers, and a gap-free audit chain (DESIGN §3.3)
+UNIQUE = {
+    "invoices": [[("quote_id", ASCENDING)], [("number", ASCENDING)]],
+    "audit_log": [[("seq", ASCENDING)]],
 }
 
 
@@ -34,6 +41,15 @@ def ensure_indexes(db):
     for collection, keys_list in INDEXES.items():
         for keys in keys_list:
             db[collection].create_index(keys)
+    for collection, keys_list in UNIQUE.items():
+        for keys in keys_list:
+            try:
+                db[collection].create_index(keys, unique=True)
+            except OperationFailure as exc:  # old duplicates: keep starting, report them
+                print(f"[indexes] {collection} {keys} is not unique yet ({exc}); creating a plain index")
+                db[collection].create_index(keys)
+    # failed-login counters of usernames nobody touched for a day are dropped
+    db["login_attempts"].create_index([("updated_at", ASCENDING)], expireAfterSeconds=86400)
     try:
         db["user"].create_index([("username", ASCENDING)], unique=True)
     except OperationFailure as exc:  # existing duplicate usernames: keep starting, index without uniqueness

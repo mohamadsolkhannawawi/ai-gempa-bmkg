@@ -1,7 +1,7 @@
 """AI pipeline catalog, compiler, estimate and per-organization profile (DESIGN §4.1)."""
 from datetime import timedelta
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Request
 
 from auth import ADMIN_ROLES, get_current_user, require_role
 from configuration.database import get_db
@@ -26,6 +26,7 @@ from services.pricing_service import (
     tiers,
     to_credits,
 )
+from utils import audit
 from utils.errors import ApiError, forbidden, validation
 from utils.util import get_response
 
@@ -153,7 +154,7 @@ async def estimate(body: dict = Body(...), user: dict = Depends(get_current_user
 
 
 @router.post("/apply")
-async def apply(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def apply(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     org_id = _org_id(user)
     pricing = PricingService(db)
@@ -177,6 +178,8 @@ async def apply(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN
     current = ensure_default_profile(db, org_id, pricing)
     draft = current["spec"] if current["mode"] == "custom" and mode == "default" else None
     saved = save_profile(db, org_id, user["_id"], mode, spec, pricing, preset=preset, draft_spec=draft)
+    audit.record(db, request, user, "pipeline.apply", "pipeline_profile", saved.get("_id"), org_id=org_id,
+                 detail={"mode": mode, "preset": preset, "version": saved.get("version"), "spec_hash": saved.get("spec_hash")})
     return get_response(True, "pipeline diterapkan", profile_summary(saved))
 
 
