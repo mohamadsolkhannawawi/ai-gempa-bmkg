@@ -5,6 +5,7 @@ import {
   AdminOrg,
   AdminPlan,
   AlertItem,
+  AuditEntry,
   CatalogRow,
   CatalogStation,
   CompileResult,
@@ -156,3 +157,7 @@ export const getAdminModels = () =>
 export const createAdminModel = (body: Record<string, unknown>) => api.post('/admin/models', body)
 export const getAdminAlerts = () => unwrap(api.get<Data<AlertItem[]>>('/admin/alerts'))
 export const resolveAdminAlert = (id: string) => api.put(`/admin/alerts/${id}`)
+
+// ---- audit log (superadmin: every organization; org_admin: own organization)
+export const getAuditLog = (params: { limit?: number; before?: string; action?: string }) =>
+  unwrap(api.get<Data<{ items: AuditEntry[]; next_before: string | null }>>('/admin/audit', { params }))

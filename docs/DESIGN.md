@@ -84,7 +84,9 @@ Route baru:
 | `/config/user` | Anggota org (role, undangan) | org_admin | org_admin |
 | `/config/organization` | Profil org, batas kredit per run, stasiun prioritas fallback | org_admin | org_admin |
 | `/config/billing` | Invoice | org_admin, superadmin | superadmin (tandai lunas) |
-| `/config/account` | Profil pribadi, ganti password | semua | diri sendiri |
+| `/config/billing/print/:id` | Invoice siap cetak (label "Rahasia", waktu dan nama pencetak) | org_admin, superadmin | — |
+| `/config/audit` | Log audit (`GET /admin/audit`); org_admin hanya organisasinya | org_admin, superadmin | — |
+| `/config/account` | Profil pribadi, ganti password; dibuka paksa selama `must_change_password` | semua | diri sendiri |
 | `/admin/catalog` | Plan, bobot tier, status & model card | superadmin | superadmin |
 | `/workbench` | Data Workbench | operator+ | operator+ |
 | `/workbench/runs/:id` | Detail / compare run | operator+ | operator+ |
@@ -95,7 +97,10 @@ Route baru:
 - Setiap route diberi `meta.roles`. Guard `beforeEach` membaca profil dari `useGetProfile`;
   jika ditolak, kembali ke `/` dengan toast "Anda tidak punya akses ke halaman ini".
 - Menu **Workbench** ditambahkan di `web/src/constants/navbar.ts`. Bottom menu
-  (`admin-bottom-menu.vue`) berubah dari 6 menjadi 7 kolom; di < 380 px hanya ikon.
+  (`admin-bottom-menu.vue`) berubah dari 6 menjadi 7 kolom; di < 420 px hanya ikon.
+- Logout otomatis setelah `VITE_IDLE_LOGOUT_MIN` menit tanpa input (default 30, nilai build;
+  `0` mematikan untuk layar pemantauan). Peringatan tampil 1 menit sebelumnya; aktivitas
+  dibagi antar-tab.
 
 ### 2.2 Matriks izin
 

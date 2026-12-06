@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import useGetProfile from '@src/hooks/use-get-profile'
-import { ADMIN_ROLES, hasRole } from '@src/utils/platform'
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, watchEffect } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 // Banners shown above every page (DESIGN §6.1): fallback after credits ran out, the 80% warning,
 // and a forced password change after a reset.
 const { data: profile } = useGetProfile()
 const credits = computed(() => profile.value?.credits)
-const isAdmin = computed(() => hasRole(profile.value?.role, ADMIN_ROLES))
+const isAdmin = computed(() => profile.value?.role === 'org_admin') // only org_admin can top up
+
+// A temporary password must be changed before any other page can be used (FR-A4).
+const route = useRoute()
+const router = useRouter()
+watchEffect(() => {
+  if (profile.value?.must_change_password && route.path !== '/config/account') router.replace('/config/account')
+})
 </script>
 
 <template>

@@ -2,7 +2,7 @@
 import { signup } from '@src/api-service/platform'
 import { Input } from '@src/components/input/input'
 import { PublicShell } from '@src/components/public-shell'
-import { apiError } from '@src/utils/platform'
+import { apiError, PASSWORD_POLICY } from '@src/utils/platform'
 import { computed, ref } from 'vue'
 
 // Self-signup (only when the server sets ALLOW_SELF_SIGNUP=true): a new organization on the free
@@ -38,6 +38,7 @@ async function submit() {
       <Input v-model="form.email" label="Email" type="email" autocomplete="email" />
       <Input v-model="form.username" label="Username" autocomplete="username" />
       <Input v-model="form.password" label="Password" type="password" autocomplete="new-password" :error="passwordError" />
+      <p class="text-xs text-base-content/60">{{ PASSWORD_POLICY }}</p>
       <p v-if="error" class="text-sm text-error">{{ error }}</p>
       <button class="btn btn-primary w-full" :disabled="busy || !!passwordError || Object.values(form).some((v) => !v)">
         Daftar

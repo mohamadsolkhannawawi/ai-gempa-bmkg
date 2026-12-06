@@ -21,8 +21,8 @@ const menus = computed(() => menusFor(profile.value?.role))
         class="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors"
         :class="isNavActive(menu.path, route.path) ? 'text-primary' : 'text-base-content/60'">
         <v-icon :name="menu.icon" scale="1.05" />
-        <!-- below 380 px seven labels do not fit: icons only -->
-        <span class="max-[380px]:sr-only">{{ menu.label }}</span>
+        <!-- below 420 px seven labels do not fit: icons only -->
+        <span class="max-[420px]:sr-only">{{ menu.label }}</span>
       </RouterLink>
     </div>
   </nav>

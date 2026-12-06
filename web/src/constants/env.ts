@@ -18,3 +18,6 @@ export const SOCKET_IO_BASE_URL: string = USE_MOCK
   ? env.VITE_SOCKET_IO_BASE_URL_MOCK
   : pick(env.VITE_SOCKET_IO_BASE_URL, origin)
 export const MAP_HOST: string = pick(env.VITE_MAP_HOST, 'https://tews-maps-alternative.mnovalbs.com')
+/** Minutes without input before the user is signed out; 0 disables it (wall displays). */
+const idleMin = Number(pick(env.VITE_IDLE_LOGOUT_MIN, '30'))
+export const IDLE_LOGOUT_MIN: number = Number.isFinite(idleMin) && idleMin >= 0 ? idleMin : 30

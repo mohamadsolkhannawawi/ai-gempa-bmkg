@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import useGetProfile from '@src/hooks/use-get-profile'
 import { OrderPhaseType } from '@src/types/waveform'
+import { hasRole, WRITE_ROLES } from '@src/utils/platform'
+import { computed } from 'vue'
 
 defineProps<{
   orderPhase: OrderPhaseType
@@ -12,6 +15,10 @@ defineEmits<{
 }>()
 
 const phase = defineModel<string>('phase')
+
+// Viewers cannot save corrections (the API answers 403).
+const { data: profile } = useGetProfile()
+const canWrite = computed(() => hasRole(profile.value?.role, WRITE_ROLES))
 </script>
 
 <template>
@@ -46,19 +53,11 @@ const phase = defineModel<string>('phase')
         </div>
       </div>
 
-      <div class="flex items-center gap-2" title="Filter dan pilihan komponen belum tersedia">
-        <span class="text-xs text-base-content/60">Komponen</span>
-        <div class="app-segmented">
-          <span class="app-segment app-segment-active app-segment-disabled !px-2.5 !py-1 text-xs">Z</span>
-          <span class="app-segment app-segment-disabled !px-2.5 !py-1 text-xs">N</span>
-          <span class="app-segment app-segment-disabled !px-2.5 !py-1 text-xs">E</span>
-        </div>
-      </div>
     </div>
 
     <div class="flex items-center justify-end gap-2">
       <button class="btn btn-sm btn-ghost" @click="$emit('close')">Batal</button>
-      <button class="btn btn-sm btn-primary" @click="$emit('confirm')">
+      <button v-if="canWrite" class="btn btn-sm btn-primary" @click="$emit('confirm')">
         <v-icon name="io-checkmark" /> Simpan koreksi
       </button>
     </div>

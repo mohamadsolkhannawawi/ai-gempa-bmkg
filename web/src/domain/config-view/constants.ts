@@ -55,6 +55,14 @@ export const CONFIG_MENU: Array<{
     roles: ['superadmin', 'org_admin']
   },
   {
+    label: 'Log Audit',
+    description: 'Jejak login dan perubahan admin',
+    icon: 'ri-history-line',
+    routeName: 'config-audit',
+    url: '/config/audit',
+    roles: ['superadmin', 'org_admin']
+  },
+  {
     label: 'Akun',
     description: 'Profil dan password',
     icon: 'ri-user-line',

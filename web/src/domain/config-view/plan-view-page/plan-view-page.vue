@@ -4,7 +4,7 @@ import { PageHeader } from '@src/components/page-header'
 import { UsageChart } from '@src/components/usage-chart'
 import useGetProfile from '@src/hooks/use-get-profile'
 import { Plan, Quote, TIER_LABEL, UsagePoint } from '@src/types/platform'
-import { ADMIN_ROLES, apiError, fmtCredits, fmtDate, fmtIdr, hasRole } from '@src/utils/platform'
+import { apiError, fmtCredits, fmtDate, fmtIdr } from '@src/utils/platform'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, onMounted, ref } from 'vue'
 import { toast } from 'vue3-toastify'
@@ -20,7 +20,8 @@ const usage = ref<UsagePoint[]>([])
 const quote = ref<Quote | null>(null)
 const topupCredits = ref(10000)
 const busy = ref(false)
-const isAdmin = computed(() => hasRole(profile.value?.role, ADMIN_ROLES))
+// Only the organization's own admin buys (quote/checkout answer 403 to superadmin).
+const isAdmin = computed(() => profile.value?.role === 'org_admin')
 const credits = computed(() => profile.value?.credits)
 const plan = computed(() => profile.value?.plan)
 const quoteDialog = ref<HTMLDialogElement | null>(null)

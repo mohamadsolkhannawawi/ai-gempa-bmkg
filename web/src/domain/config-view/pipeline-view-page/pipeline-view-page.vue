@@ -188,7 +188,7 @@ async function applyCustom() {
                 class="app-chip"
                 :class="draft[stage].enabled ? 'app-chip-primary' : 'opacity-50'">
                 {{ i + 1 }} {{ STAGE_LABEL[stage] }}
-                <span v-if="!draft[stage].enabled" class="text-[10px] uppercase">· Skipped</span>
+                <span v-if="!draft[stage].enabled" class="text-[10px] uppercase">· Mati</span>
               </li>
               <li v-if="i < STAGES.length - 1" aria-hidden="true" class="text-base-content/40">→</li>
             </template>

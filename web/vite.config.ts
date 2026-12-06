@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => ({
           rewrite: (url) => url.replace(/^\/record-api/, ""),
         },
         "/socket.io": { target: "http://127.0.0.1:43804", ws: true },
-        "^/ws(event|picking|arrivalpick)(\\?|$)": { target: "ws://127.0.0.1:43805", ws: true },
+        "^/ws(event|picking|arrivalpick|cluster)(\\?|$)": { target: "ws://127.0.0.1:43805", ws: true },
       },
     },
   } : {}),
@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => ({
       port: 5173,
       strictPort: true,
       proxy: Object.fromEntries(
-        ["/api/v1", "/record-api", "/socket.io", "^/ws(event|picking|arrivalpick)(\\?|$)"].map((p) => [
+        ["/api/v1", "/record-api", "/socket.io", "^/ws(event|picking|arrivalpick|cluster)(\\?|$)"].map((p) => [
           p,
           { target: process.env.SEISRA_STACK_URL ?? "http://127.0.0.1:8080", ws: true, changeOrigin: true },
         ]),

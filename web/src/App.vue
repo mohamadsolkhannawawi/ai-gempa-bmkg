@@ -30,7 +30,7 @@ watch(
 </script>
 
 <template>
-  <div class="w-full h-dvh">
+  <div class="w-full h-dvh print:h-auto">
     <RouterView v-if="isPublic" />
     <FullScreenLoading v-else-if="isLoading" />
     <LoginPage v-else-if="!profile" />

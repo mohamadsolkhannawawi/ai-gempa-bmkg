@@ -28,12 +28,12 @@ Panduan ini menjelaskan cara memakai Seisra untuk setiap peran pengguna: masuk k
 | superadmin | Semua organisasi, katalog plan, bobot tier, status model, pelunasan invoice | Pengelola platform Seisra |
 | org_admin | Plan dan pipeline live organisasi, stasiun, anggota, organisasi, invoice | Satu atau lebih per organisasi |
 | operator | Pemantauan, koreksi pick, Workbench | Tidak dapat mengubah plan dan pipeline live |
-| viewer | Melihat peta, gempa, stasiun, trace, Locator | Tidak dapat mengubah apa pun; menu Workbench tidak tampil |
+| viewer | Melihat peta, gempa, stasiun, trace, Locator, serta halaman Pengaturan Plan & Kredit, AI Pipeline, Stasiun, dan Akun (hanya lihat) | Tidak dapat mengubah data; menu Workbench tidak tampil |
 
 ## 1.4 Alur Kerja End-to-End
 
 1. org_admin masuk; organisasi baru otomatis mendapat plan Gratis dan pipeline Standard.
-2. org_admin mengaktifkan stasiun (maksimal sesuai kuota plan) di Pengaturan → Stasiun.
+2. Saat pertama masuk, jendela **Selamat datang di Seisra** memandu org_admin: klik **Aktifkan stasiun**, pilih stasiun (maksimal sesuai kuota plan), lalu **Buka dashboard**. Stasiun juga dapat diatur kapan saja di Pengaturan → Stasiun.
 3. Waveform stasiun aktif diproses pipeline live; hasil (pick, arrival, event) tampil di Beranda, Gempa, dan Trace beserta tier yang dipakai.
 4. org_admin mengundang operator dan viewer di Pengaturan → Anggota.
 5. operator menganalisis data sendiri di Workbench dan membandingkan dua konfigurasi pipeline.
@@ -47,11 +47,11 @@ Panduan ini menjelaskan cara memakai Seisra untuk setiap peran pengguna: masuk k
 
 1. Buka alamat Seisra di peramban.
 2. Isi **Username** dan **Password**, lalu klik **Masuk**.
-3. Jika organisasi memakai SSO (Keycloak), klik **Masuk dengan SSO** dan masuk di halaman Keycloak.
-4. Pesan kesalahan yang mungkin muncul: username/password salah, akun dinonaktifkan, atau email belum diverifikasi.
-5. Jika admin me-reset password Anda, sistem meminta Anda mengganti password sementara setelah login.
+3. Jika Seisra dipasang dengan SSO (Keycloak), halaman login hanya menampilkan tombol **Masuk dengan SSO**; klik tombol itu dan masuk di halaman Keycloak.
+4. Pesan kesalahan yang mungkin muncul: username/password salah, akun dinonaktifkan, atau email belum diverifikasi. Setelah 3 kali gagal, pesan menampilkan sisa percobaan; setelah 5 kali gagal akun dikunci sementara selama 15 menit.
+5. Jika Anda masuk dengan password sementara (akun superadmin awal atau setelah reset oleh admin), sistem langsung membuka halaman **Akun** dan halaman lain baru dapat dibuka setelah password diganti.
 
-Organisasi baru dapat mendaftar sendiri lewat halaman **Daftar** bila fitur ini diaktifkan administrator.
+Organisasi baru dapat mendaftar sendiri lewat tautan **Daftar** di halaman login. Tautan ini hanya tampil bila administrator mengaktifkan pendaftaran mandiri. Setelah mendaftar, buka link verifikasi yang dikirim ke email sebelum login.
 
 ![Gambar 2. Halaman daftar organisasi baru](img/signup-light.png)
 
@@ -69,7 +69,7 @@ Beranda menampilkan ringkasan gempa 24 jam, gempa terbesar 7 hari, jumlah stasiu
 
 | Menu | Fungsi |
 |---|---|
-| Beranda | Ringkasan aktivitas gempa, kredit, dan gempa terbaru |
+| Beranda | Ringkasan aktivitas gempa, kredit, dan gempa terbaru (di desktop dibuka lewat logo Seisra; di ponsel lewat menu bawah) |
 | Gempa | Katalog gempa dengan detail, chip tier, dan elips galat bila dihitung |
 | Stasiun | Peta dan status stasiun |
 | Trace | Waveform live per stasiun beserta garis P dan S |
@@ -80,11 +80,12 @@ Beranda menampilkan ringkasan gempa 24 jam, gempa terbesar 7 hari, jumlah stasiu
 | Pengaturan → Stasiun | Katalog, stasiun organisasi, impor, tambah manual |
 | Pengaturan → Anggota | Undang, ubah role, nonaktifkan, reset password (admin) |
 | Pengaturan → Organisasi | Nama organisasi dan prioritas stasiun fallback (admin) |
-| Pengaturan → Invoice | Daftar invoice; superadmin menandai lunas |
+| Pengaturan → Invoice | Daftar dan cetak invoice; superadmin menandai lunas (admin) |
+| Pengaturan → Log Audit | Riwayat login dan perubahan penting (admin) |
 | Pengaturan → Akun | Profil dan ganti password |
 | Katalog platform | Organisasi, plan, bobot tier, model card (superadmin) |
 
-Pill kredit di navbar selalu menampilkan plan dan sisa kredit; warnanya kuning pada pemakaian ≥ 80% dan merah saat habis. Klik pill untuk membuka Plan & Kredit.
+Pill kredit di navbar (layar desktop dan tablet) menampilkan plan dan sisa kredit; warnanya kuning pada pemakaian ≥ 80% dan merah saat habis. Klik pill untuk membuka Plan & Kredit.
 
 # 3. Beranda dan Pemantauan
 
@@ -100,7 +101,7 @@ Pill kredit di navbar selalu menampilkan plan dan sisa kredit; warnanya kuning p
 
 ![Gambar 7. Peta stasiun](img/stations-light.png)
 
-Peta menampilkan stasiun organisasi dan statusnya: **Online**, **Terlambat**, atau **Mati**.
+Peta dan panel stasiun menampilkan stasiun organisasi beserta status koneksinya: **Online**, **Terlambat**, atau **Mati**, serta penanda **Ada pick** bila stasiun baru menghasilkan pick.
 
 ## 3.3 Trace
 
@@ -113,8 +114,8 @@ Trace menampilkan waveform live stasiun. Header menampilkan chip tier pipeline o
 ![Gambar 9. Origin Locator](img/origin-locator-light.png)
 
 1. Buka menu **Locator** dan pilih event.
-2. Tab **Location** dan **Magnitude** menampilkan hasil LocMag; tab **Picking** menampilkan pick per stasiun.
-3. operator dapat mengoreksi pick dan menyimpan perubahan. Bila Phase Arrival dimatikan, halaman memberi catatan bahwa waktu P diambil dari P-Pick dan fase S tidak dihitung.
+2. Tab **Lokasi** dan **Magnitudo** menampilkan hasil LocMag; tab **Koreksi fase** menampilkan pick per stasiun.
+3. operator dan admin dapat mengoreksi pick, klik **Simpan koreksi**, lalu konfirmasi penyimpanan ke event. Viewer hanya dapat melihat. Bila Phase Arrival dimatikan, halaman memberi catatan bahwa waktu P diambil dari P-Pick dan fase S tidak dihitung.
 
 ## 3.5 Kredit Habis (Fallback)
 
@@ -132,7 +133,7 @@ Saat kredit habis, banner peringatan tampil di semua halaman. Pipeline live teta
 2. Pilih sumber data:
 - **Upload**: file miniSEED, SAC, atau zip (maksimal 200 MB, durasi 30 detik sampai 24 jam). Zip boleh berisi stations.csv berisi koordinat stasiun, serta picks.csv/clusters.csv untuk analisis lanjutan.
 - **FDSN**: pilih stasiun, server FDSN, dan rentang waktu.
-- **Snapshot**: rentang waktu dari arsip stasiun live organisasi.
+- **Snapshot**: data stasiun live organisasi selama **Menit terakhir** (1–60 menit).
 3. Periksa ringkasan file: stasiun, kanal, durasi, dan jam-stasiun.
 4. Pilih **Konfigurasi A** (preset atau Custom). Centang **Bandingkan dengan konfigurasi B** untuk menjalankan konfigurasi kedua pada data yang sama.
 5. Periksa estimasi kredit dan sisa saldo, isi label, lalu klik **Jalankan analisis**.
@@ -152,7 +153,7 @@ Data contoh resmi tersedia di folder samples/ (misalnya palu-2018-mseed.zip, gem
 | Tabel metrik A dan B | Jumlah pick, confidence rata-rata, latensi tiap fase, arrival P/S, cluster, event, magnitudo, galat |
 | Catatan | Field yang tidak dihitung beserta alasannya, dan alasan bila suatu fase tidak menghasilkan data |
 | Waveform | Pilih stasiun; garis P dan S, run B dengan garis putus-putus |
-| Tabel event, pick, dan arrival | Hasil per stasiun dengan badge tier |
+| Tabel event, pick, dan arrival | Hasil per stasiun; tabel event menampilkan kolom tier |
 
 Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti model khusus tier itu belum lulus benchmark dan kreditnya dihitung seperti tier di bawahnya.
 
@@ -164,7 +165,7 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 
 1. Buka **Pengaturan → Plan & Kredit**.
 2. Lihat saldo, persentase terpakai, laju pemakaian, dan perkiraan tanggal habis.
-3. Untuk menambah kredit, klik **Top-up kredit**, pilih jumlah, lalu **Buat invoice**. Untuk ganti plan, klik **Upgrade** pada kartu plan.
+3. Untuk menambah kredit, klik **Top-up kredit**, pilih jumlah, klik **Lihat harga**, lalu **Buat invoice**. Untuk ganti plan, klik **Upgrade** atau **Pindah** pada kartu plan. Hanya org_admin yang dapat membuat invoice.
 4. Invoice berstatus Menunggu sampai superadmin menandainya lunas; kredit bertambah setelah lunas.
 
 1 kredit = 1 jam-stasiun dengan 1 fase di tier Low. Bobot per fase: Low 1, Medium 2, High 4, Extra High 7.
@@ -174,10 +175,10 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 ![Gambar 15. AI Pipeline](img/config-pipeline-light.png)
 
 1. Buka **Pengaturan → AI Pipeline** (hanya org_admin dan superadmin yang dapat mengubah).
-2. Mode **Default**: pilih preset **Hemat**, **Standard**, atau **Presisi**. Bobot kredit per jam-stasiun tampil di kartu.
+2. Mode **Default**: klik **Gunakan** pada preset **Hemat**, **Standard**, atau **Presisi**. Bobot kredit per jam-stasiun tampil di kartu.
 3. Mode **Custom**: nyalakan/matikan fase dan pilih tier tiap fase. Tier di atas batas plan terkunci.
 4. Sistem memvalidasi dan menghitung ulang estimasi kredit setiap perubahan. Contoh aturan: P-Pick wajib di live; LocMag membutuhkan Association; Phase Arrival mati berarti LocMag memakai waktu P saja.
-5. Klik **Validasi & Terapkan**. Perubahan berlaku segera dan tercatat dalam riwayat.
+5. Pada mode Custom, klik **Validasi & terapkan**. Perubahan berlaku segera dan tercatat dalam riwayat.
 
 ![Gambar 16. AI Pipeline untuk viewer (hanya lihat)](img/config-pipeline-viewer-light.png)
 
@@ -188,15 +189,27 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 1. Buka **Pengaturan → Stasiun**. Indikator kuota menunjukkan jumlah stasiun aktif terhadap batas plan.
 2. Tab **Katalog**: pilih stasiun dari peta atau tabel, lalu aktifkan.
 3. Tab **Stasiun org**: lihat status dan nyalakan/matikan stasiun.
-4. Tab **Import**: unggah CSV atau StationXML, periksa pratinjau (valid, duplikat, error), lalu konfirmasi.
-5. **Tambah manual**: isi kode, jaringan, kanal, koordinat, dan server; klik **Tes koneksi** untuk memeriksa SeedLink/FDSN sebelum menyimpan.
+4. Tab **Import**: unggah CSV atau StationXML, periksa pratinjau (valid, duplikat, error), lalu klik **Simpan {n} stasiun**.
+5. Klik **+ Tambah stasiun**, isi formulir (tabel di bawah), klik **Tes koneksi** untuk memeriksa SeedLink/FDSN, lalu **Simpan**.
+
+| Isian | Keterangan |
+|---|---|
+| Nama | Nama stasiun |
+| Kode | Kode stasiun, misalnya TOLI2 |
+| Jaringan | Kode jaringan, misalnya GE |
+| Lokasi (opsional) | Kode lokasi kanal, boleh kosong |
+| Kanal (pisahkan dengan koma) | Misalnya BHZ, BHN, BHE |
+| Lintang, Bujur | Koordinat stasiun dalam derajat desimal |
+| Elevasi (m) | Ketinggian stasiun |
+| Server SeedLink | Alamat server SeedLink untuk data live |
+| Server FDSN | Alamat layanan FDSN untuk data arsip |
 
 ## 5.4 Anggota
 
 ![Gambar 18. Anggota organisasi](img/config-user-light.png)
 
 1. Buka **Pengaturan → Anggota** (org_admin).
-2. Klik **Undang**, isi email atau username dan role, lalu salin link undangan (berlaku 72 jam). Penerima membuka link dan membuat password.
+2. Klik **+ Undang**, isi email atau username dan role, klik **Buat undangan**, lalu **Salin** link undangan (berlaku 72 jam). Penerima membuka link dan membuat password.
 3. Ubah role, nonaktifkan anggota, atau reset password. Password sementara tampil sekali dan wajib diganti saat login.
 4. Pada mode SSO (Keycloak), undangan dan reset password dikirim lewat email Keycloak.
 
@@ -210,13 +223,17 @@ Ubah nama organisasi, batas kredit per run Workbench, dan urutan stasiun priorit
 
 ![Gambar 20. Daftar invoice](img/config-billing-light.png)
 
-Daftar invoice top-up dan ganti plan beserta statusnya. superadmin menandai invoice **Lunas** setelah pembayaran diterima.
+Daftar invoice top-up dan ganti plan beserta statusnya. Klik **Cetak** untuk membuka invoice siap cetak yang memuat label kerahasiaan serta waktu dan nama pencetak. superadmin klik **Tandai lunas** setelah pembayaran diterima, atau **Batalkan** untuk membatalkan invoice. Invoice tidak dapat ditandai oleh akun yang membuatnya.
 
 ## 5.7 Akun
 
 ![Gambar 21. Pengaturan akun](img/config-account-light.png)
 
-Lihat profil dan ganti password. Pada mode SSO, klik **Kelola akun** untuk membuka halaman akun Keycloak.
+Lihat profil dan ganti password. Password baru minimal 8 karakter, berisi huruf dan angka, tidak memuat username, dan tidak sama dengan 3 password terakhir. Pada mode SSO, klik **Kelola akun** untuk membuka halaman akun Keycloak.
+
+## 5.8 Log Audit
+
+Buka **Pengaturan → Log Audit** (org_admin dan superadmin). Tabel menampilkan waktu, pengguna, aksi, objek, alamat IP, dan hasil untuk login, perubahan password, anggota, stasiun, pipeline, invoice, dan run. org_admin melihat log organisasinya; superadmin melihat semua organisasi. Pilih jenis aksi untuk menyaring, dan klik **Muat lagi** untuk data yang lebih lama. Log tidak dapat diubah atau dihapus.
 
 # 6. Platform (superadmin)
 
@@ -232,7 +249,8 @@ Lihat profil dan ganti password. Pada mode SSO, klik **Kelola akun** untuk membu
 
 | Gejala | Penyebab dan tindakan |
 |---|---|
-| Tidak dapat login | Periksa username/password; akun mungkin dinonaktifkan admin atau email belum diverifikasi |
+| Tidak dapat login | Periksa username/password; akun mungkin dinonaktifkan admin, email belum diverifikasi, atau dikunci 15 menit setelah 5 kali gagal |
+| Keluar sendiri dari sistem | Sesi berakhir otomatis setelah 30 menit tanpa aktivitas; login kembali |
 | Menu Workbench tidak ada | Peran viewer tidak memiliki akses Workbench |
 | Tombol ubah pipeline tidak aktif | Hanya org_admin dan superadmin yang dapat mengubah pipeline live |
 | Tier tertentu terkunci | Tier di atas batas plan; upgrade plan |

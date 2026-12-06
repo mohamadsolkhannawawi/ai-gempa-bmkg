@@ -4,8 +4,9 @@ import { EmptyState } from '@src/components/empty-state'
 import { PageHeader } from '@src/components/page-header'
 import useGetProfile from '@src/hooks/use-get-profile'
 import { Invoice } from '@src/types/platform'
-import { apiError, fmtCredits, fmtDate, fmtIdr } from '@src/utils/platform'
+import { apiError, fmtCredits, fmtDate, fmtIdr, INVOICE_STATUS } from '@src/utils/platform'
 import { onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { toast } from 'vue3-toastify'
 
 import { ConfigLayout } from '../config-layout'
@@ -15,7 +16,7 @@ import { ConfigLayout } from '../config-layout'
 const { data: profile } = useGetProfile()
 const invoices = ref<Invoice[]>([])
 const loading = ref(true)
-const STATUS = { pending: ['Menunggu', 'badge-warning'], paid: ['Lunas', 'badge-success'], void: ['Batal', 'badge-ghost'] }
+const STATUS = INVOICE_STATUS
 
 async function load() {
   loading.value = true
@@ -47,7 +48,7 @@ async function mark(invoice: Invoice, status: 'paid' | 'void') {
         <EmptyState v-else-if="!invoices.length" title="Belum ada invoice" icon="ri-file-list-3-line" />
         <table v-else class="app-table w-full">
           <thead>
-            <tr><th>Nomor</th><th>Isi</th><th class="text-right">Jumlah</th><th>Status</th><th>Dibuat</th><th v-if="profile?.role === 'superadmin'"></th></tr>
+            <tr><th>Nomor</th><th>Isi</th><th class="text-right">Jumlah</th><th>Status</th><th>Dibuat</th><th></th></tr>
           </thead>
           <tbody>
             <tr v-for="invoice in invoices" :key="invoice._id">
@@ -60,8 +61,14 @@ async function mark(invoice: Invoice, status: 'paid' | 'void') {
               <td class="text-right font-mono tabular-nums">{{ fmtIdr(invoice.amount_idr) }}</td>
               <td><span class="badge badge-outline" :class="STATUS[invoice.status][1]">{{ STATUS[invoice.status][0] }}</span></td>
               <td class="font-mono text-xs tabular-nums">{{ fmtDate(invoice.created_at, true) }}</td>
-              <td v-if="profile?.role === 'superadmin'" class="whitespace-nowrap text-right">
-                <template v-if="invoice.status === 'pending'">
+              <td class="whitespace-nowrap text-right">
+                <RouterLink
+                  :to="`/config/billing/print/${invoice._id}`"
+                  class="btn btn-ghost btn-xs"
+                  :aria-label="`Cetak ${invoice.number}`">
+                  <v-icon name="ri-printer-line" scale="0.85" /> Cetak
+                </RouterLink>
+                <template v-if="profile?.role === 'superadmin' && invoice.status === 'pending'">
                   <button class="btn btn-success btn-xs" @click="mark(invoice, 'paid')">Tandai lunas</button>
                   <button class="btn btn-ghost btn-xs" @click="mark(invoice, 'void')">Batalkan</button>
                 </template>

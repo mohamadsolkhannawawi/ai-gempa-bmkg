@@ -12,6 +12,18 @@ export const installPreview = () => {
   axios.defaults.adapter = previewAdapter
   api.defaults.adapter = previewAdapter
 
+  // initAuth reads /auth/config with a bare fetch: answer it here (local login, sign-up open).
+  const realFetch = window.fetch.bind(window)
+  window.fetch = (input, init) =>
+    String(input instanceof Request ? input.url : input).endsWith('/auth/config')
+      ? Promise.resolve(
+          new Response(
+            JSON.stringify({ status: true, message: 'ok (preview)', data: { provider: 'local', allow_signup: true } }),
+            { headers: { 'Content-Type': 'application/json' } }
+          )
+        )
+      : realFetch(input, init)
+
   patchWebSocket()
   setPreviewSocketFactory(() => new PreviewSocketIO() as unknown as Socket)
 

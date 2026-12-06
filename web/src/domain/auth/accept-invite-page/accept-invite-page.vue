@@ -2,7 +2,7 @@
 import { acceptInvite } from '@src/api-service/platform'
 import { Input } from '@src/components/input/input'
 import { PublicShell } from '@src/components/public-shell'
-import { apiError } from '@src/utils/platform'
+import { apiError, PASSWORD_POLICY } from '@src/utils/platform'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue3-toastify'
@@ -42,6 +42,7 @@ async function submit() {
     <form v-else class="space-y-3" @submit.prevent="submit">
       <Input v-model="username" label="Username" autocomplete="username" />
       <Input v-model="password" label="Password" type="password" autocomplete="new-password" />
+      <p class="text-xs text-base-content/60">{{ PASSWORD_POLICY }}</p>
       <Input v-model="repeat" label="Ulangi password" type="password" autocomplete="new-password" :error="error" />
       <button class="btn btn-primary w-full" :disabled="busy || !!error || !username || !password || !repeat">Buat akun</button>
     </form>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { isOidc, login as oidcLogin, setLocalToken } from '@src/auth'
+import { isOidc, login as oidcLogin, setLocalToken, signupAllowed } from '@src/auth'
 import { ThemeToggle } from '@src/components/theme-toggle'
+import { IDLE_FLAG } from '@src/hooks/use-idle-logout'
 import { LoginResponse } from '@src/types/auth'
 import api from '@src/utils/api'
 import { useMutation } from '@tanstack/vue-query'
 import { AxiosError } from 'axios'
+import { onMounted } from 'vue'
 import { toast } from 'vue3-toastify'
 
 import { LoginForm, LoginSchema } from '../login-form'
@@ -12,8 +14,19 @@ import { LoginForm, LoginSchema } from '../login-form'
 // Login error codes (DESIGN §4.8)
 const LOGIN_ERROR: Record<string, string> = {
   INVALID_CREDENTIALS: 'Username atau password salah.',
+  ACCOUNT_LOCKED: 'Akun dikunci sementara karena terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.',
   ACCOUNT_DISABLED: 'Akun ini dinonaktifkan oleh admin organisasi.',
   EMAIL_NOT_VERIFIED: 'Email belum diverifikasi. Buka tautan verifikasi di email Anda.'
+}
+
+// Signed out by useIdleLogout: say why once the page has reloaded.
+try {
+  if (sessionStorage.getItem(IDLE_FLAG)) {
+    sessionStorage.removeItem(IDLE_FLAG)
+    onMounted(() => toast.info('Sesi berakhir karena tidak ada aktivitas'))
+  }
+} catch {
+  // storage unavailable
 }
 
 const onLoginSuccess = (data: LoginResponse) => {
@@ -31,8 +44,11 @@ const { isPending, mutate: login } = useMutation({
   onSuccess({ data }) {
     if (data) onLoginSuccess(data)
   },
-  onError: (error: AxiosError<{ code?: string }>) => {
-    toast.error(LOGIN_ERROR[error.response?.data?.code ?? ''] ?? 'Login gagal. Coba lagi beberapa saat lagi.')
+  onError: (error: AxiosError<{ code?: string; message?: string }>) => {
+    const { code = '', message } = error.response?.data ?? {}
+    // These carry the remaining attempts / lockout time in the API message.
+    const fromApi = ['INVALID_CREDENTIALS', 'ACCOUNT_LOCKED'].includes(code) ? message : undefined
+    toast.error(fromApi || LOGIN_ERROR[code] || 'Login gagal. Coba lagi beberapa saat lagi.')
   }
 })
 </script>
@@ -57,7 +73,10 @@ const { isPending, mutate: login } = useMutation({
           <LoginForm v-else :is-loading="isPending" @submit="login" />
         </div>
 
-        <p class="mt-6 text-center text-xs text-base-content/50">Akses terbatas untuk operator terdaftar.</p>
+        <p v-if="signupAllowed()" class="mt-6 text-center text-sm text-base-content/70">
+          Belum punya akun? <RouterLink to="/signup" class="link link-primary">Daftar</RouterLink>
+        </p>
+        <p v-else class="mt-6 text-center text-xs text-base-content/50">Akses terbatas untuk operator terdaftar.</p>
       </div>
     </div>
   </div>

@@ -4,7 +4,7 @@ import { accountUrl, isOidc } from '@src/auth'
 import { Input } from '@src/components/input/input'
 import { PageHeader } from '@src/components/page-header'
 import useGetProfile from '@src/hooks/use-get-profile'
-import { ROLE_LABEL } from '@src/utils/platform'
+import { apiError, PASSWORD_POLICY, ROLE_LABEL } from '@src/utils/platform'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { toast } from 'vue3-toastify'
@@ -33,8 +33,11 @@ async function save() {
     oldPassword.value = newPassword.value = repeat.value = ''
     await queryClient.invalidateQueries({ queryKey: ['profile'] })
   } catch (e) {
+    // 400 VALIDATION_ERROR carries the policy reason in Indonesian; a wrong old password is 200 status:false
     toast.error(
-      (e as Error).message === 'please check your credentials' ? 'Password lama salah' : 'Password gagal diganti'
+      (e as Error).message === 'please check your credentials'
+        ? 'Password lama salah'
+        : apiError(e, 'Password gagal diganti')
     )
   } finally {
     saving.value = false
@@ -74,6 +77,7 @@ async function save() {
         </p>
         <Input v-model="oldPassword" label="Password saat ini" type="password" autocomplete="current-password" />
         <Input v-model="newPassword" label="Password baru" type="password" autocomplete="new-password" />
+        <p class="text-xs text-base-content/60">{{ PASSWORD_POLICY }} Tidak boleh sama dengan 3 password terakhir.</p>
         <Input
           v-model="repeat"
           label="Ulangi password baru"

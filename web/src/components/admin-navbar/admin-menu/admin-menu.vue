@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { accountUrl, isOidc, logout } from '@src/auth'
 import useGetProfile from '@src/hooks/use-get-profile'
+import { Role } from '@src/types/platform'
+import { ROLE_LABEL } from '@src/utils/platform'
 import { computed } from 'vue'
 
 const { data: profile } = useGetProfile()
+const roleLabel = computed(() => ROLE_LABEL[profile.value?.role as Role] ?? profile.value?.role)
 
 const initial = computed(() => profile.value?.username?.[0]?.toUpperCase() ?? '?')
 </script>
@@ -17,14 +20,14 @@ const initial = computed(() => profile.value?.username?.[0]?.toUpperCase() ?? '?
       </span>
       <span class="hidden text-left leading-tight lg:block">
         <span class="block text-sm font-semibold text-base-content">{{ profile?.username }}</span>
-        <span class="block text-[11px] font-normal capitalize text-base-content/50">{{ profile?.role }}</span>
+        <span class="block text-[11px] font-normal text-base-content/50">{{ roleLabel }}</span>
       </span>
     </button>
     <div tabindex="0" class="dropdown-content mt-2 w-60 rounded-xl border border-base-300 bg-base-100 p-2 shadow-lg">
       <div class="px-3 py-2">
         <div class="truncate text-sm font-semibold text-base-content">{{ profile?.username }}</div>
         <div class="text-xs text-base-content/60">
-          <span class="capitalize">{{ profile?.role }}</span>
+          <span>{{ roleLabel }}</span>
           <span v-if="profile?.region"> · {{ profile.region }}</span>
         </div>
       </div>

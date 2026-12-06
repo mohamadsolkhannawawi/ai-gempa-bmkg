@@ -13,7 +13,18 @@ import {
   updateAdminPlan
 } from '@src/api-service/platform'
 import { PageHeader } from '@src/components/page-header'
-import { AdminOrg, AdminPlan, AlertItem, CatalogRow, STAGE_LABEL, STAGES, TIER_LABEL, TIERS } from '@src/types/platform'
+import {
+  AdminOrg,
+  AdminPlan,
+  AlertItem,
+  CatalogRow,
+  Stage,
+  STAGE_LABEL,
+  STAGES,
+  Tier,
+  TIER_LABEL,
+  TIERS
+} from '@src/types/platform'
 import { apiError, fmtDate } from '@src/utils/platform'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
@@ -29,11 +40,13 @@ const catalog = ref<CatalogRow[]>([])
 const models = ref<Awaited<ReturnType<typeof getAdminModels>>>([])
 const alerts = ref<AlertItem[]>([])
 const newOrg = ref('')
+const MODEL_STATUS: Record<string, string> = { preview: 'Preview', available: 'Lulus benchmark' }
 const model = reactive({ stage: 'p_pick', tier: 'high', model_id: '', version: '', benchmark_version: '', metrics: '{"f1": 0.9}', status: 'preview' })
 
 async function load() {
   const loaders = {
-    orgs: async () => (orgs.value = await getAdminOrgs()),
+    // the plan picker of each organization lists the plans from the API
+    orgs: async () => ([orgs.value, plans.value] = await Promise.all([getAdminOrgs(), getAdminPlans()])),
     plans: async () => (plans.value = await getAdminPlans()),
     catalog: async () => (catalog.value = await getAdminCatalog()),
     models: async () => (models.value = await getAdminModels()),
@@ -93,7 +106,7 @@ async function addModel() {
                 <select
 class="select select-bordered select-sm" :value="org.plan_id ?? ''" :aria-label="`Plan ${org.name}`"
                   @change="run(() => updateAdminOrg(org._id, { plan_id: ($event.target as HTMLSelectElement).value }), 'Plan ditetapkan')">
-                  <option v-for="p in ['free', 'basic', 'pro', 'institusi']" :key="p" :value="p">{{ p }}</option>
+                  <option v-for="p in plans.filter((x) => x.plan_id !== 'topup')" :key="p.plan_id" :value="p.plan_id">{{ p.name }}</option>
                 </select>
               </td>
               <td class="font-mono tabular-nums">{{ org.members }}</td>
@@ -169,10 +182,10 @@ class="select select-bordered select-xs" :value="row(stage, t)!.status" :aria-la
             <thead><tr><th>Fase · tier</th><th>Model</th><th>Metrik</th><th>Status</th><th>Rilis</th></tr></thead>
             <tbody>
               <tr v-for="card in models" :key="card._id">
-                <td>{{ STAGE_LABEL[card.stage as keyof typeof STAGE_LABEL] }} · {{ card.tier }}</td>
+                <td>{{ STAGE_LABEL[card.stage as Stage] ?? card.stage }} · {{ TIER_LABEL[card.tier as Tier] ?? card.tier }}</td>
                 <td class="font-mono text-sm">{{ card.model_id }} {{ card.version }}</td>
                 <td class="font-mono text-xs">{{ JSON.stringify(card.metrics) }}</td>
-                <td>{{ card.status }}</td>
+                <td>{{ MODEL_STATUS[card.status] ?? card.status }}</td>
                 <td class="text-xs">{{ fmtDate((card as any).released_at) }}</td>
               </tr>
             </tbody>
