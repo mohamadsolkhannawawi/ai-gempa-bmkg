@@ -42,6 +42,10 @@ ARRIVAL_PICK_TOPIC = os.getenv("arrival_pick_topic")
 ARRIVAL_PICK_TTL = 60  # LocMag polls arrival_pick:{pick_id}
 PENDING_TTL = 300
 GIVE_UP_SEC = 90  # process with the data there is when the full window never arrives
+# A Workbench run's data ends when the runner has published it: once a run's station buffer has
+# not grown for this long, its pending picks are processed with the data there is. Waiting the
+# live GIVE_UP_SEC instead outlasted the runner's quiet check and left the run without arrivals.
+SANDBOX_STALL_SEC = 20
 P_TOLERANCE_SEC = 2.0
 POLL_MS = 500
 
@@ -59,6 +63,7 @@ mongodb_client = pymongo.MongoClient(host=MONGO_HOST, port=int(MONGO_PORT), dire
 db = mongodb_client[DB_NAME]
 arrival_col = db['arrival']
 buffer = StationBuffer(redis_client)
+_buffer_seen = {}  # (scope, station_key) -> (buffer end time, when that end was first seen)
 
 
 def pending_key(scope, station_key):
@@ -165,13 +170,20 @@ def evaluate(scope, station_key, now=None):
     now = now or time.time()
     key = pending_key(scope, station_key)
     newest = buffer.end_time(scope, station_key)
+    stalled = False
+    if scope != "live":
+        seen_end, since = _buffer_seen.get((scope, station_key), (None, now))
+        if newest != seen_end:
+            since = now
+            _buffer_seen[(scope, station_key)] = (newest, since)
+        stalled = now - since >= SANDBOX_STALL_SEC
     for pick_id, raw in redis_client.hgetall(key).items():
         pick = json.loads(raw)
         params = stage_params(pick['pipeline_ctx'], "phase_arrival")
         t_pick = UTCDateTime(pick['timestamp'])
         t0 = t_pick - params["window_before_sec"]
         complete = newest is not None and newest >= t_pick + params["window_after_sec"]
-        if not complete and now - pick['received_at'] < GIVE_UP_SEC:
+        if not complete and not stalled and now - pick['received_at'] < GIVE_UP_SEC:
             continue
         n = int((params["window_before_sec"] + params["window_after_sec"]) * SAMPLE_RATE)
         window = buffer.window(scope, station_key, t0, n, pad=False)

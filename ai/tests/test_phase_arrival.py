@@ -81,6 +81,21 @@ def test_pending_pick_is_processed_once_the_buffer_covers_the_window():
     assert all(d["execution_meta"]["tiers"]["phase_arrival"] == "medium" for d in saved)
 
 
+def test_workbench_pick_is_processed_once_the_run_data_stops():
+    msg = {**message(ctx(lane="run-9", source="sandbox", run_id="run-9", p_pick="high", phase_arrival="high")), "scope": "run-9"}
+    scope, station_key = arrival.consume(json.dumps(msg))
+    data = synthetic(seconds=20, p_at=15.0, s_at=18.0)  # the run's data ends 5 s after the pick
+    for comp, samples in data.items():
+        arrival.buffer.append(scope, station_key, comp, PICK - 15, samples.tolist())
+    start = time.time()
+    arrival.evaluate(scope, station_key, now=start)
+    assert arrival.redis_client.hget(arrival.pending_key(scope, station_key), msg["pick_id"]) is not None
+    arrival.evaluate(scope, station_key, now=start + arrival.SANDBOX_STALL_SEC)
+    assert arrival.redis_client.hget(arrival.pending_key(scope, station_key), msg["pick_id"]) is None
+    assert arrival.arrival_col.count_documents({"pick_source_id": ObjectId(msg["pick_id"])}) >= 1
+    assert arrival.SANDBOX_STALL_SEC < 30  # below the runner's QUIET_SEC, so the run counts these arrivals
+
+
 def test_pending_pick_gives_up_after_timeout():
     msg = message(ctx(p_pick="medium", phase_arrival="medium"))
     scope, station_key = arrival.consume(json.dumps(msg))
