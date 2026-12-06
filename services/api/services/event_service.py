@@ -5,6 +5,7 @@ from repositories.event_repository import event_update_by_event_id_repository
 
 from dotenv import load_dotenv
 from utils.util import get_response
+from utils.errors import not_found
 from utils.util import convert_object_id, convert_object_ids
 
 from bson.objectid import ObjectId
@@ -13,6 +14,7 @@ from aiokafka import AIOKafkaProducer, AIOKafkaConsumer
 from confluent_kafka import Consumer
 from utils.util import my_random_string
 import json
+import logging
 import os
 
 load_dotenv("./.env")
@@ -24,11 +26,9 @@ kafka_port = os.getenv("kafka_port")
 def event_get_detail_service(db, event_id, current_user):
 
     event_data = event_find_by_id_repository(db, event_id=event_id)
-    if event_data != None:
-        json_str = convert_object_ids(event_data[0])
-        return get_response(True, "get event detail success", json_str)
-
-    return get_response(False, "cannot get event detail", None)
+    if event_data is None:  # unknown id, another organization's event, or a Workbench result
+        raise not_found("Event tidak ditemukan")
+    return get_response(True, "get event detail success", convert_object_ids(event_data))
 
 
 def event_get_arrival_list_service(db, event_id, current_user):
@@ -36,8 +36,7 @@ def event_get_arrival_list_service(db, event_id, current_user):
     event_data = event_find_by_id_repository(db, event_id=event_id)
 
     if event_data != None:
-        json_str = convert_object_id(event_data)
-        print(json_str["arrival_ids"])
+        json_str = convert_object_ids(event_data)
         return get_response(True, "get event detail success", json_str)
 
     return get_response(False, "cannot get event detail", None)
@@ -64,24 +63,11 @@ def event_get_all_service(db, page, total_per_page, start_date, end_date, curren
 
     page = int(page)
     total_per_page = int(total_per_page)
-    event_datas = event_find_all_repository(
+    event_datas, total = event_find_all_repository(
         db, page, total_per_page, start_date, end_date, str(current_user["_id"])
     )
-
-    if event_datas != None:
-
-        # for x in user_datas:
-        #     print(x)
-        # print()
-        datas = []
-
-        for event_data in event_datas:
-
-            json_str = convert_object_ids(event_data)
-            datas.append(json_str)
-        return get_response(True, "get event all success", datas)
-
-    return get_response(False, "cannot get event detail", None)
+    datas = [convert_object_ids(event_data) for event_data in event_datas]
+    return {**get_response(True, "get event all success", datas), "total": total}
 
 
 def event_update_service(db, event_id, station_id, phase, timestamp):
@@ -131,7 +117,8 @@ async def event_commit_service(arrival_list, event_id, origin_id, user_id):
             raise Exception(data.get("message"))
 
         return get_response(True, "update event commit data success", data["data"])
-    except Exception as e:
-        return get_response(False, "update event commit data failed:" + str(e), None)
+    except Exception:
+        logging.exception("event commit failed for event %s", event_id)
+        return get_response(False, "update event commit data failed", None)
     finally:
         await producer.stop()

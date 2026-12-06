@@ -1,216 +1,104 @@
 from bson.objectid import ObjectId
-from datetime import datetime
+from datetime import datetime, timezone
 from dateutil import parser
 
 
+ORIGIN_FIELDS = ("longitude", "latitude", "depth", "origin_time", "magnitude_ids", "arrival_ids")
+
+
+def _as_object_id(value):
+    return ObjectId(value) if isinstance(value, str) and ObjectId.is_valid(value) else value
+
+
+def _to_utc_naive(value):
+    """Mongo stores naive UTC datetimes; an aware bound ('...Z') is compared in UTC."""
+    if isinstance(value, str):
+        value = parser.parse(value)
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
+
+
+def _flatten_events(db, events):
+    """Give every event the flat shape LocMag writes (DESIGN §4.6) plus `magnitudes` and
+    `cluster_detail`. Legacy events keep their location in the preferred `origin`; its
+    fields fill in only what the event itself lacks."""
+    for event in events:
+        if event.get("preferred_origin_id") is not None and "latitude" not in event:
+            origin = db["origin"].find_one({"_id": event["preferred_origin_id"]}) or {}
+            for field in ORIGIN_FIELDS:
+                if field not in event and field in origin:
+                    event[field] = origin[field]
+    ids = [m for e in events for m in e.get("magnitude_ids") or []]
+    magnitudes = {m["_id"]: m for m in db["magnitude"].find({"_id": {"$in": ids}})} if ids else {}
+    for event in events:
+        event["magnitudes"] = [magnitudes[m] for m in event.get("magnitude_ids") or [] if m in magnitudes]
+        if event.get("origin_time") is not None:  # the UI reads the origin time from cluster_detail[0]
+            event["cluster_detail"] = [{"_id": event.get("cluster"), "origin_time": event["origin_time"]}]
+    return events
+
+
+def _detail_arrivals(db, event):
+    """Arrivals with their pick and station, as the detail and Origin Locator pages read them."""
+    if event.get("arrival_ids"):
+        arrivals = list(db["arrival"].find({"_id": {"$in": event["arrival_ids"]}}))
+    else:  # Phase Arrival off: the event embeds the P picks themselves (arrival_source p_pick)
+        arrivals = [
+            {"_id": a.get("_id"), "pick_source_id": _as_object_id(a.get("_id")), "timestamp": a.get("timestamp"),
+             "phase_type": a.get("type", "P"), "arrival_source": a.get("arrival_source")}
+            for a in event.get("arrivals") or []
+        ]
+    pick_ids = [a.get("pick_source_id") for a in arrivals if a.get("pick_source_id") is not None]
+    picks = {p["_id"]: p for p in db["pick"].find({"_id": {"$in": pick_ids}})} if pick_ids else {}
+    for a in arrivals:
+        pick = picks.get(a.get("pick_source_id"))
+        a["pick_details"] = pick or {"_id": a.get("pick_source_id")}
+        a.setdefault("station_id", pick.get("station_id") if pick else None)
+    station_ids = list({a["station_id"] for a in arrivals if a.get("station_id") is not None})
+    stations = {s["_id"]: s for s in db["station"].find({"_id": {"$in": station_ids}})} if station_ids else {}
+    out = []
+    for a in arrivals:
+        if a["station_id"] in stations:  # the map draws every arrival at its station
+            a["station_details"] = stations[a["station_id"]]
+            out.append(a)
+    return out
+
+
 def event_find_by_id_repository(db, event_id):
-    event_collection = db["event"]
-
-    # ID event yang ingin dicari
-    event_id = ObjectId(event_id)
-    # Pipeline agregasi
-    pipeline = [
-        {"$match": {"_id": event_id}},
-        {
-            "$lookup": {
-                "from": "origin",
-                "localField": "origin_ids",
-                "foreignField": "_id",
-                "as": "origins",
-            }
-        },
-        {"$unwind": {"path": "$origins", "preserveNullAndEmptyArrays": True}},
-        {
-            "$lookup": {
-                "from": "magnitude",
-                "localField": "origins.magnitude_ids",
-                "foreignField": "_id",
-                "as": "origins.magnitudes",
-            }
-        },
-        {
-            "$lookup": {
-                "from": "arrival",
-                "localField": "origins.arrival_ids",
-                "foreignField": "_id",
-                "as": "origins.arrivals",
-            }
-        },
-        {
-            "$lookup": {
-                "from": "origin",
-                "localField": "preferred_origin_id",
-                "foreignField": "_id",
-                "as": "prefered_origins",
-            }
-        },
-        {
-            "$group": {
-                "_id": "$_id",
-                "name": {"$first": "$name"},
-                "origin_ids": {"$first": "$origin_ids"},
-                "created_at": {"$first": "$created_at"},
-                "origins": {"$push": "$origins"},
-            }
-        },
-    ]
-
-    pipeline = [
-        {"$match": {"_id": event_id}},
-        {
-            "$lookup": {
-                "from": "origin",
-                "localField": "origin_ids",
-                "foreignField": "_id",
-                "as": "origins",
-            }
-        },
-        {"$unwind": {"path": "$origins", "preserveNullAndEmptyArrays": True}},
-        {
-            "$lookup": {
-                "from": "magnitude",
-                "localField": "origins.magnitude_ids",
-                "foreignField": "_id",
-                "as": "origins.magnitudes",
-            }
-        },
-        {
-            "$lookup": {
-                "from": "arrival",
-                "localField": "origins.arrival_ids",
-                "foreignField": "_id",
-                "as": "origins.arrivals",
-            }
-        },
-        {"$unwind": {"path": "$origins.arrivals", "preserveNullAndEmptyArrays": True}},
-        {
-            "$lookup": {
-                "from": "pick",
-                "localField": "origins.arrivals.pick_source_id",
-                "foreignField": "_id",
-                "as": "origins.arrivals.pick_details",
-            }
-        },
-        {
-            "$unwind": {
-                "path": "$origins.arrivals.pick_details",
-                "preserveNullAndEmptyArrays": True,
-            }
-        },
-        {
-            "$lookup": {
-                "from": "station",
-                "localField": "origins.arrivals.station_id",
-                "foreignField": "_id",
-                "as": "origins.arrivals.station_details",
-            }
-        },
-        {
-            "$unwind": {
-                "path": "$origins.arrivals.station_details",
-                "preserveNullAndEmptyArrays": True,
-            }
-        },
-        {
-            "$group": {
-                "_id": {"event_id": "$_id", "origin_id": "$origins._id"},
-                "name": {"$first": "$name"},
-                "preferred_origin_id": {"$first": "$preferred_origin_id"},
-                "origin_ids": {"$first": "$origin_ids"},
-                "origin": {"$first": "$origins"},
-                "arrivals": {"$push": "$origins.arrivals"},
-            }
-        },
-        {
-            "$group": {
-                "_id": "$_id.event_id",
-                "name": {"$first": "$name"},
-                "preferred_origin_id": {"$first": "$preferred_origin_id"},
-                "origin_ids": {"$first": "$origin_ids"},
-                "origins": {
-                    "$push": {"$mergeObjects": ["$origin", {"arrivals": "$arrivals"}]}
-                },
-            }
-        },
-    ]
-
-    # Menjalankan pipeline agregasi
-    try:
-        event = list(event_collection.aggregate(pipeline))
-
-        # Menampilkan hasil
-        return event
-    except TypeError as e:
-        print(f"An error occurred: {e}")
+    """One event visible through `db` (scoped), flattened, with arrivals; None if not found."""
+    if not ObjectId.is_valid(event_id):
+        return None
+    event = db["event"].find_one({"_id": ObjectId(event_id)})
+    if event is None:
+        return None
+    _flatten_events(db, [event])
+    event["arrivals"] = _detail_arrivals(db, event)
+    return event
 
 
 def event_find_all_repository(db, page, page_size, start_date, end_date, user_id=None):
-    # Select your collection
+    """A page of events (newest first) and the total count matching the filter."""
     event_collection = db["event"]
 
     skip = page_size * (page - 1)
 
-    if isinstance(start_date, str):
-        start_date = parser.parse(start_date)
-    if isinstance(end_date, str):
-        end_date = parser.parse(end_date)
+    start_date = _to_utc_naive(start_date)
+    end_date = _to_utc_naive(end_date)
 
-    # Define pipeline to exclude auto event with user modified results
-    user_modified_filter = [
-        # Match documents where 'modified_by' is equal to the specified ObjectId
-        {"$match": {"modified_by": ObjectId(user_id)}},
-        # Project only the 'event_auto_ref_id' field in the result
-        {
-            "$project": {
-                "event_auto_ref_id": 1,
-                "_id": 0,  # Exclude the _id field from the output
-            }
-        },
-    ]
-
-    excluded_auto_events = event_collection.aggregate(user_modified_filter)
-    if excluded_auto_events != None:
+    query = {"created_at": {"$gte": start_date, "$lte": end_date}}
+    if user_id is not None and ObjectId.is_valid(user_id):
+        # Auto events this user corrected are replaced by the corrected copy
         excluded_auto_events = [
-            ObjectId(event_id["event_auto_ref_id"]) for event_id in excluded_auto_events
+            _as_object_id(e["event_auto_ref_id"])
+            for e in event_collection.find({"modified_by": ObjectId(user_id)}, {"event_auto_ref_id": 1, "_id": 0})
+            if e.get("event_auto_ref_id")
         ]
-    else:
-        excluded_auto_events = []
+        if excluded_auto_events:
+            query["_id"] = {"$nin": excluded_auto_events}
 
-    # Define the number of documents to skip and the page size
-    skip = skip
-    page_size = page_size
-
-    # Aggregation pipeline
-    pipeline = [
-        {"$match": {"created_at": {"$gte": start_date, "$lte": end_date}}},
-        {
-            "$lookup": {
-                "from": "origin",
-                "localField": "preferred_origin_id",
-                "foreignField": "_id",
-                "as": "origins",
-            }
-        },
-        {
-            "$unwind": "$origins"  # Unwind the origins array to handle each element individually
-        },
-        {
-            "$lookup": {
-                "from": "magnitude",
-                "localField": "origins.magnitude_ids",
-                "foreignField": "_id",
-                "as": "origins.magnitudes",
-            }
-        },
-        {"$sort": {"created_at": -1}},  # Sort by created_at in descending order
-        {"$skip": skip},  # Skip the first 'skip' records
-        {"$limit": page_size},  # Limit the number of records
-    ]
-
-    # Execute the aggregation pipeline
-    results = event_collection.aggregate(pipeline)
-
-    return results
+    total = event_collection.count_documents(query)
+    events = list(event_collection.find(query).sort("created_at", -1).skip(skip).limit(page_size))
+    return _flatten_events(db, events), total
 
 
 def event_find_all_between_date_repository(db, start_date, end_date):

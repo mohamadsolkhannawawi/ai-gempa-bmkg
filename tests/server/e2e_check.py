@@ -192,6 +192,10 @@ def differentiation(org_admin, upload_id):
     def docs(name, kind):
         return results.get(name, {}).get(kind, [])
 
+    def every(items, ok):
+        """all() that fails on an empty list, so a tier field check needs real output."""
+        return bool(items) and all(ok(x) for x in items)
+
     # compliance: every result carries the run's own tiers
     for name, the_spec in configs.items():
         expected = {s: e["tier"] for s, e in the_spec.items() if e["enabled"]}
@@ -202,14 +206,15 @@ def differentiation(org_admin, upload_id):
     check("hemat: no S arrivals (Phase Arrival low = P only)",
           not [a for a in docs("hemat", "arrival") if a.get("phase_type") == "S"])
     check("custom: no arrivals and no events (stages off)", not docs("custom", "arrival") and not docs("custom", "event"))
-    check("hemat: events have fixed depth", all(e.get("depth_fixed") for e in docs("hemat", "event")))
-    check("presisi: events report erh_km", all("erh_km" in e for e in docs("presisi", "event")))
-    check("standard: no uncertainty fields on events", all("erh_km" not in e for e in docs("standard", "event")))
+    check("hemat: events have fixed depth", every(docs("hemat", "event"), lambda e: e.get("depth_fixed")))
+    check("presisi: events report erh_km", every(docs("presisi", "event"), lambda e: "erh_km" in e))
+    check("standard: no uncertainty fields on events", every(docs("standard", "event"), lambda e: "erh_km" not in e))
     check("medium picks report SNR, low picks do not",
           all("snr_db" not in p for p in docs("hemat", "pick")) and any("snr_db" in p for p in docs("standard", "pick")))
     pick_counts = {n: len(docs(n, "pick")) for n in configs}
     check("pick counts differ between low and medium", pick_counts["hemat"] != pick_counts["standard"], pick_counts)
-    check("standard produced at least one event", len(docs("standard", "event")) > 0, "no event: check the AI logs")
+    for name in ("standard", "presisi", "ekstra"):
+        check(f"{name} produced at least one event", len(docs(name, "event")) > 0, "no event: check the AI logs")
 
     # PRD D10: no made-up output. A tier field is either computed or listed in execution_meta.unavailable,
     # and a stage that produced nothing says why in the run's progress.empty.
@@ -217,7 +222,7 @@ def differentiation(org_admin, upload_id):
         return d.get("execution_meta", {})
 
     def reported(name, kind, stage, field):
-        return all(field in d or field in meta(d).get("unavailable", {}).get(stage, {}) for d in docs(name, kind))
+        return every(docs(name, kind), lambda d: field in d or field in meta(d).get("unavailable", {}).get(stage, {}))
 
     for name, the_spec in configs.items():
         run = wait_run(org_admin, runs[name])

@@ -1,3 +1,4 @@
+import logging
 import os
 
 from repositories.wadati_repository import get_wadati_data_repo
@@ -156,7 +157,8 @@ def wadati_plot_service(db, origin_id, current_user):
             "image": image_base64,
         }
         return get_response(True, "get wadati plot successfully", wadati_data)
-    except Exception as e:
-        return get_response(False, "get wadati plot failed", str(e))
+    except Exception:
+        logging.exception("get wadati plot failed")
+        return get_response(False, "get wadati plot failed", None)
         
 

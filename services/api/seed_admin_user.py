@@ -114,14 +114,8 @@ def seed_admin():
         FORCE_RESET = os.getenv("FORCE_SEED_ADMIN", "false").lower() == "true"
         existing = user_collection.find_one({"username": ADMIN_USERNAME})
         if existing:
-            current_hash = existing.get("password", "")
-            password_matches = False
-            try:
-                password_matches = pbkdf2_sha256.verify(ADMIN_PASSWORD, current_hash)
-            except Exception:
-                password_matches = False
-
-            if not password_matches or FORCE_RESET:
+            # A password changed in the app survives restarts; FORCE_SEED_ADMIN=true restores .env.
+            if FORCE_RESET:
                 user_collection.update_one(
                     {"username": ADMIN_USERNAME},
                     {"$set": {
@@ -133,10 +127,9 @@ def seed_admin():
                         "is_active": True
                     }}
                 )
-                print(f"[SEED] ✓ User '{ADMIN_USERNAME}' credentials synchronized automatically with current .env.")
-                print(f"[SEED]   Password length: {len(ADMIN_PASSWORD)} characters (confirmed active)")
+                print(f"[SEED] ✓ User '{ADMIN_USERNAME}' credentials reset from .env (FORCE_SEED_ADMIN).")
             else:
-                print(f"[SEED] ✓ User '{ADMIN_USERNAME}' already exists and credentials match current .env.")
+                print(f"[SEED] ✓ User '{ADMIN_USERNAME}' already exists; password left unchanged.")
             client.close()
             return True
         
@@ -149,6 +142,7 @@ def seed_admin():
             "region": ADMIN_REGION,
             "role": "superadmin",
             "is_active": True,
+            "must_change_password": True,
             "modules": [],
             "stations": [],
             "disable_stations": []

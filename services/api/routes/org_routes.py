@@ -7,13 +7,14 @@ from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Request
 
 from auth import ADMIN_ROLES, AUTH_PROVIDER, ROLES, get_current_user, local_auth_only, require_role
 from configuration.database import get_db
 from services import user_directory
 from services.org_service import create_org
-from services.user_service import pwd_context, set_temporary_password
+from services.user_service import check_password_policy, pwd_context, set_temporary_password
+from utils import audit
 from utils.errors import ApiError, forbidden, not_found, validation
 from utils.mailer import public_url, send_mail
 from utils.util import get_password_hash, get_response
@@ -68,11 +69,6 @@ def _member(doc) -> dict:
     }
 
 
-def _check_password(password):
-    if not isinstance(password, str) or len(password) < 8:
-        raise validation("Password minimal 8 karakter")
-
-
 def _check_new_username(db, username):
     if not isinstance(username, str) or not USERNAME_RE.match(username):
         raise validation("Username 3-40 karakter: huruf, angka, titik, garis bawah, atau strip")
@@ -107,7 +103,7 @@ def _load_member(db, user, member_id):
 
 
 @router.put("/members/{member_id}")
-async def update_member(member_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def update_member(request: Request, member_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     member = _load_member(db, user, member_id)
     update = {}
@@ -128,11 +124,13 @@ async def update_member(member_id: str, body: dict = Body(...), user: dict = Dep
         if "is_active" in update:
             user_directory.set_active(member["idp_sub"], update["is_active"])
     db.user.update_one({"_id": member["_id"]}, {"$set": update})
+    audit.record(db, request, user, "org.member_update", "user", member["_id"],
+                 detail={**update, "username": member["username"]}, org_id=member.get("org_id"))
     return get_response(True, "anggota diperbarui", _member({**member, **update}))
 
 
 @router.delete("/members/{member_id}")
-async def deactivate_member(member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def deactivate_member(request: Request, member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     """Members are deactivated, not deleted, so their past corrections keep an author."""
     db = get_db()
     member = _load_member(db, user, member_id)
@@ -141,17 +139,23 @@ async def deactivate_member(member_id: str, user: dict = Depends(require_role(*A
     if member.get("idp_sub"):
         user_directory.set_active(member["idp_sub"], False)
     db.user.update_one({"_id": member["_id"]}, {"$set": {"is_active": False}})
+    audit.record(db, request, user, "org.member_deactivate", "user", member["_id"],
+                 detail={"username": member["username"]}, org_id=member.get("org_id"))
     return get_response(True, "anggota dinonaktifkan", None)
 
 
 @router.post("/members/{member_id}/reset-password")
-async def reset_member_password(member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def reset_member_password(request: Request, member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     member = _load_member(db, user, member_id)
     if member.get("idp_sub"):
         user_directory.reset_password(member["idp_sub"])
-        return get_response(True, "email atur ulang password dikirim", None)
-    return get_response(True, "password sementara dibuat", {"temporary_password": set_temporary_password(db, member)})
+        response = get_response(True, "email atur ulang password dikirim", None)
+    else:
+        response = get_response(True, "password sementara dibuat", {"temporary_password": set_temporary_password(db, member)})
+    audit.record(db, request, user, "auth.password_reset", "user", member["_id"],
+                 detail={"username": member["username"]}, org_id=member.get("org_id"))
+    return response
 
 
 # ------------------------------------------------------------------ invitations
@@ -179,7 +183,7 @@ async def list_invites(org_id: str | None = None, user: dict = Depends(require_r
 
 
 @router.post("/invites")
-async def create_invite(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def create_invite(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     target = str(body.get("email_or_username", "")).strip()
     role = body.get("role", "operator")
@@ -190,7 +194,10 @@ async def create_invite(body: dict = Body(...), user: dict = Depends(require_rol
         raise forbidden("Superadmin tidak diundang lewat organisasi")
     org_id = _target_org(user, body.get("org_id"))
     if AUTH_PROVIDER == "oidc":
-        return _invite_keycloak(db, user, org_id, target.lower(), role)
+        response = _invite_keycloak(db, user, org_id, target.lower(), role)
+        audit.record(db, request, user, "org.invite_create", "user", response["data"]["_id"],
+                     detail={"target": target.lower(), "role": role}, org_id=org_id)
+        return response
     token = secrets.token_urlsafe(32)
     invite = {
         "org_id": org_id,
@@ -203,6 +210,7 @@ async def create_invite(body: dict = Body(...), user: dict = Depends(require_rol
         "accepted_at": None,
     }
     invite_id = db.invites.insert_one(invite).inserted_id
+    audit.record(db, request, user, "org.invite_create", "invite", invite_id, detail={"target": target, "role": role}, org_id=org_id)
     link = public_url(f"/accept-invite?token={token}")
     if EMAIL_RE.match(target):
         org = db.organizations.find_one({"_id": org_id}) or {}
@@ -247,14 +255,14 @@ async def revoke_invite(invite_id: str, user: dict = Depends(require_role(*ADMIN
 
 
 @public_router.post("/accept-invite", dependencies=[Depends(local_auth_only)])
-async def accept_invite(body: dict = Body(...)):
+async def accept_invite(request: Request, body: dict = Body(...)):
     db = get_db()
     invite = db.invites.find_one({"token_hash": _hash(str(body.get("token", "")))})
     if invite is None or invite.get("accepted_at") or _aware(invite["expires_at"]) < _now():
         raise ApiError(400, "INVITE_INVALID", "Undangan tidak valid atau sudah kedaluwarsa")
     username = body.get("username")
     _check_new_username(db, username)
-    _check_password(body.get("password"))
+    check_password_policy(body.get("password"), username)
     target = invite["email_or_username"]
     user = {
         "username": username,
@@ -273,6 +281,7 @@ async def accept_invite(body: dict = Body(...)):
     }
     db.user.insert_one(user)
     db.invites.update_one({"_id": invite["_id"]}, {"$set": {"accepted_at": _now()}})
+    audit.record(db, request, user, "org.invite_accept", "invite", invite["_id"], detail={"role": invite["role"]})
     return get_response(True, "akun dibuat, silakan masuk", {"username": username})
 
 
@@ -331,7 +340,7 @@ async def signup(body: dict = Body(...)):
     if db.user.find_one({"email": email}):  # PRD BR8: one free organization per email
         raise ApiError(409, "DUPLICATE", "Email sudah terdaftar")
     _check_new_username(db, body.get("username"))
-    _check_password(body.get("password"))
+    check_password_policy(body.get("password"), body.get("username"))
 
     org = create_org(db, org_name)
     token = secrets.token_urlsafe(32)

@@ -1,3 +1,4 @@
+import logging
 from fastapi.logger import logger
 from repositories.station_repository import station_add_repository
 from repositories.station_repository import station_find_all_repository
@@ -118,8 +119,9 @@ def station_update_service(
             return get_response(True, "update station success", None)
 
         return get_response(False, "update station failed", None)
-    except Exception as e:
-        return get_response(False, "update password failed " + str(e), None)
+    except Exception:
+        logging.exception("update station failed")
+        return get_response(False, "update station failed", None)
 
 
 def station_update_status_service(db, station_id, status, current_user):
@@ -156,8 +158,9 @@ def station_update_status_service(db, station_id, status, current_user):
         if user_update:
             return get_response(True, "update station status success", None)
         return get_response(False, "update station status failed", None)
-    except Exception as e:
-        return get_response(False, "update station status failed " + str(e), None)
+    except Exception:
+        logging.exception("update station status failed")
+        return get_response(False, "update station status failed", None)
 
 
 def station_get_detail_service(db, station_id, current_user):

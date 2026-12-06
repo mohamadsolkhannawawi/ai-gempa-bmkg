@@ -5,6 +5,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from configuration.database import get_database_connection
 from dotenv import load_dotenv
+from utils import audit
 from services.user_service import user_register_service
 from services.user_service import user_login_service
 from services.user_service import user_update_password_service
@@ -14,6 +15,7 @@ from services.user_service import user_get_all_service
 from services.user_service import user_get_detail_me_service
 from repositories.user_repository import user_find_by_username_repository
 import os
+from bson import ObjectId
 from services.station_service import station_add_to_user_service
 
 # exception and validation
@@ -57,7 +59,7 @@ async def user_login(
     username = req_info["username"]
     password = req_info["password"]
 
-    response = user_login_service(db, username, password)
+    response = user_login_service(db, username, password, request)
 
     return response
 
@@ -96,6 +98,8 @@ async def user_update_password(
     response = user_update_password_service(
         db, user_id, old_password, new_password, current_user
     )
+    audit.record(db, request, current_user, "auth.password_change", "user", user_id,
+                 "success" if response["status"] else "failure")
 
     return response
 
@@ -110,6 +114,9 @@ async def user_reset_password(
     user_id = req_info["user_id"]
 
     response = user_reset_password_service(db, user_id, current_user)
+    target = db.user.find_one({"_id": ObjectId(user_id)}, {"org_id": 1}) if ObjectId.is_valid(user_id) else None
+    audit.record(db, request, current_user, "auth.password_reset", "user", user_id,
+                 "success" if response["status"] else "failure", org_id=(target or {}).get("org_id"))
 
     return response
 

@@ -51,8 +51,8 @@ Open <http://localhost:8080> and log in with the admin account from `.env`.
 | `docker compose --profile ai up -d` | the above + the AI pipeline |
 | `docker compose --profile all up -d` | everything |
 
-Only the web app (8080), the FDSN API (38002) and the public ingest API (38007) are
-published. Everything else stays on the internal Docker network.
+Only the web app (8080) is published. Everything else, including the FDSN API and the
+public API, stays on the internal Docker network.
 
 ## Work on the UI only
 

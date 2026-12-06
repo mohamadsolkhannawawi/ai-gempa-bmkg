@@ -1,3 +1,4 @@
+import logging
 
 from repositories.arrival_katalog_repository import get_arrival_katalog_repo
 from utils.util import get_response
@@ -129,9 +130,8 @@ Origin:
         else:
             return get_response(False, "get arrival katalog plot false", None)
 
-    except Exception as e:
-        from traceback import print_exc
-        print_exc()
-        return get_response(False, "get arrival katalog failed", str(e))
+    except Exception:
+        logging.exception("get arrival katalog failed")
+        return get_response(False, "get arrival katalog failed", None)
         
 

@@ -1,3 +1,4 @@
+import logging
 from repositories.arrival_repository import arrival_find_all_repository
 from repositories.arrival_repository import arrival_find_by_id_repository
 from repositories.arrival_repository import arrival_update_by_id_repository
@@ -81,5 +82,6 @@ def arrival_update_service(
             return get_response(True, "update arrival success", None)
 
         return get_response(False, "update arrival failed", None)
-    except Exception as e:
-        return get_response(False, "update arrival failed " + str(e), None)
+    except Exception:
+        logging.exception("update arrival failed")
+        return get_response(False, "update arrival failed", None)

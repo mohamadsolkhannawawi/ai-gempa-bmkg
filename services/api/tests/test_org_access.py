@@ -43,7 +43,7 @@ def test_invite_accept_and_login(client):
     link = client.post("/api/v1/org/invites", json={"email_or_username": "new@example.org", "role": "viewer"},
                        headers=admin).json()["data"]["link"]
     token = link.split("token=")[1]
-    res = client.post("/api/v1/auth/accept-invite", json={"token": token, "username": "newbie", "password": "newbie-pass"})
+    res = client.post("/api/v1/auth/accept-invite", json={"token": token, "username": "newbie", "password": "fresh-pass-1"})
     assert res.json()["status"] is True
     created = db.user.find_one({"username": "newbie"})
     assert created["org_id"] == org["_id"] and created["role"] == "viewer"
@@ -61,7 +61,7 @@ def test_reset_forces_password_change(client):
     assert data["must_change_password"] is True
     headers = {"Authorization": f"Bearer {data['access_token']}"}
     client.put("/api/v1/user/updatepassword", json={"user_id": str(opi["_id"]), "old_password": temporary,
-                                                     "new_password": "brand-new-pass"}, headers=headers)
+                                                     "new_password": "brand-new-pass-2"}, headers=headers)
     assert db.user.find_one({"_id": opi["_id"]})["must_change_password"] is False
 
 

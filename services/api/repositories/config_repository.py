@@ -1,3 +1,4 @@
+import logging
 
 from bson.objectid import ObjectId
 
@@ -16,9 +17,9 @@ def config_create_repository(db, name, config_value, type_data):
         # Assuming success if no exception is raised
         # Return True for success, and the inserted ID for reference if needed
         return True, result.inserted_id
-    except Exception as e:
-        # Return False and the error message if an exception occurred
-        return False, str(e)
+    except Exception:
+        logging.exception("insert failed")
+        return False, None
 
 def config_by_name_repository(db, name):
     module_collection = db['module']

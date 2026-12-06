@@ -38,3 +38,6 @@ models/*
 docs/deliverables/*.docx
 tests/perf/results/
 docs/deliverables/img/
+
+# Mongo dumps and archive mirror (scripts/backup.sh, BACKUP_PATH default)
+backups/

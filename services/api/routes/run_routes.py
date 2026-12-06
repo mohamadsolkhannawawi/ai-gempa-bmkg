@@ -5,7 +5,7 @@ import shutil
 
 from bson import ObjectId
 from bson.errors import InvalidId
-from fastapi import APIRouter, Body, Depends, File, UploadFile
+from fastapi import APIRouter, Body, Depends, File, Request, UploadFile
 
 from auth import WRITE_ROLES, require_role
 from configuration.database import get_db
@@ -23,6 +23,7 @@ from services.run_service import (
     summarise_upload,
     unknown_stations,
 )
+from utils import audit
 from utils.errors import ApiError, not_found, validation
 from utils.util import convert_object_ids, get_response
 
@@ -230,7 +231,7 @@ async def run_waveform_route(run_id: str, station: str = None, user: dict = Depe
 
 
 @router.delete("/{run_id}")
-async def delete_run(run_id: str, user: dict = Depends(require_role(*WRITE_ROLES))):
+async def delete_run(request: Request, run_id: str, user: dict = Depends(require_role(*WRITE_ROLES))):
     db = get_db()
     run = _load(db, user, run_id)
     if user.get("role") == "operator" and run["created_by"] != user["_id"]:
@@ -247,4 +248,6 @@ async def delete_run(run_id: str, user: dict = Depends(require_role(*WRITE_ROLES
         if upload_doc:
             shutil.rmtree(upload_doc["dir"], ignore_errors=True)
             db.uploads.delete_one({"_id": upload_doc["_id"]})
+    audit.record(db, request, user, "run.delete", "analysis_run", run["run_id"], org_id=run["org_id"],
+                 detail={"label": run.get("label"), "status": run["status"]})
     return get_response(True, "run dihapus", None)

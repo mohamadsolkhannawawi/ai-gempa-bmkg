@@ -194,7 +194,7 @@ Koleksi yang sudah ada dan berubah:
 
 | Koleksi | Perubahan |
 |---|---|
-| `user` | + `org_id`, `role: superadmin\|org_admin\|operator\|viewer`, `is_active`, `must_change_password`, `email`, `email_verified`, `invited_by`, `legacy_role` (migrasi). `stations[]` dimigrasikan ke `org_stations`. |
+| `user` | + `org_id`, `role: superadmin\|org_admin\|operator\|viewer`, `is_active`, `must_change_password`, `email`, `email_verified`, `invited_by`, `legacy_role` (migrasi), `last_login_at` (login sukses), `password_history[]` (3 hash password sebelumnya, mode `local`). `stations[]` dimigrasikan ke `org_stations`. |
 | `station` | + `owner_org_id` (null = katalog bersama), `seeded` (dibuat seed CSV). Seed hanya menghapus dokumen `seeded`. |
 | `pick`, `arrival`, `cluster`, `event`, `magnitude` | + `org_ids[]`, `source: live\|sandbox`, `run_id`, `lane_id`, `execution_meta`, field bertingkat §5.2. Data lama di-backfill ke org Default (`migrate_orgs.py`). |
 | `pipeline_config` | Tidak dipakai lagi (digantikan `pipeline_profiles`). |
@@ -215,14 +215,24 @@ Koleksi baru:
 | `credit_ledger` | `org_id, period, bucket: plan\|topup, type: grant\|usage\|topup\|reservation\|release\|adjustment, millicredits (±), kind: live\|workbench, ref, at` (append-only) |
 | `subscription_events` | `org_id, type, from, to, actor_id, at` |
 | `quotes` | `quote_id, org_id, items[], total_idr, catalog_version, expires_at` |
-| `invoices` | `number, org_id, quote_id, items[], amount_idr, status: pending\|paid\|void, provider, provider_ref, marked_by, marked_at` |
+| `invoices` | `number` (`INV-YYYY-000123`, unik), `org_id, quote_id` (unik), `items[], amount_idr, status: pending\|paid\|void, provider, provider_ref, created_by, created_at, marked_by, marked_at`. Status hanya berpindah dari `pending` lewat satu update bersyarat; `marked_by` ≠ `created_by` |
+| `counters` | `_id` (`invoice:{tahun}`), `seq` — dinaikkan atomik (`$inc`) untuk nomor invoice |
 | `uploads` | `upload_id, org_id, created_by, dir, summary{stations[], start, end, station_hours, *_csv}` |
 | `analysis_runs` | `run_id, org_id, created_by, source_type: upload\|fdsn\|snapshot, inputs{}, spec, spec_hash, tier_status, weight, billing_weight, compare_group_id, status: queued\|running\|done\|failed, progress{}, station_hours, credits_reserved, credits_charged, refunded, error, created_at, finished_at, label` |
 | `station_imports` | `preview_id, org_id, rows[], created_by, expires_at` |
 | `notifications` | `org_id, type: credits_80\|credits_100\|fallback_on\|fallback_off, period, read_by[], at` |
 | `alerts` | `type: compliance_mismatch\|ledger_duplicate\|ledger_negative_plan, …, resolved` |
+| `login_attempts` | `_id` (username yang dicoba, ada atau tidak), `failed`, `locked_until`, `updated_at` (TTL 1 hari). Mode `local` |
+| `audit_log` | `seq` (unik, +1), `at, actor_id, actor_username, org_id, action, object_type, object_id, ip` (hop pertama `X-Forwarded-For`, atau IP klien), `result: success\|failure, detail{}` (tanpa password/token), `prev_hash`, `hash` = sha256(`prev_hash` + JSON kanonik entri). Append-only: tidak ada endpoint ubah/hapus; `utils/audit.py` `verify_chain` mendeteksi entri yang diubah. Entri genesis `prev_hash` = 64 × `0` |
 
 Index dibuat oleh `services/api/scripts/ensure_indexes.py`.
+
+Nilai `audit_log.action`: `auth.login` (`detail.reason` saat gagal: `invalid_credentials`,
+`locked`, `disabled`, `email_not_verified`), `auth.password_change`, `auth.password_reset`,
+`org.invite_create`, `org.invite_accept`, `org.member_update`, `org.member_deactivate`,
+`station.enable`, `station.disable`, `station.create`, `station.delete`, `station.import`,
+`pipeline.apply`, `billing.checkout`, `billing.invoice_mark`, `admin.org_create`,
+`admin.org_update`, `admin.plan_update`, `admin.catalog_update`, `run.delete`.
 
 **Aturan nilai:**
 - Uang = integer Rupiah. Kredit = integer **mili-kredit** (1 kredit = 1000); API
@@ -240,7 +250,7 @@ Profil lane **tidak** di Redis: worker membaca koleksi `pipeline_lanes` (cache 1
 | `buf:{scope}:{N.S}:{Z\|N\|E}` | Waveform 20 Hz terakhir per stasiun (`scope` = `live` atau run id); ditulis P-Pick, dibaca P-Pick & Phase Arrival | 600 s; isi 60 s (live) / 300 s (run) |
 | `pa:pending:{scope}:{N.S}` | Hash pick yang menunggu jendela Phase Arrival | 300 s |
 | `arrival_pick:{pick_id}` | Hasil Phase Arrival untuk LocMag (pick id sudah unik per lane) | 60 s |
-| `{lane_id}:assoc:picks` | Sorted set pick yang menunggu asosiasi (medium/high); dipangkas menurut waktu data (2 × `window_sec`) | 900 s |
+| `{lane_id}:assoc:picks` | Sorted set pick yang menunggu asosiasi (medium/high); dipangkas menurut waktu data (900 s; stasiun di partisi lain bisa tertinggal beberapa menit); kandidat = pick dalam ± `window_sec` dari pick baru | 900 s |
 | `{N.S.L.C}_history` | Waveform terbaru dari seedlink (sudah ada) | dikelola flusher |
 
 ### 3.5 Profil tier bersama (`shared/tier-profiles.json`)
@@ -306,22 +316,22 @@ Contoh `compile`:
 | `GET /billing/summary` | semua | Plan aktif, saldo (plan/top-up), pemakaian, perkiraan habis, `exhausted` |
 | `GET /billing/usage?from&to&group=day` | semua | Seri pemakaian live vs Workbench |
 | `GET /billing/plans` | semua | Daftar plan aktif |
-| `POST /billing/quote` | org_admin | `{plan_id}` atau `{topup_credits}` → `{quote_id, items[], total_idr, expires_at}` (15 menit) |
-| `POST /billing/checkout` | org_admin | `{quote_id}` → invoice `pending` lewat `PaymentProvider` |
+| `POST /billing/quote` | org_admin (bukan superadmin) | `{plan_id}` atau `{topup_credits}` → `{quote_id, items[], total_idr, expires_at}` (15 menit) |
+| `POST /billing/checkout` | org_admin (bukan superadmin) | `{quote_id}` → invoice `pending` lewat `PaymentProvider`. Quote yang sama dua kali → 409 `DUPLICATE` |
 | `GET /billing/invoices` | org_admin, superadmin | Daftar invoice |
 | `GET /billing/notifications`, `POST /billing/notifications/{id}/read` | semua | Notifikasi kredit periode ini |
-| `POST /billing/invoices/{id}/mark` | superadmin | `{status: paid\|void}` → terapkan plan/top-up jika `paid` |
+| `POST /billing/invoices/{id}/mark` | superadmin | `{status: paid\|void}` → terapkan plan/top-up jika `paid`. Sudah diproses → 409 `INVOICE_NOT_PENDING`; penanda = pembuat invoice → 403 `SELF_APPROVAL` |
 | `POST /billing/webhook/{provider}` | **publik** (verifikasi signature) | Disiapkan untuk gateway; belum aktif |
 
 ### 4.3 Organisasi, user & auth
 
 | Method & path | Role | Fungsi |
 |---|---|---|
-| `GET /auth/config` | **publik** | `{provider: local}` atau `{provider: oidc, issuer, client_id, scopes}`; frontend memilih alur login saat runtime (PRD D11) |
+| `GET /auth/config` | **publik** | `{provider: local, allow_signup}` atau `{provider: oidc, issuer, client_id, scopes}`; frontend memilih alur login saat runtime (PRD D11) |
 | `GET /auth/check` | token | 204 bila token valid; target nginx `auth_request` untuk `/record-api/` |
-| `POST /user/login` | **publik**, mode `local` | JSON → `access_token`. Gagal: 401 `INVALID_CREDENTIALS` (user tidak ada atau password salah, pesan sama), 403 `ACCOUNT_DISABLED`, 403 `EMAIL_NOT_VERIFIED`. nginx: maks. 10/menit per IP (429) |
+| `POST /user/login` | **publik**, mode `local` | JSON → `access_token`. Gagal: 401 `INVALID_CREDENTIALS` (user tidak ada atau password salah, pesan sama), 403 `ACCOUNT_DISABLED`, 403 `EMAIL_NOT_VERIFIED`. Penghitung gagal per username: gagal ke-3 dan ke-4 menambahkan sisa percobaan ke pesan; gagal ke-5 → 403 `ACCOUNT_LOCKED` selama 15 menit (juga untuk username yang tidak ada). Sukses mereset penghitung dan mengisi `last_login_at`. nginx: maks. 10/menit per IP (429) |
 | `GET /user/me` | semua | Lihat contoh di bawah |
-| `PUT /user/updatepassword` | semua | Ganti password; menghapus `must_change_password` |
+| `PUT /user/updatepassword` | semua | Ganti password; menghapus `must_change_password`. Aturan password (mode `local`, juga signup, terima undangan, `/user/register`): min. 8 karakter, ada huruf dan angka, tidak memuat username, bukan password saat ini atau 3 sebelumnya → selain itu 400 `VALIDATION_ERROR` |
 | `POST /auth/signup` | **publik**, jika `ALLOW_SELF_SIGNUP=true` | `{org_name, username, email, password}` → org + org_admin + plan Gratis; email verifikasi |
 | `POST /auth/verify-email` | **publik** | `{token}` |
 | `POST /org/invites` | org_admin | `{email_or_username, role}` → link undangan (72 jam). Mode `oidc`: email wajib, akun langsung dibuat di Keycloak (group org + role + email aktivasi) dan dicerminkan; respons = anggota |
@@ -341,6 +351,7 @@ lalu ke cermin lokal. Token tanpa role Seisra → 403 `NO_ROLE`; tanpa group org
 | `GET /admin/catalog`, `PUT /admin/catalog/{stage}/{tier}` | superadmin | Bobot & status tier; naik ke `available` butuh model card `available` |
 | `GET/POST /admin/models` | superadmin | Model card (§5.3) |
 | `GET /admin/alerts`, `PUT /admin/alerts/{id}` | superadmin | Temuan audit kepatuhan & ledger |
+| `GET /admin/audit?limit=50&before=<iso>&action=<str>` | superadmin (semua org), org_admin (org sendiri) | Audit log terbaru dulu. `limit` 1–200. `data` = `{items: [{_id, seq, at, actor_id, actor_username, org_id, action, object_type, object_id, ip, result, detail, prev_hash, hash}], next_before}`; `next_before` = `at` item terakhir bila halaman penuh, selain itu `null`. `before` bukan ISO 8601 → 400 |
 
 Contoh `GET /user/me`. Field user tetap di level atas, sehingga frontend lama tidak rusak.
 `org`, `plan`, `credits`, dan `pipeline` ditambahkan di sebelahnya; isi `plan`/`credits`/`pipeline`
@@ -418,6 +429,22 @@ mendapat:
 - field `execution_meta` di setiap item;
 - auth wajib, termasuk `GET /pick/getbystation`.
 
+Event dibaca dalam bentuk datar yang ditulis LocMag (`longitude`, `latitude`, `depth`,
+`origin_time`, field tier §5.2, `arrival_source`, `execution_meta`). Event lama yang menyimpan
+lokasi di `origin` (`preferred_origin_id`) diratakan: field origin hanya mengisi yang tidak ada di event.
+- `GET /event/getall?page&total_per_page&start_date&end_date` → `{status, message, data[], total}`.
+  Filter `created_at`, urut terbaru. Item = dokumen event + `magnitudes[]` (dokumen `magnitude`
+  dari `magnitude_ids`) + `cluster_detail: [{_id, origin_time}]`. Event otomatis yang sudah
+  dikoreksi user (`event_auto_ref_id` milik event `modified_by` user) disembunyikan.
+- `GET /event/getdetail?event_id` → item yang sama, `arrivals[]` diganti arrival lengkap
+  `{_id, pick_source_id, pick_details, station_id, station_details, timestamp, phase_type, …}`
+  (dari `arrival_ids`; bila Phase Arrival mati, dari pick P yang disematkan). Arrival tanpa
+  stasiun dilewati. Event tak terlihat → 404 `NOT_FOUND`.
+- Feed publik (`/autogempa`, `/gempaterkini`) memakai event live yang sama; magnitudo yang
+  tampil MLv bila ada, selain itu magnitudo pertama. `gempaterkini`: 15 event terbaru dengan
+  magnitudo tampil > 5,0 (tipe apa pun). Tanpa data: `autogempa` → `{status: false}`,
+  `gempaterkini` → daftar kosong.
+
 ### 4.7 WebSocket
 
 - `ws-general` (`/wsevent`, `/wspicking`, `/wsarrivalpick`, `/wscluster`): token lewat
@@ -438,13 +465,13 @@ Error tanpa kode khusus (mis. dari auth) memakai status HTTP sebagai `code` (`40
 `ApiError` (`services/api/utils/errors.py`) membawa kode string. Kode tambahan yang dipakai:
 `INVITE_INVALID`, `TOKEN_INVALID`, `MODEL_CARD_REQUIRED`,
 `PLAN_NOT_AVAILABLE`, `PLAN_ALREADY_ACTIVE`, `TOPUP_MULTIPLE_OF_10000`, `INVOICE_NOT_PENDING`,
-`NOT_IMPLEMENTED`.
+`NOT_IMPLEMENTED`, `ACCOUNT_LOCKED`, `SELF_APPROVAL`.
 
 | HTTP | Kode |
 |---|---|
 | 400 | `VALIDATION_ERROR`, kode compile §4.1 |
 | 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` |
-| 403 | `FORBIDDEN`, `ORG_FROZEN`, `ACCOUNT_DISABLED`, `EMAIL_NOT_VERIFIED`, `NO_ROLE`, `NO_ORG` |
+| 403 | `FORBIDDEN`, `ORG_FROZEN`, `ACCOUNT_DISABLED`, `EMAIL_NOT_VERIFIED`, `NO_ROLE`, `NO_ORG`, `ACCOUNT_LOCKED`, `SELF_APPROVAL` |
 | 402 | `CREDITS_EXHAUSTED` |
 | 404 | `NOT_FOUND`, `AUTH_PROVIDER_OIDC` |
 | 503 | `DIRECTORY_UNAVAILABLE` (service account Keycloak belum diatur) |

@@ -51,7 +51,7 @@ atau `entrypoint.sh`-nya. Telusuri entrypoint sebelum menyebut kode "tidak dipak
  browser ──▶ web (nginx) ──┬── /api/*          ▶ api           :8003  REST (FastAPI)
                            ├── /record-api/*   ▶ record-stream :8001  potongan waveform dari /archive
                            ├── /socket.io/*    ▶ ws-waveform   :8004  waveform live (Socket.IO)
-                           └── /ws{event,picking,arrivalpick} ▶ ws-general :8005  event & pick live
+                           └── /ws{event,picking,arrivalpick,cluster} ▶ ws-general :8005  event & pick live
 ```
 
 Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Pengecualian:
@@ -60,8 +60,9 @@ Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Pengecuali
 | Service | Folder | Fungsi |
 |---|---|---|
 | `web` | `web/` | Dashboard. nginx menyajikan build dan memproksi semua path backend (satu origin). |
-| `api` | `services/api/` | REST API (`controller_api_app.py`); seed admin & stasiun saat start (`entrypoint.sh`). |
-| `ws-general` | `services/api/` | WebSocket event, pick, arrival pick (`controller_web_socket.py`). |
+| `api` | `services/api/` | REST API (`controller_api_app.py`, `API_WORKERS` proses uvicorn, default 2); seed admin & stasiun saat start (`entrypoint.sh`, sekali sebelum worker jalan). Worker tidak berbagi memori: cache per proses (JWKS OIDC, `tier-profiles.json`) aman diduplikasi. |
+| `ws-general` | `services/api/` | WebSocket event, pick, arrival pick, cluster (`controller_web_socket.py`, `module_websockets/kafka_stream.py`). Satu consumer Kafka per klien, topic dari `.env`, tanpa `group_id` (broadcast); consumer dihentikan begitu klien putus. Access log mati karena URL membawa `?token=`. |
+| `backup` | — | Profil `backup`: `mongodump --gzip` harian + mirror `/archive` ke `BACKUP_PATH` (`scripts/backup.sh`). |
 | `ws-waveform` | `services/api/` | Socket.IO waveform live dari Redis (`controller_web_socket_redis.py`). |
 | `seedlink` | `services/seedlink/` | Menarik stream SeedLink → Kafka; replika membagi daftar stasiun. Daftar = gabungan `org_stations` aktif; perubahan memicu restart otomatis dalam 60 s. |
 | `archiver` | `services/archiver/` | Menulis waveform ke `/archive`. |
@@ -248,7 +249,20 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
   (Authorization Code + PKCE S256, token di memori, `updateToken` sebelum request). Satu
   `getAccessToken()` dipakai REST, WebSocket, dan Socket.IO.
 - nginx menambah header keamanan (CSP tanpa inline script, `X-Frame-Options`,
-  `Referrer-Policy`, `nosniff`) dan rate limit `/api/v1/user/login`.
+  `Referrer-Policy`, `nosniff`) dan rate limit `/api/v1/user/login`. IP klien diambil dari
+  `X-Forwarded-For` hanya bila peer berasal dari jaringan privat (reverse proxy), lalu
+  diteruskan ke API sebagai satu alamat (`X-Forwarded-For $remote_addr`), sehingga rate limit
+  dan audit tidak bisa dikelabui header palsu dari luar.
+- Mode `local` (`services/user_service.py`): satu aturan password (`check_password_policy`:
+  min. 8, huruf + angka, tanpa username) + `password_history` 3 hash, sama dengan
+  `passwordPolicy` realm Keycloak. Login gagal dihitung per username di `login_attempts`
+  (username yang tidak ada juga, agar jawaban tidak membocorkan akun): peringatan sejak gagal
+  ke-3, kunci 15 menit (403 `ACCOUNT_LOCKED`) pada gagal ke-5.
+- Audit log (`utils/audit.py` → koleksi `audit_log`): `audit.record(db, request, actor, action, …)`
+  dipanggil route untuk login, password, undangan, anggota, stasiun, pipeline, billing, admin,
+  dan hapus run. Entri berantai hash (`seq` unik, `prev_hash`, `hash`), tidak pernah diubah atau
+  dihapus; gagal menulis hanya dicatat di log server, request tetap jalan. Dibaca lewat
+  `GET /admin/audit` (org_admin: org sendiri).
 
 ### 4.8 Kredit, meter & job
 
@@ -282,6 +296,11 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
 `PaymentProvider` (`create_invoice`, `get_status`, `handle_webhook`) dengan implementasi
 `ManualProvider`. Gateway dipilih lewat env `PAYMENT_PROVIDER`. Plan dan kredit **hanya**
 berubah ketika invoice berstatus `paid`, sehingga menambah gateway tidak mengubah alur lain.
+Perpindahan `pending → paid|void` adalah satu `update_one` bersyarat `status: pending`; plan
+dan top-up diterapkan hanya bila update itu berhasil, jadi dua tanda `paid` bersamaan tidak
+memberi kredit dua kali. Index unik `invoices.quote_id` dan `invoices.number`; nomor invoice
+dari counter atomik (`counters`). Pembeli (org_admin, `created_by`) tidak bisa menandai
+invoicenya sendiri (`SELF_APPROVAL`).
 
 ## 5. Aturan integrasi
 
@@ -297,12 +316,20 @@ berubah ketika invoice berstatus `paid`, sehingga menambah gateway tidak menguba
 
 ## 6. Catatan deployment
 
-- Satu compose file, satu `.env`, satu port publik (8080) plus FDSN API (38002) dan public
-  API (38007).
+- Satu compose file, satu `.env`, satu port publik (`WEB_PORT`, default 8080). FDSN API dan
+  public API tidak berautentikasi, jadi hanya bisa diakses di jaringan internal Docker.
 - Server kampus `riset-01` adalah sistem bersama. Lihat [local-development.md](local-development.md)
   dan [AGENTS.md](../AGENTS.md).
 - Folder `./models` (isi di-gitignore kecuali `README.md`) berisi model terlatih per tier
   ([PLAN_MODEL.md](PLAN_MODEL.md)).
+- Backup: service `backup` (profil `backup`, image `mongo:4.4`) menjalankan
+  `scripts/backup.sh` tiap 24 jam: dump Mongo ke `BACKUP_PATH/mongo` (disimpan
+  `BACKUP_KEEP_DAYS` hari) dan mirror archive ke `BACKUP_PATH/archive` (mengikuti
+  `ARCHIVE_RETENTION_DAYS`). `scripts/restore_test.sh` memulihkan dump terbaru ke database
+  sementara dan membandingkan jumlah dokumen. Cara pakai di
+  [local-development.md](local-development.md#backup--restore).
+- `fdsn-api` dan `record-stream` adalah API data read-only: CORS `*` tanpa credentials, dan
+  error 500 hanya membalas pesan umum (detail di log).
 - Celah yang diketahui:
   - MongoDB 4.4 sudah end-of-life.
   - `seedlink`/`archiver` membaca nomor replika lewat Docker socket.

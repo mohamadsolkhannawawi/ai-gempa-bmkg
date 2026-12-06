@@ -1,10 +1,11 @@
 """PT-04/PT-05: pipeline latency and Workbench run duration from MongoDB (runs in the api container).
 
-    docker compose cp tests/perf/pipeline_stats.py api:/app/pipeline_stats.py
-    docker compose exec -T api python3 /app/pipeline_stats.py [hours]
+    docker compose exec -T api python3 - [hours] < tests/perf/pipeline_stats.py
 
-Latency per stage comes from execution_meta.latency_ms of live results (NFR5); run duration
-from analysis_runs started_at/finished_at. Prints a Markdown table.
+Per-stage latency comes from execution_meta.latency_ms of live results: compute time of that
+stage only. End-to-end latency is event.created_at - event.origin_time (both naive UTC): wave
+travel, SeedLink buffering, queues and every stage. Run duration from analysis_runs
+started_at/finished_at. Prints a Markdown table.
 """
 import statistics
 import sys
@@ -37,9 +38,19 @@ for collection, stage in (("pick", "p_pick"), ("arrival", "phase_arrival"), ("cl
                                {f"execution_meta.latency_ms.{stage}": 1})
     print(row(stage, [d["execution_meta"]["latency_ms"][stage] for d in docs]))
 
-events = db.event.find({"source": {"$ne": "sandbox"}, "created_at": {"$gte": since}}, {"execution_meta.latency_ms": 1})
-totals = [sum(v for v in (e.get("execution_meta", {}).get("latency_ms") or {}).values() if isinstance(v, (int, float))) for e in events]
-print(row("total waveform -> event (jumlah tahap)", [t for t in totals if t]))
+
+def end_to_end(query, limit=0):
+    docs = db.event.find({**query, "origin_time": {"$type": "date"}, "created_at": {"$type": "date"}},
+                         {"origin_time": 1, "created_at": 1}).sort("created_at", -1).limit(limit)
+    seconds = [(d["created_at"] - d["origin_time"]).total_seconds() for d in docs]
+    # Older origin times are replays (SeedLink player, re-runs), not detection latency.
+    return [s for s in seconds if 0 <= s <= 3600]
+
+
+print(row("end-to-end origin -> event (live)",
+          end_to_end({"source": {"$ne": "sandbox"}, "created_at": {"$gte": since}, "execution_meta": {"$exists": True}}), "s"))
+# Events written before the F0 cutover carry no execution_meta: the old pipeline, any age.
+print(row("baseline (event lama)", end_to_end({"execution_meta": {"$exists": False}}, limit=1000), "s"))
 
 runs = db.analysis_runs.find({"status": "done", "finished_at": {"$gte": since}}, {"started_at": 1, "finished_at": 1, "progress.traces": 1})
 durations = [(r["finished_at"] - r["started_at"]).total_seconds() for r in runs if r.get("started_at")]

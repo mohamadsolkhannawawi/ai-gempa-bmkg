@@ -1,3 +1,4 @@
+import logging
 
 from repositories.cluster_repository import cluster_find_all_repository
 from repositories.cluster_repository import cluster_find_by_id_repository
@@ -95,9 +96,10 @@ def cluster_update_service(
             "update cluster failed",
             None
         )
-    except Exception as e:
+    except Exception:
+        logging.exception("update cluster failed")
         return get_response(
             False,
-            "update cluster failed "+str(e),
+            "update cluster failed",
             None
         )

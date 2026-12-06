@@ -1,3 +1,4 @@
+import logging
 from repositories.pick_repository import pick_find_all_repository
 from repositories.pick_repository import pick_find_by_id_repository
 from repositories.pick_repository import pick_update_by_id_repository
@@ -85,5 +86,6 @@ def pick_update_service(
         #     )
 
         return get_response(False, "update pick failed", None)
-    except Exception as e:
-        return get_response(False, "update pick failed " + str(e), None)
+    except Exception:
+        logging.exception("update pick failed")
+        return get_response(False, "update pick failed", None)

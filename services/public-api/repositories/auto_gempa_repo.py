@@ -1,10 +1,13 @@
 # Public feed: live results only, never Workbench (sandbox) runs.
 LIVE_ONLY = {"source": {"$ne": "sandbox"}}
 
+# LocMag writes these on the event itself; legacy events keep them in the preferred origin.
+LOCATION_FIELDS = ("origin_time", "latitude", "longitude", "depth", "magnitude_ids")
 
-def get_auto_gempa_repo(db):
-  
-    event_data = db.event.aggregate([
+
+def live_events(db, extra_match=None):
+    """Live events newest origin first, flattened, each with its `magnitudes` looked up."""
+    return db.event.aggregate([
         {"$match": LIVE_ONLY},
         {
             "$lookup": {
@@ -14,46 +17,29 @@ def get_auto_gempa_repo(db):
                 "as": "origin_data"
             }
         },
+        {"$unwind": {"path": "$origin_data", "preserveNullAndEmptyArrays": True}},
+        {"$addFields": {f: {"$ifNull": [f"${f}", f"$origin_data.{f}"]} for f in LOCATION_FIELDS}},
+        {"$match": {"origin_time": {"$ne": None}, "latitude": {"$ne": None}, "longitude": {"$ne": None}}},
         {
-            "$unwind": "$origin_data"
-        },
-        {
-            "$sort": {
-                "origin_data.origin_time": -1
+            "$lookup": {
+                "from": "magnitude",
+                "localField": "magnitude_ids",
+                "foreignField": "_id",
+                "as": "magnitudes"
             }
         },
-        {
-            "$limit": 1
-        }
+        {"$match": {"magnitudes": {"$ne": []}, **(extra_match or {})}},
+        {"$sort": {"origin_time": -1}},
     ])
-    event_data = next(iter(event_data), None)
 
+
+def preferred_magnitude(event):
+    """MLv when the event has one, else its first magnitude (LocMag writes Mw)."""
+    return next((m for m in event["magnitudes"] if m.get("type") == "MLv"), event["magnitudes"][0])
+
+
+def get_auto_gempa_repo(db):
+    event_data = next(iter(live_events(db)), None)
     if event_data:
-        # Join dengan magnitude collection berdasarkan magnitude_ids
-        magnitude_collection = db["magnitude"]
-        magnitudes = list(magnitude_collection.find({
-            "_id": {"$in": event_data["origin_data"]["magnitude_ids"]},
-            "type": "MLv"
-        }))
-
-        # Jika tidak ada hasil, ambil semua magnitudes tanpa filter "MLv"
-        if not magnitudes:
-            magnitudes = list(magnitude_collection.find({
-                "_id": {"$in": event_data["origin_data"]["magnitude_ids"]}
-            }))
-        event_data["origin_data"]["magnitudes"] = magnitudes
-
-        arrival_collection = db["arrival"]
-        arrivals = list(arrival_collection.find({"_id": {"$in": event_data["origin_data"]["arrival_ids"]}}))
-
-        # Join setiap arrival dengan station collection berdasarkan station_id
-        station_collection = db["station"]
-        for arrival in arrivals:
-            station = station_collection.find_one({"_id": arrival["station_id"]})
-            arrival["station"] = station
-
-        # Tambahkan arrivals yang telah dijoin ke dalam origin_data
-        event_data["origin_data"]["arrivals"] = arrivals
-
-   
+        event_data["magnitude"] = preferred_magnitude(event_data)
     return event_data

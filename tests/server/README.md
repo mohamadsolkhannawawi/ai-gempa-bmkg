@@ -12,7 +12,7 @@ sh tests/server/run_server_tests.sh e2e      # hanya end-to-end, stack sudah ber
 
 > Server kampus `riset-01` adalah sistem bersama. Menjalankan `all` membangun ulang dan
 > menyalakan seluruh stack di folder ini. Pastikan tidak ada stack lain yang memakai port yang
-> sama (`WEB_PORT`, `FDSN_API_PORT`, `PUBLIC_API_PORT` di `.env`).
+> sama (`WEB_PORT` di `.env`).
 
 ## Yang diuji
 

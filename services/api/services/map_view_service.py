@@ -1,3 +1,4 @@
+import logging
 from repositories.map_view_repository import map_view_add_repository
 from repositories.map_view_repository import map_view_find_all_repository
 from repositories.map_view_repository import map_view_find_by_id_repository
@@ -117,10 +118,11 @@ def map_view_update_service(
             "update map_view failed",
             None
         )
-    except Exception as e:
+    except Exception:
+        logging.exception("update map view failed")
         return get_response(
             False,
-            "update password failed "+str(e),
+            "update map view failed",
             None
         )
     

@@ -31,7 +31,7 @@ Waveform sudah di-resample ke 20 Hz (laju yang dipakai pipeline). Uji otomatis:
 
 | Server | URL dasar | Catatan |
 |---|---|---|
-| Arsip Seisra (lokal) | `http://<server>:38002/fdsnws/` | Data dari stasiun live yang di-ingest |
+| Arsip Seisra (lokal) | `http://fdsn-api:8002/fdsnws/` (internal) | Data dari stasiun live yang di-ingest |
 | GEOFON (GFZ) | `https://geofon.gfz.de/fdsnws/` | Jaringan GE, termasuk stasiun GE di Indonesia (historis) |
 | EarthScope | `https://service.earthscope.org/fdsnws/` | II, IU, PS, MY, MS, AU |
 | AusPass | `http://auspass.edu.au/fdsnws/` | S1, AU |

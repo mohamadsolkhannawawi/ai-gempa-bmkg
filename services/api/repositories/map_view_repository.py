@@ -1,3 +1,4 @@
+import logging
 
 from bson.objectid import ObjectId
 
@@ -23,9 +24,9 @@ def map_view_add_repository(
         # Assuming success if no exception is raised
         # Return True for success, and the inserted ID for reference if needed
         return True, result.inserted_id
-    except Exception as e:
-        # Return False and the error message if an exception occurred
-        return False, str(e)
+    except Exception:
+        logging.exception("insert failed")
+        return False, None
 
 
 def map_view_update_by_id_repository(
