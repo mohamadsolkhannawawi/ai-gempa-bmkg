@@ -122,7 +122,7 @@ async def estimate(body: dict = Body(...), user: dict = Depends(require_role(*WR
 
 
 @router.post("")
-async def create_runs(body: dict = Body(...), user: dict = Depends(require_role(*WRITE_ROLES))):
+async def create_runs(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*WRITE_ROLES))):
     """One run, or two with the same input for compare mode (FR-W2). Credits are reserved now."""
     db = get_db()
     org_id = _org(user)
@@ -166,6 +166,8 @@ async def create_runs(body: dict = Body(...), user: dict = Depends(require_role(
             "created_at": now(), "finished_at": None, "label": body.get("label"),
         }
         db.analysis_runs.insert_one(doc)
+        audit.record(db, request, user, "run.create", "analysis_run", run_id, org_id=org_id,
+                     detail={"source_type": source_type, "spec_hash": doc["spec_hash"], "credits_reserved": cost})
         runs.append({"run_id": run_id, "status": "queued", "credits": to_credits(cost), "compare_group_id": group})
     return get_response(True, "run dibuat", runs)
 

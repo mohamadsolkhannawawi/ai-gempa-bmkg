@@ -1,3 +1,4 @@
+from utils.audit import AuditedRoute
 from fastapi import APIRouter, Depends, status, Request, File, Form, UploadFile
 from auth import get_current_user, local_auth_only
 from fastapi.exceptions import HTTPException
@@ -43,7 +44,7 @@ db = get_database_connection(
     LOCAL_BIND_PORT,
     REMOTE_BIND_PORT,
 )
-router = APIRouter(prefix="/api/v1/user")
+router = APIRouter(prefix="/api/v1/user", route_class=AuditedRoute)
 
 
 
