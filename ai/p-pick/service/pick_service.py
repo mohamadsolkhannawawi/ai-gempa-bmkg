@@ -191,4 +191,4 @@ def process_waveform():
 
 if __name__ == "__main__":
     print("Processing picking")
-    app.run(debug=True)
+    app.run()
