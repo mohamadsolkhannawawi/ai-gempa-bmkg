@@ -123,6 +123,15 @@ erDiagram
     string type
     float value
   }
+  audit_log {
+    int seq UK
+    ObjectId org_id FK
+    ObjectId actor_id FK
+    string action
+    string result
+    string prev_hash
+    string hash
+  }
 
   organizations ||--o{ user : "anggota"
   organizations ||--o{ invites : "mengundang"
@@ -144,3 +153,5 @@ erDiagram
   cluster }o--o{ pick : "pick_ids"
   cluster ||--o| event : "menghasilkan"
   event ||--o{ magnitude : "magnitude_ids"
+  organizations ||--o{ audit_log : "jejak audit"
+  user ||--o{ audit_log : "actor_id"
