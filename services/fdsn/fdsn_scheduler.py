@@ -1,3 +1,4 @@
+import ast
 from rocketry import Rocketry
 from rocketry.conds import every, after_success
 import json
@@ -125,8 +126,8 @@ async def profile_process():
             # Now you can drop duplicates
             df_database_station = df_database_station.drop_duplicates()
             # If you need the 'channel' column back as lists, convert it back
-            df_database_station['channel'] = df_database_station['channel'].apply(lambda x: eval(x))
-            df_database_station['server_fdsn'] = df_database_station['server_fdsn'].apply(lambda x: eval(x))
+            df_database_station['channel'] = df_database_station['channel'].apply(lambda x: ast.literal_eval(x))
+            df_database_station['server_fdsn'] = df_database_station['server_fdsn'].apply(lambda x: ast.literal_eval(x))
             
 
             threads = []
