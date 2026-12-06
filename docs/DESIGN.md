@@ -256,6 +256,7 @@ Profil lane **tidak** di Redis: worker membaca koleksi `pipeline_lanes` (cache 1
 | `pa:pending:{scope}:{N.S}` | Hash pick yang menunggu jendela Phase Arrival | 300 s |
 | `arrival_pick:{pick_id}` | Hasil Phase Arrival untuk LocMag (pick id sudah unik per lane) | 60 s |
 | `{lane_id}:assoc:picks` | Sorted set pick yang menunggu asosiasi (medium/high); dipangkas menurut waktu data (900 s; stasiun di partisi lain bisa tertinggal beberapa menit); kandidat = pick dalam ± `window_sec` dari pick baru | 900 s |
+| `{lane_id}:assoc:emitted` | Sorted set cluster yang sudah dikirim lane ini (member = cluster id, skor = waktu asal); grup baru yang waktu asalnya dalam ± `window_sec` dari salah satunya diserap, tidak dikirim lagi (medium/high) | 900 s |
 | `{N.S.L.C}_history` | Waveform terbaru dari seedlink (sudah ada) | dikelola flusher |
 
 ### 3.5 Profil tier bersama (`shared/tier-profiles.json`)
@@ -529,8 +530,16 @@ Tanpa komponen horizontal, semua tier hanya melaporkan P (S tidak dikirim).
 |---|---|---|---|
 | low | Per-pick (perilaku lama): cluster 1 stasiun | `n_stations` = 1 | available |
 | medium | Pick dalam 30 s dari stasiun ≤ 500 km dari stasiun pertama (jarak antarstasiun broadband di luar Jawa 300–500 km), min. 3 stasiun | `n_stations`, `station_ids` | available |
-| high | DBSCAN pada estimasi waktu asal t − d/Vp (Vp 6 km/s, eps 2 s), min. 3 stasiun ≤ 500 km | + `azimuth_gap`, `rms_residual` | available |
-| extra_high | DBSCAN travel-time lebih rapat (eps 1,5 s, jendela 60 s, ≤ 600 km). Pengganti sementara model probabilistik (GaMMA/PyOcto, F6) | + `association_score` (fraksi pick dalam eps dari median waktu asal) | preview |
+| high | Grid search kasar-ke-halus (kotak stasiun kandidat + 2°, 3 level, 4 titik terbaik per level) mencari titik sumber tempat estimasi waktu asal t − d/Vp paling banyak sepakat; DBSCAN pada estimasi dari titik itu (Vp 7,7 km/s, eps 2 s), min. 3 stasiun ≤ 500 km | + `azimuth_gap` (dari titik sumber), `rms_residual` | available |
+| extra_high | Sama dengan high, lebih rapat (eps 1,5 s, jendela 60 s, ≤ 600 km). Pengganti sementara model probabilistik (GaMMA/PyOcto, F6) | + `association_score` (fraksi pick dalam eps dari median waktu asal) | preview |
+
+Satu gempa = satu cluster per lane (medium/high/extra_high): pick per kanal (Z/N/E) satu stasiun
+yang berjarak ≤ `merge_sec` dari pick stasiun itu yang disimpan digabung sebelum pengelompokan, dan
+grup yang waktu asalnya dalam ± `window_sec` dari cluster yang sudah dikirim diserap
+(`{lane_id}:assoc:emitted`, §3.4). Akibatnya gempa kedua dalam `window_sec` di lane yang sama ikut
+terserap. Vp 7,7 km/s = kecepatan P regional yang paling cocok dengan pick AIC sampel Palu 2018
+(M7,5; TOLI2/BKB/LUWI, 177–343 km) dengan waktu asal dan episenter katalog; Vp 6 menyebarkan
+estimasi waktu asalnya 7,4 s (> eps).
 
 **LocMag** (`ai/locmag`)
 
