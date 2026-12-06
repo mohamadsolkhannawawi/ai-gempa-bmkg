@@ -37,7 +37,6 @@ models/*
 # release documents are built from docs/deliverables/*.md (scripts/build_docs.py)
 docs/deliverables/*.docx
 tests/perf/results/
-docs/deliverables/img/
 
 # Mongo dumps and archive mirror (scripts/backup.sh, BACKUP_PATH default)
 backups/

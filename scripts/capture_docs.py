@@ -40,6 +40,8 @@ SHOTS = [
     ("config-organization", "/config/organization", ()),
     ("config-billing", "/config/billing", ()),
     ("config-account", "/config/account", ()),
+    ("config-audit", "/config/audit", ()),
+    ("invoice-print", "/config/billing/print/preview-inv-1", ()),
     ("admin-catalog", "/admin/catalog?role=superadmin", ()),
 ]
 

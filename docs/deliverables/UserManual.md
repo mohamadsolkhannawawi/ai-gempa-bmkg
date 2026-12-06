@@ -225,9 +225,11 @@ Ubah nama organisasi, batas kredit per run Workbench, dan urutan stasiun priorit
 
 Daftar invoice top-up dan ganti plan beserta statusnya. Klik **Cetak** untuk membuka invoice siap cetak yang memuat label kerahasiaan serta waktu dan nama pencetak. superadmin klik **Tandai lunas** setelah pembayaran diterima, atau **Batalkan** untuk membatalkan invoice. Invoice tidak dapat ditandai oleh akun yang membuatnya.
 
+![Gambar 21. Invoice siap cetak](img/invoice-print-light.png)
+
 ## 5.7 Akun
 
-![Gambar 21. Pengaturan akun](img/config-account-light.png)
+![Gambar 22. Pengaturan akun](img/config-account-light.png)
 
 Lihat profil dan ganti password. Password baru minimal 8 karakter, berisi huruf dan angka, tidak memuat username, dan tidak sama dengan 3 password terakhir. Pada mode SSO, klik **Kelola akun** untuk membuka halaman akun Keycloak.
 
@@ -235,9 +237,11 @@ Lihat profil dan ganti password. Password baru minimal 8 karakter, berisi huruf 
 
 Buka **Pengaturan → Log Audit** (org_admin dan superadmin). Tabel menampilkan waktu, pengguna, aksi, objek, alamat IP, dan hasil untuk login, perubahan password, anggota, stasiun, pipeline, invoice, dan run. org_admin melihat log organisasinya; superadmin melihat semua organisasi. Pilih jenis aksi untuk menyaring, dan klik **Muat lagi** untuk data yang lebih lama. Log tidak dapat diubah atau dihapus.
 
+![Gambar 23. Log audit](img/config-audit-light.png)
+
 # 6. Platform (superadmin)
 
-![Gambar 22. Katalog platform](img/admin-catalog-light.png)
+![Gambar 24. Katalog platform](img/admin-catalog-light.png)
 
 1. Buka **Katalog platform**.
 2. Tab **Organisasi**: daftar organisasi, plan, dan status.
