@@ -23,6 +23,7 @@ const ACTION_LABEL: Record<string, string> = {
   'station.enable': 'Aktifkan stasiun',
   'station.disable': 'Nonaktifkan stasiun',
   'station.create': 'Tambah stasiun',
+  'station.update': 'Ubah stasiun',
   'station.delete': 'Hapus stasiun',
   'station.import': 'Impor stasiun',
   'pipeline.apply': 'Terapkan pipeline',
@@ -32,6 +33,8 @@ const ACTION_LABEL: Record<string, string> = {
   'admin.org_update': 'Ubah organisasi',
   'admin.plan_update': 'Ubah plan',
   'admin.catalog_update': 'Ubah katalog tier',
+  'admin.model_register': 'Daftarkan model card',
+  'admin.alert_resolve': 'Selesaikan alert',
   'run.delete': 'Hapus run'
 }
 // detail.reason of a failed auth.login

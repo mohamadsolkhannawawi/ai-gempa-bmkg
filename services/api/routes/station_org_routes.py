@@ -224,7 +224,8 @@ def _editable(db, user, station_id):
 
 
 @router.put("/{station_id}")
-async def update_station(station_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def update_station(request: Request, station_id: str, body: dict = Body(...),
+                         user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     station = _editable(db, user, station_id)
     try:
@@ -232,6 +233,8 @@ async def update_station(station_id: str, body: dict = Body(...), user: dict = D
     except ValueError as err:
         raise validation(str(err))
     db.station.update_one({"_id": station["_id"]}, {"$set": data})
+    changed = {k: {"from": station.get(k), "to": v} for k, v in data.items() if station.get(k) != v}
+    audit.record(db, request, user, "station.update", "station", station["_id"], detail={"changed": changed})
     return get_response(True, "stasiun diperbarui", _station({**station, **data}))
 
 

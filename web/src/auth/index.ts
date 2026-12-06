@@ -22,7 +22,19 @@ export const signupAllowed = () => signupOpen
 export const getAccessToken = (): string | undefined => (keycloak ? keycloak.token : Cookies.get(COOKIE))
 
 /** Local mode only: keep the token from /user/login. */
-export const setLocalToken = (token: string) => Cookies.set(COOKIE, token, { expires: 1, sameSite: 'strict' })
+export const setLocalToken = (token: string) => {
+  forgetActivity()
+  Cookies.set(COOKIE, token, { expires: 1, sameSite: 'strict' })
+}
+
+/** A new session starts its idle clock fresh (see hooks/use-idle-logout.ts). */
+const forgetActivity = () => {
+  try {
+    localStorage.removeItem('seisra-last-activity')
+  } catch {
+    // storage unavailable: nothing to forget
+  }
+}
 
 /** Refresh the Keycloak token if it expires within 30 s; no-op in local mode. */
 export const freshToken = async () => {
@@ -33,6 +45,7 @@ export const freshToken = async () => {
 export const login = () => keycloak?.login()
 
 export const logout = () => {
+  forgetActivity()
   if (keycloak) return keycloak.logout({ redirectUri: location.origin })
   Cookies.remove(COOKIE)
   location.reload()
