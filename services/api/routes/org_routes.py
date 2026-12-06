@@ -246,13 +246,16 @@ def _invite_keycloak(db, actor, org_id, email, role):
 
 
 @router.delete("/invites/{invite_id}")
-async def revoke_invite(invite_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def revoke_invite(request: Request, invite_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     query = {"_id": _oid(invite_id), "accepted_at": None}
     if user.get("role") != "superadmin":
         query["org_id"] = user.get("org_id")
-    if db.invites.delete_one(query).deleted_count == 0:
+    invite = db.invites.find_one_and_delete(query)
+    if invite is None:
         raise not_found("Undangan tidak ditemukan")
+    audit.record(db, request, user, "org.invite_revoke", "invite", invite["_id"], org_id=invite.get("org_id"),
+                 detail={"target": invite.get("email_or_username"), "role": invite.get("role")})
     return get_response(True, "undangan dibatalkan", None)
 
 
@@ -299,7 +302,7 @@ async def get_settings(user: dict = Depends(get_current_user)):
 
 
 @router.put("/settings")
-async def update_settings(body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def update_settings(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     org_id = _target_org(user, body.get("org_id"))
     update = {}
@@ -321,7 +324,13 @@ async def update_settings(body: dict = Body(...), user: dict = Depends(require_r
         update["settings.fallback_station_ids"] = [_oid(i, "station_id") for i in ids]
     if not update:
         raise validation("Tidak ada perubahan")
-    db.organizations.update_one({"_id": org_id}, {"$set": update})
+    before = db.organizations.find_one_and_update({"_id": org_id}, {"$set": update}) or {}
+
+    def old(key):
+        return before.get("settings", {}).get(key[9:]) if key.startswith("settings.") else before.get(key)
+
+    changed = {k: {"from": old(k), "to": v} for k, v in update.items() if old(k) != v}
+    audit.record(db, request, user, "org.settings_update", "organization", org_id, org_id=org_id, detail={"changed": changed})
     return get_response(True, "pengaturan disimpan", None)
 
 
@@ -329,7 +338,7 @@ async def update_settings(body: dict = Body(...), user: dict = Depends(require_r
 
 
 @public_router.post("/signup", dependencies=[Depends(local_auth_only)])
-async def signup(body: dict = Body(...)):
+async def signup(request: Request, body: dict = Body(...)):
     if os.getenv("ALLOW_SELF_SIGNUP", "false").lower() != "true":
         raise not_found()
     db = get_db()
@@ -346,7 +355,7 @@ async def signup(body: dict = Body(...)):
 
     org = create_org(db, org_name)
     token = secrets.token_urlsafe(32)
-    db.user.insert_one(
+    created = db.user.insert_one(
         {
             "username": body["username"],
             "password": get_password_hash(pwd_context, body["password"]),
@@ -365,6 +374,8 @@ async def signup(body: dict = Body(...)):
             "created_at": _now(),
         }
     )
+    audit.record(db, request, {"_id": created.inserted_id, "username": body["username"]}, "org.signup",
+                 "organization", org["_id"], org_id=org["_id"], detail={"name": org_name})
     link = public_url(f"/verify-email?token={token}")
     send_mail(email, "Verifikasi email Seisra", f"Selesaikan pendaftaran {org_name}: {link}\n(Berlaku 48 jam)")
     return get_response(True, "periksa email untuk verifikasi", None)

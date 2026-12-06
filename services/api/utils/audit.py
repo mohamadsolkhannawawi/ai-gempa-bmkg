@@ -9,6 +9,7 @@ import logging
 from datetime import datetime, timezone
 
 from bson import ObjectId
+from fastapi.routing import APIRoute
 from pymongo.errors import DuplicateKeyError
 
 GENESIS = "0" * 64
@@ -68,6 +69,39 @@ def record(db, request, actor, action, object_type=None, object_id=None, result=
         logging.error("audit entry %s dropped after 5 seq conflicts", action)
     except Exception:
         logging.exception("audit entry %s could not be written", action)
+
+
+READ_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+class AuditedRoute(APIRoute):
+    """Route class for the older routers: each write not audited by its own handler is recorded
+    as `data.write` with method and path (never the body). Paths in `skip` audit themselves or
+    only compute."""
+
+    skip = frozenset({
+        "/api/v1/user/login", "/api/v1/user/updatepassword", "/api/v1/user/resetpassword",
+        "/api/v1/event/commit", "/api/v1/origin/psteoritical",
+    })
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def audited(request):
+            response = await handler(request)
+            if request.method not in READ_METHODS and request.url.path not in self.skip:
+                try:
+                    ok = response.status_code < 400 and json.loads(response.body).get("status") is not False
+                except Exception:
+                    ok = response.status_code < 400
+                from configuration.database import get_db
+
+                record(get_db(), request, getattr(request.state, "user", None), "data.write",
+                       result="success" if ok else "failure",
+                       detail={"method": request.method, "path": request.url.path})
+            return response
+
+        return audited
 
 
 def verify_chain(db) -> int | None:

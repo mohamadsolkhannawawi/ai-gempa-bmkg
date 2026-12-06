@@ -184,7 +184,7 @@ async def apply(request: Request, body: dict = Body(...), user: dict = Depends(r
 
 
 @router.post("/revert-default")
-async def revert_default(user: dict = Depends(require_role(*ADMIN_ROLES))):
+async def revert_default(request: Request, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     org_id = _org_id(user)
     pricing = PricingService(db)
@@ -194,4 +194,6 @@ async def revert_default(user: dict = Depends(require_role(*ADMIN_ROLES))):
         db, org_id, user["_id"], "default", preset_spec(preset), pricing, preset=preset,
         draft_spec=current["spec"] if current["mode"] == "custom" else None, reason="reverted_default",
     )
+    audit.record(db, request, user, "pipeline.revert_default", "pipeline_profile", saved.get("_id"), org_id=org_id,
+                 detail={"preset": preset, "version": saved.get("version"), "from_mode": current["mode"]})
     return get_response(True, "kembali ke pipeline default", profile_summary(saved))

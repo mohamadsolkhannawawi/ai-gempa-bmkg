@@ -16,10 +16,13 @@ const ACTION_LABEL: Record<string, string> = {
   'auth.login': 'Masuk',
   'auth.password_change': 'Ganti password',
   'auth.password_reset': 'Reset password',
+  'org.signup': 'Daftar organisasi',
   'org.invite_create': 'Buat undangan',
+  'org.invite_revoke': 'Batalkan undangan',
   'org.invite_accept': 'Terima undangan',
   'org.member_update': 'Ubah anggota',
   'org.member_deactivate': 'Nonaktifkan anggota',
+  'org.settings_update': 'Ubah pengaturan organisasi',
   'station.enable': 'Aktifkan stasiun',
   'station.disable': 'Nonaktifkan stasiun',
   'station.create': 'Tambah stasiun',
@@ -27,6 +30,7 @@ const ACTION_LABEL: Record<string, string> = {
   'station.delete': 'Hapus stasiun',
   'station.import': 'Impor stasiun',
   'pipeline.apply': 'Terapkan pipeline',
+  'pipeline.revert_default': 'Kembali ke pipeline default',
   'billing.checkout': 'Checkout tagihan',
   'billing.invoice_mark': 'Ubah status invoice',
   'admin.org_create': 'Buat organisasi',
@@ -35,6 +39,9 @@ const ACTION_LABEL: Record<string, string> = {
   'admin.catalog_update': 'Ubah katalog tier',
   'admin.model_register': 'Daftarkan model card',
   'admin.alert_resolve': 'Selesaikan alert',
+  'event.commit': 'Simpan koreksi event',
+  'data.write': 'Ubah data (API lama)',
+  'run.create': 'Buat run',
   'run.delete': 'Hapus run'
 }
 // detail.reason of a failed auth.login

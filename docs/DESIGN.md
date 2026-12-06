@@ -234,11 +234,17 @@ Index dibuat oleh `services/api/scripts/ensure_indexes.py`.
 
 Nilai `audit_log.action`: `auth.login` (`detail.reason` saat gagal: `invalid_credentials`,
 `locked`, `disabled`, `email_not_verified`), `auth.password_change`, `auth.password_reset`,
-`org.invite_create`, `org.invite_accept`, `org.member_update`, `org.member_deactivate`,
-`station.enable`, `station.disable`, `station.create`, `station.update` (detail `changed`:
-nilai lama dan baru), `station.delete`, `station.import`, `pipeline.apply`, `billing.checkout`,
+`org.signup`, `org.invite_create`, `org.invite_revoke`, `org.invite_accept`,
+`org.member_update`, `org.member_deactivate`, `org.settings_update`, `station.enable`,
+`station.disable`, `station.create`, `station.update`, `station.delete`, `station.import`,
+`pipeline.apply`, `pipeline.revert_default`, `event.commit` (koreksi event), `billing.checkout`,
 `billing.invoice_mark`, `admin.org_create`, `admin.org_update`, `admin.plan_update`,
-`admin.catalog_update`, `admin.model_register`, `admin.alert_resolve`, `run.delete`.
+`admin.catalog_update`, `admin.model_register`, `admin.alert_resolve`, `run.create`, `run.delete`.
+Penulisan lewat router lama (`/user`, `/station`, `/event`, `/mapview`, `/arrival`,
+`/cluster`, `/pick`, `/config`, `/origin`) yang tidak punya aksi sendiri dicatat sebagai
+`data.write` dengan `detail.method` dan `detail.path`, tanpa isi request
+(`utils.audit.AuditedRoute`). Aksi pengubah (`station.update`, `org.member_update`, `org.settings_update`,
+`admin.org_update`, `admin.plan_update`) menyimpan nilai lama dan baru di `detail.changed`.
 
 **Aturan nilai:**
 - Uang = integer Rupiah. Kredit = integer **mili-kredit** (1 kredit = 1000); API

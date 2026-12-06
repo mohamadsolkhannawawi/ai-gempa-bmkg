@@ -1,3 +1,4 @@
+from utils.audit import AuditedRoute
 from fastapi import APIRouter, Depends, status, Request, File, Form, UploadFile
 from auth import get_current_user
 from auth.scope import scoped
@@ -15,6 +16,7 @@ from services.event_service import event_update_service
 from services.event_service import event_commit_service
 
 from repositories.user_repository import user_find_by_username_repository
+from utils import audit
 import os
 
 # exception and validation
@@ -42,7 +44,7 @@ db = get_database_connection(
     LOCAL_BIND_PORT,
     REMOTE_BIND_PORT,
 )
-router = APIRouter(prefix="/api/v1/event")
+router = APIRouter(prefix="/api/v1/event", route_class=AuditedRoute)
 
 
 
@@ -182,5 +184,8 @@ async def event_update(
     response = await event_commit_service(
         arrival_list, event_id, origin_id, str(current_user["_id"])
     )
+    audit.record(db, request, current_user, "event.commit", "event", event_id,
+                 result="success" if response.get("status") else "failure",
+                 detail={"origin_id": origin_id, "arrivals": len(arrival_list or [])})
 
     return response

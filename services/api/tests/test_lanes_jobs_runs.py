@@ -122,6 +122,7 @@ def test_upload_estimate_and_run_reserve_credits(client, uploads):
     runs = client.post("/api/v1/runs", json={**body, "specs": [preset_spec("standard"), preset_spec("hemat")]}, headers=operator).json()["data"]
     assert len(runs) == 2 and runs[0]["compare_group_id"] == runs[1]["compare_group_id"]
     assert db.analysis_runs.count_documents({"status": "queued"}) == 2
+    assert db.audit_log.count_documents({"action": "run.create"}) == 2
     reserved = -sum(r["millicredits"] for r in db.credit_ledger.find({"type": "reservation"}))
     assert reserved == round(8 * hours * MILLI) + round(4 * hours * MILLI)  # each run rounded on its own
 
