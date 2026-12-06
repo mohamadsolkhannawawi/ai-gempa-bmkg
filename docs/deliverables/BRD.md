@@ -5,7 +5,7 @@ judul: Business Requirement Document
 topik: Platform Pipeline AI Seismik Modular
 sistem: Seisra
 versi: 1.0
-tanggal: 05 Desember 2026
+tanggal: 06 Desember 2026
 ---
 # Ringkasan Sistem
 
@@ -40,7 +40,7 @@ Sebelum rilis ini Seisra menjalankan satu pipeline yang sama untuk semua penggun
 | 1 | Organisasi baru dapat langsung memakai Seisra tanpa membayar dan tanpa konfigurasi: plan Gratis dan pipeline Standard aktif otomatis. |
 | 2 | Organisasi dapat memilih fase AI yang aktif dan tier tiap fase (low, medium, high, extra_high) sesuai kebutuhan dan anggaran. |
 | 3 | Pemakaian dihitung dengan kredit berbobot: jam-stasiun × jumlah bobot tier fase yang aktif, untuk live dan Workbench. |
-| 4 | Tier yang lebih tinggi memberi hasil yang terbukti berbeda dan lebih lengkap; tidak ada tier yang hanya berupa label. |
+| 4 | Tier yang lebih tinggi memberi hasil yang berbeda secara terukur dan lebih lengkap; tidak ada tier yang hanya berupa label. |
 | 5 | Sistem menjalankan persis konfigurasi yang dipilih dan setiap hasil membuktikannya melalui `execution_meta`. |
 | 6 | Field yang tidak dapat dihitung tidak diisi angka karangan; alasannya dicatat (`execution_meta.unavailable`). |
 | 7 | Pemantauan live tidak berhenti saat kredit habis: sistem turun ke tier low dengan tanda `degraded`. |
@@ -49,7 +49,7 @@ Sebelum rilis ini Seisra menjalankan satu pipeline yang sama untuk semua penggun
 | 10 | `org_admin` mengundang anggota, menentukan role, menonaktifkan anggota, dan mengatur stasiun organisasi. |
 | 11 | Stasiun dapat diaktifkan dari katalog bersama, ditambah manual dengan uji koneksi, atau diimpor dari CSV/StationXML. |
 | 12 | Pengguna dapat mengolah data sendiri di Workbench (unggah miniSEED/SAC/zip, FDSN, snapshot live) dan membandingkan dua konfigurasi. |
-| 13 | Ganti plan dan top-up dibuat sebagai invoice; tahap ini pelunasan ditandai manual oleh superadmin. |
+| 13 | Ganti plan dan top-up dibuat sebagai invoice oleh `org_admin`; tahap ini pelunasan ditandai manual oleh superadmin yang bukan pembuat invoice. |
 | 14 | Autentikasi siap diintegrasikan dengan Keycloak (OIDC) milik divisi lain tanpa mengubah aplikasi. |
 | 15 | Paket data contoh resmi tersedia untuk uji, dokumen pengujian, dan user manual. |
 | 16 | Antarmuka berbahasa Indonesia, konsisten tema terang/gelap, dan responsif hingga lebar ponsel. |
@@ -72,8 +72,8 @@ Sebelum rilis ini Seisra menjalankan satu pipeline yang sama untuk semua penggun
 | No | Tujuan Bisnis | Kriteria Keberhasilan |
 |---|---|---|
 | 1 | Pengguna langsung memakai Seisra tanpa membayar dan tanpa mengatur apa pun (G1) | Organisasi baru melihat data live di dashboard ≤ 5 menit setelah login pertama, dengan plan Gratis + pipeline Standard |
-| 2 | Pengguna memilih fase dan kualitas sesuai kebutuhan (G2) | Setiap kombinasi fase/tier yang valid dapat diterapkan dan hasilnya terbukti berbeda (uji end-to-end) |
-| 3 | Harga sepadan dengan kualitas (G3) | Tier lebih tinggi memakan kredit lebih banyak dan setiap tier `available` punya model card dengan metrik lebih baik |
+| 2 | Pengguna memilih fase dan kualitas sesuai kebutuhan (G2) | Setiap kombinasi fase/tier yang valid dapat diterapkan, dan suite uji end-to-end (`tests/server/e2e_check.py`) lulus untuk pemeriksaan perbedaan hasil per tier: jumlah pick, field per tier, dan `execution_meta` sesuai pilihan |
+| 3 | Harga sepadan dengan kualitas (G3) | Tier lebih tinggi memakan kredit lebih banyak; tier Preview hanya naik ke Tersedia setelah model card yang lulus benchmark didaftarkan. Tier algoritma bawaan berstatus Tersedia sejak awal sesuai `shared/tier-profiles.json` |
 | 4 | Sistem menjalankan persis pilihan pengguna (G4) | 0 selisih antara profil aktif dan `execution_meta` hasil |
 | 5 | Pemantauan tidak putus karena kuota (G5) | Saat kredit habis, live tetap menghasilkan event di tier low bertanda `degraded`; top-up mengembalikan profil semula |
 | 6 | Data organisasi terisolasi (G6) | Uji isolasi REST dan WebSocket lulus; organisasi lain tidak dapat membuka hasil |
@@ -88,9 +88,9 @@ Sebelum rilis ini Seisra menjalankan satu pipeline yang sama untuk semua penggun
 | BR4 | Perubahan pipeline berlaku segera dan tercatat dalam riwayat. |
 | BR5 | Jumlah stasiun aktif tidak boleh melebihi kuota plan. |
 | BR6 | Kredit 80%: peringatan. Kredit 100%: live pindah ke fallback tier low (maks. 5 stasiun, tanpa memakan kredit) dan Workbench ditolak. Profil semula kembali saat periode baru atau setelah top-up. |
-| BR7 | Ganti plan atau top-up berlaku setelah invoice lunas. Upgrade memberi selisih kredit bulan berjalan secara proporsional. |
+| BR7 | Ganti plan atau top-up yang dibeli organisasi berlaku setelah invoice lunas; pembuat invoice tidak boleh menandai invoicenya sendiri. Upgrade memberi selisih kredit bulan berjalan secara proporsional. Plan kontrak (Institusi) ditetapkan langsung oleh superadmin. |
 | BR8 | Satu organisasi Gratis per email terverifikasi. |
-| BR9 | Status tier naik ke Tersedia hanya setelah lulus benchmark dan lebih baik dari tier di bawahnya. |
+| BR9 | Status tier Preview naik ke Tersedia hanya setelah model card yang lulus benchmark (lebih baik dari tier di bawahnya) didaftarkan; sistem menolak promosi tanpa model card. Tier algoritma bawaan yang ditetapkan Tersedia di `shared/tier-profiles.json` tidak memerlukan model card. |
 
 ## 7. Model Bisnis
 
@@ -140,7 +140,7 @@ Angka plan bersifat ilustrasi dan diatur superadmin. Kredit plan tidak diakumula
 | 1 | Jaringan stasiun seismik publik (SeedLink: GEOFON, EarthScope/IRIS, AusPass, dan lainnya) | Sumber waveform live; ketersediaan di luar kendali Seisra |
 | 2 | Layanan FDSN (GEOFON, EarthScope, USGS) | Sumber data Workbench rentang waktu dan katalog gempa |
 | 3 | Keycloak milik divisi lain | Sumber identitas dan SSO saat `AUTH_PROVIDER=oidc`; kontrak di `docs/keycloak-integration.md` |
-| 4 | Server SMTP | Email undangan dan reset password; tanpa SMTP, link undangan disalin manual |
+| 4 | Server SMTP | Email undangan dan verifikasi email; tanpa SMTP, link undangan disalin manual |
 | 5 | Tim riset model AI | Model per tier didaftarkan lewat registry agar status naik dari Preview ke Tersedia (F6) |
 
 # B. Solusi yang Diharapkan
@@ -168,6 +168,7 @@ Aplikasi yang dibuat diharapkan dapat:
 | 7 | Fallback Kredit | Live turun otomatis ke tier low bertanda `degraded` saat kredit habis, kembali setelah top-up |
 | 8 | Autentikasi Siap Keycloak | Mode `local` atau `oidc`; role dan organisasi dari token Keycloak; pengelolaan akun lewat Keycloak |
 | 9 | Data Contoh Resmi | Paket `samples/` (Palu 2018, gempa regional, file uji validasi) untuk uji dan pelatihan pengguna |
+| 10 | Keamanan Akun dan Jejak Audit | Aturan dan riwayat password, penguncian login berulang, logout otomatis saat idle, log audit berantai hash untuk `org_admin` dan superadmin, invoice cetak berlabel kerahasiaan |
 
 ## 3. Ruang Lingkup
 
