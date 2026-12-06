@@ -125,7 +125,9 @@ async def update_member(request: Request, member_id: str, body: dict = Body(...)
             user_directory.set_active(member["idp_sub"], update["is_active"])
     db.user.update_one({"_id": member["_id"]}, {"$set": update})
     audit.record(db, request, user, "org.member_update", "user", member["_id"],
-                 detail={**update, "username": member["username"]}, org_id=member.get("org_id"))
+                 detail={**update, "username": member["username"],
+                         "changed": {k: {"from": member.get(k), "to": v} for k, v in update.items()}},
+                 org_id=member.get("org_id"))
     return get_response(True, "anggota diperbarui", _member({**member, **update}))
 
 

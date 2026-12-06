@@ -32,7 +32,10 @@ export default function useIdleLogout() {
   let last = Date.now()
   let warned = false
   let timer: ReturnType<typeof setInterval> | undefined
-  writeShared(last)
+  // Reopening the browser later must not resume an idle session: the stored token lives 24 h.
+  const previous = readShared()
+  if (previous && last - previous >= limit) last = previous
+  else writeShared(last)
 
   const clearWarning = () => {
     warned = false

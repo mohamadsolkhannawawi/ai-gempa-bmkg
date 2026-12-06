@@ -181,8 +181,10 @@ async def update_org(request: Request, org_id: str, body: dict = Body(...), user
     """Freeze/unfreeze an organization, or assign a contract plan without an invoice."""
     db = get_db()
     oid = _oid(org_id)
-    if db.organizations.find_one({"_id": oid}) is None:
+    org = db.organizations.find_one({"_id": oid})
+    if org is None:
         raise not_found("Organisasi tidak ditemukan")
+    plan_before = (db.subscriptions.find_one({"org_id": oid}) or {}).get("plan_id")
     if "status" in body:
         if body["status"] not in ("active", "frozen"):
             raise validation("status harus active atau frozen")
@@ -194,7 +196,10 @@ async def update_org(request: Request, org_id: str, body: dict = Body(...), user
         except ValueError as err:
             _raise(err)
     audit.record(db, request, user, "admin.org_update", "organization", oid,
-                 detail={k: body[k] for k in ("status", "plan_id") if k in body}, org_id=oid)
+                 detail={k: body[k] for k in ("status", "plan_id") if k in body}
+                 | {"changed": {k: {"from": before, "to": body[k]}
+                                for k, before in (("status", org.get("status")), ("plan_id", plan_before)) if k in body}},
+                 org_id=oid)
     return get_response(True, "organisasi diperbarui", None)
 
 
@@ -224,9 +229,11 @@ async def admin_update_plan(request: Request, plan_id: str, body: dict = Body(..
             update[key] = bool(body[key])
     if not update:
         raise validation("Tidak ada perubahan")
-    if get_db().plans.update_one({"plan_id": plan_id}, {"$set": update}).matched_count == 0:
+    before = get_db().plans.find_one_and_update({"plan_id": plan_id}, {"$set": update})
+    if before is None:
         raise not_found("Plan tidak ditemukan")
-    audit.record(get_db(), request, user, "admin.plan_update", "plan", plan_id, detail=update)
+    audit.record(get_db(), request, user, "admin.plan_update", "plan", plan_id,
+                 detail={**update, "changed": {k: {"from": before.get(k), "to": v} for k, v in update.items()}})
     return get_response(True, "plan diperbarui", None)
 
 
@@ -271,8 +278,10 @@ async def admin_alerts(resolved: bool = False, user: dict = Depends(require_role
 
 
 @admin_router.put("/alerts/{alert_id}")
-async def resolve_alert(alert_id: str, user: dict = Depends(require_role("superadmin"))):
-    get_db().alerts.update_one({"_id": _oid(alert_id)}, {"$set": {"resolved": True, "resolved_by": user["_id"]}})
+async def resolve_alert(request: Request, alert_id: str, user: dict = Depends(require_role("superadmin"))):
+    db = get_db()
+    db.alerts.update_one({"_id": _oid(alert_id)}, {"$set": {"resolved": True, "resolved_by": user["_id"]}})
+    audit.record(db, request, user, "admin.alert_resolve", "alert", alert_id)
     return get_response(True, "alert ditandai selesai", None)
 
 
@@ -283,7 +292,7 @@ async def admin_models(user: dict = Depends(require_role("superadmin"))):
 
 
 @admin_router.post("/models")
-async def admin_add_model(body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+async def admin_add_model(request: Request, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     """Register a model card (DESIGN §5.3). Promotion to `available` happens on the catalog row."""
     if body.get("stage") not in profiles()["stages"] or body.get("tier") not in tiers():
         raise validation("stage/tier tidak dikenal")
@@ -294,7 +303,10 @@ async def admin_add_model(body: dict = Body(...), user: dict = Depends(require_r
     card = {k: body.get(k) for k in ("stage", "tier", "model_id", "version", "metrics", "benchmark_version", "status")}
     card["released_at"] = datetime.now(timezone.utc)
     card["registered_by"] = user["_id"]
-    card_id = get_db().model_registry.insert_one(card).inserted_id
+    db = get_db()
+    card_id = db.model_registry.insert_one(card).inserted_id
+    audit.record(db, request, user, "admin.model_register", "model_card", card_id,
+                 detail={k: card[k] for k in ("stage", "tier", "model_id", "version", "status")})
     return get_response(True, "model card disimpan", {"_id": str(card_id)})
 
 

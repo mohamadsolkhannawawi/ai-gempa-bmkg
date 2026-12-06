@@ -235,9 +235,10 @@ Index dibuat oleh `services/api/scripts/ensure_indexes.py`.
 Nilai `audit_log.action`: `auth.login` (`detail.reason` saat gagal: `invalid_credentials`,
 `locked`, `disabled`, `email_not_verified`), `auth.password_change`, `auth.password_reset`,
 `org.invite_create`, `org.invite_accept`, `org.member_update`, `org.member_deactivate`,
-`station.enable`, `station.disable`, `station.create`, `station.delete`, `station.import`,
-`pipeline.apply`, `billing.checkout`, `billing.invoice_mark`, `admin.org_create`,
-`admin.org_update`, `admin.plan_update`, `admin.catalog_update`, `run.delete`.
+`station.enable`, `station.disable`, `station.create`, `station.update` (detail `changed`:
+nilai lama dan baru), `station.delete`, `station.import`, `pipeline.apply`, `billing.checkout`,
+`billing.invoice_mark`, `admin.org_create`, `admin.org_update`, `admin.plan_update`,
+`admin.catalog_update`, `admin.model_register`, `admin.alert_resolve`, `run.delete`.
 
 **Aturan nilai:**
 - Uang = integer Rupiah. Kredit = integer **mili-kredit** (1 kredit = 1000); API
