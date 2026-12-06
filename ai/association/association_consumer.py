@@ -22,10 +22,13 @@ from seisra_pipeline.profiles import unavailable
 from seisra_pipeline.registry import adapter
 
 # Association per tier (DESIGN §5.2): low turns each pick into a one-station cluster (the
-# previous behaviour); medium groups picks of nearby stations inside a time window; high runs
-# DBSCAN on origin-time estimates (pick time minus distance / Vp) and reports azimuth gap and
-# the spread of those estimates; extra_high adds `association_score`, the share of the cluster's
-# picks whose origin estimate lies within eps of the cluster origin.
+# previous behaviour); medium groups picks of nearby stations inside a time window; high grid-
+# searches the source point where the origin-time estimates (pick time minus distance / Vp) agree
+# best, runs DBSCAN on those estimates and reports azimuth gap and their spread; extra_high adds
+# `association_score`, the share of the cluster's picks whose origin estimate lies within eps of
+# the cluster origin. Multi-station tiers emit one cluster per event: per-channel picks of a
+# station are merged first, and a group whose origin falls within `window_sec` of a cluster this
+# lane already emitted is absorbed instead of emitted again.
 
 load_dotenv("./.env")
 KAFKA_HOST = os.getenv("kafka_host")
@@ -41,6 +44,13 @@ CLUSTER_TOPIC = os.getenv("cluster_topic")
 ORIGIN_OFFSET_SEC = 10  # one-station clusters keep the old origin estimate: pick time - 10 s
 EARTH_RADIUS_KM = 6371.0
 PENDING_TTL_SEC = 900  # same as the runner's RUNNER_SETTLE_MAX_SEC default
+# Source grid search (high/extra_high): the box around the candidates' stations, nodes per axis,
+# zoom levels and nodes kept per level; each level zooms to ±1 cell around each kept node, so a
+# 14° box goes ~1° -> 0.15° -> 0.02° (at most 225 + 2 x 4 x 225 nodes per search).
+GRID_MARGIN_DEG = 2.0
+GRID_POINTS = 15
+GRID_LEVELS = 3
+GRID_BEAM = 4
 
 redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=0)
 pick_consumer = KafkaConsumer(
@@ -64,9 +74,10 @@ def station_coords(network, code):
 
 
 def distance_km(a, b):
-    lat1, lon1, lat2, lon2 = map(math.radians, (a[0], a[1], b[0], b[1]))
-    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(h))
+    """Great-circle distance; works on scalars and on numpy arrays (broadcast)."""
+    lat1, lon1, lat2, lon2 = map(np.radians, (a[0], a[1], b[0], b[1]))
+    h = np.sin((lat2 - lat1) / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * np.arcsin(np.sqrt(h))
 
 
 def azimuth(origin, target):
@@ -127,6 +138,16 @@ def first_per_station(picks):
     return out
 
 
+def merge_channels(picks, merge_sec):
+    """One pick per station arrival: picks (Z/N/E) within `merge_sec` after the station's last kept pick are dropped."""
+    last, out = {}, []
+    for pick in sorted(picks, key=lambda p: p['t']):
+        if pick['t'] - last.get(pick['station_id'], -math.inf) > merge_sec:
+            last[pick['station_id']] = pick['t']
+            out.append(pick)
+    return out
+
+
 def time_window(ctx, params, candidates):
     """Picks of stations near the earliest one, inside `window_sec`."""
     clusters = []
@@ -146,26 +167,78 @@ def time_window(ctx, params, candidates):
     return clusters
 
 
+def window_fit(origins, valid, tol):
+    """Per row (grid node): the most valid origin estimates inside one `tol` window, minus their
+    spread / tol (< 1) as the tie-break. Vectorised over rows: one search runs ~2000 nodes."""
+    rows, n = origins.shape
+    o = origins - origins.min()
+    span = o.max() + 2 * tol
+    # invalid estimates are moved apart so that each sits alone in its window
+    o = np.sort(np.where(valid, o, span + 2 * tol * np.arange(n)), axis=1)
+    # one searchsorted for all rows: each row is shifted past the end of the previous one
+    flat = (o + (np.arange(rows) * (span + 2 * tol * (n + 1)))[:, None]).ravel()
+    ends = np.searchsorted(flat, flat + tol, side='right').reshape(rows, n) - n * np.arange(rows)[:, None]
+    counts = ends - np.arange(n)
+    zero = np.zeros((rows, 1))
+    s1 = np.concatenate([zero, o.cumsum(1)], 1)
+    s2 = np.concatenate([zero, (o ** 2).cumsum(1)], 1)
+    mean = (np.take_along_axis(s1, ends, 1) - s1[:, :n]) / counts
+    var = (np.take_along_axis(s2, ends, 1) - s2[:, :n]) / counts - mean ** 2
+    return (counts - np.sqrt(np.clip(var, 0, None)) / tol).max(1)
+
+
+def locate_source(params, candidates):
+    """Coarse-to-fine grid search for the point where the origin estimates t - d/Vp agree best.
+
+    Searches the candidates' bounding box + GRID_MARGIN_DEG; stations beyond `max_distance_km` of
+    a node do not count there. Returns (lat, lon), or None when no node reaches `min_stations`."""
+    lat = np.array([p['coords'][0] for p in candidates])
+    lon = np.array([p['coords'][1] for p in candidates])
+    t = np.array([p['t'] for p in candidates])
+    centres = [((lat.min() + lat.max()) / 2, (lon.min() + lon.max()) / 2)]
+    half = ((lat.max() - lat.min()) / 2 + GRID_MARGIN_DEG, (lon.max() - lon.min()) / 2 + GRID_MARGIN_DEG)
+    for _ in range(GRID_LEVELS):
+        dlat, dlon = (g.ravel() for g in np.meshgrid(np.linspace(-half[0], half[0], GRID_POINTS),
+                                                     np.linspace(-half[1], half[1], GRID_POINTS), indexing='ij'))
+        glat = np.concatenate([c[0] + dlat for c in centres])
+        glon = np.concatenate([c[1] + dlon for c in centres])
+        cell = (2 * half[0] / (GRID_POINTS - 1), 2 * half[1] / (GRID_POINTS - 1))
+        # a source between nodes shifts each origin estimate by up to ± half a cell diagonal / Vp
+        c = centres[0]
+        tol = params['eps_sec'] + distance_km(c, (c[0] + cell[0], c[1] + cell[1])) / params['vp_km_s']
+        dist = distance_km((glat[:, None], glon[:, None]), (lat[None, :], lon[None, :]))
+        valid = dist <= params['max_distance_km']
+        origins = t - dist / params['vp_km_s']
+        scores = np.where(valid.sum(1) >= params['min_stations'], window_fit(origins, valid, tol), -math.inf)
+        # keep several nodes: with few stations the fit has long valleys, one node can zoom into the wrong one
+        best = [i for i in np.argsort(-scores)[:GRID_BEAM] if scores[i] > -math.inf]
+        if not best:
+            return None
+        centres, half = [(float(glat[i]), float(glon[i])) for i in best], cell
+    return centres[0]
+
+
 def dbscan_traveltime(ctx, params, candidates):
-    """DBSCAN over origin-time estimates t_i - d_i / Vp, with d_i from the candidates' centroid."""
+    """DBSCAN over origin-time estimates t_i - d_i / Vp, with d_i from the grid-searched source."""
+    # one search per pick message keeps the cost bounded; a second event in the same window is
+    # found by a later message once this one's picks have left the pending set
     if len(candidates) < params['min_stations']:
         return []
-    centre = (float(np.mean([p['coords'][0] for p in candidates])), float(np.mean([p['coords'][1] for p in candidates])))
-    candidates = [p for p in candidates if distance_km(centre, p['coords']) <= params['max_distance_km']]
-    if len(candidates) < params['min_stations']:
+    source = locate_source(params, candidates)
+    if source is None:
         return []
-    origins = np.array([[p['t'] - distance_km(centre, p['coords']) / params['vp_km_s']] for p in candidates])
+    near = [p for p in candidates if distance_km(source, p['coords']) <= params['max_distance_km']]
+    origins = np.array([[p['t'] - distance_km(source, p['coords']) / params['vp_km_s']] for p in near])
     labels = DBSCAN(eps=params['eps_sec'], min_samples=params['min_stations']).fit_predict(origins)
     clusters = []
     for label in sorted(set(labels) - {-1}):
-        members = [p for p, l in zip(candidates, labels) if l == label]
+        members = [p for p, l in zip(near, labels) if l == label]
         group = first_per_station(members)
         if len(group) < params['min_stations']:
             continue
         group_origins = [o[0] for o, l in zip(origins, labels) if l == label]
-        group_centre = (float(np.mean([p['coords'][0] for p in group])), float(np.mean([p['coords'][1] for p in group])))
         fields = {
-            'azimuth_gap': azimuth_gap(group_centre, [p['coords'] for p in group]),
+            'azimuth_gap': azimuth_gap(source, [p['coords'] for p in group]),
             'rms_residual': round(float(np.std(group_origins)), 3),
         }
         origin = float(np.median(group_origins))
@@ -195,23 +268,35 @@ def consume_pick(data):
     key = redis_key(ctx, 'assoc:picks')
     for pick in picks:
         redis_client.zadd(key, {json.dumps(pick, default=str): pick['t']})
-    newest = max(p['t'] for p in picks)
-    redis_client.zremrangebyscore(key, '-inf', newest - 2 * params['window_sec'])
-    # pruned by data time above; the wall-clock TTL only drops idle lanes. Picks of one event reach
-    # this worker minutes apart when the waveform partitions lag differently.
+    oldest, newest = min(p['t'] for p in picks), max(p['t'] for p in picks)
+    # Stations sit on different waveform partitions, so one station's picks can run minutes ahead
+    # in data time: prune only beyond the lag we wait for, never by one window (that dropped the
+    # first P picks before lagging stations delivered theirs). The wall-clock TTL drops idle lanes.
+    redis_client.zremrangebyscore(key, '-inf', newest - PENDING_TTL_SEC)
     redis_client.expire(key, PENDING_TTL_SEC)
-    members = redis_client.zrangebyscore(key, newest - params['window_sec'], '+inf')
+    # a group holding the new picks lies within one window on either side of them
+    members = redis_client.zrangebyscore(key, oldest - params['window_sec'], newest + params['window_sec'])
     candidates = [json.loads(m) for m in members]
     for c in candidates:
         c['coords'] = tuple(c['coords'])
+    candidates = merge_channels(candidates, params['merge_sec'])
     emitted = []
     # a registered adapter takes the same arguments and returns [(picks, origin UTCDateTime, fields)]
     algorithm = adapter('association', ctx['tiers']['association']) or ALGORITHMS[params['algorithm']]
     started = time.perf_counter()
     groups = algorithm(ctx, params, candidates)
     latency_ms = (time.perf_counter() - started) * 1000
+    # origins of the clusters this lane emitted: later groups of the same event are absorbed
+    emitted_key = redis_key(ctx, 'assoc:emitted')
+    redis_client.zremrangebyscore(emitted_key, '-inf', newest - PENDING_TTL_SEC)
     for group, origin, fields in groups:
-        emitted.append(emit(ctx, group, origin, fields, latency_ms))
+        # shortcut: a second event within window_sec of an emitted one is absorbed too; per-event
+        # separation would need its location here (high only), revisit if aftershock swarms matter
+        if not redis_client.zcount(emitted_key, origin.timestamp - params['window_sec'], origin.timestamp + params['window_sec']):
+            cluster_id = emit(ctx, group, origin, fields, latency_ms)
+            emitted.append(cluster_id)
+            redis_client.zadd(emitted_key, {str(cluster_id): origin.timestamp})
+            redis_client.expire(emitted_key, PENDING_TTL_SEC)
         used = {p['_id'] for p in group}
         for member in members:
             if json.loads(member)['_id'] in used:

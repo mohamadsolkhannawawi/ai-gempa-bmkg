@@ -1,14 +1,19 @@
+import itertools
 import json
 
 import pytest
 from bson import ObjectId
+from obspy import UTCDateTime
 
 from conftest import ctx, load_worker
 
 assoc = load_worker("association/association_consumer.py", "association_consumer")
 
-# three stations ~100 km apart around (-7, 110)
-STATIONS = {"AAA": (-7.0, 110.0), "BBB": (-7.9, 110.0), "CCC": (-7.0, 110.9), "FAR": (-1.0, 120.0)}
+# three stations ~100 km apart around (-7, 110); P01, P02, P04 sit 150-500 km around SOURCE
+STATIONS = {"AAA": (-7.0, 110.0), "BBB": (-7.9, 110.0), "CCC": (-7.0, 110.9), "FAR": (-1.0, 120.0),
+            "P01": (1.2, 120.6), "P02": (-1.1, 116.9), "P04": (-3.5, 119.0)}
+SOURCE = (-0.2, 119.9)
+STATION_IDS = {code: str(ObjectId()) for code in STATIONS}
 
 
 @pytest.fixture(autouse=True)
@@ -20,8 +25,8 @@ def stations():
 
 
 def pick_message(the_ctx, code, second):
-    return {"station_id": str(ObjectId()), "network": "IA", "station": code, "pipeline_ctx": the_ctx,
-            "picks": [{"_id": str(ObjectId()), "timestamp": f"2026-12-04T01:00:{second:06.3f}Z", "window": {"Z": [0.0] * 160}}]}
+    return {"station_id": STATION_IDS[code], "network": "IA", "station": code, "pipeline_ctx": the_ctx,
+            "picks": [{"_id": str(ObjectId()), "timestamp": str(UTCDateTime("2026-12-04T01:00:00Z") + second), "window": {"Z": [0.0] * 160}}]}
 
 
 def sent_clusters():
@@ -55,6 +60,21 @@ def test_pending_picks_outlive_partition_lag():
     assert assoc.redis_client.ttl(key) > 4 * 30
 
 
+@pytest.mark.parametrize("association", ["medium", "high"])
+def test_station_running_ahead_does_not_drop_the_event(association):
+    # AAA's partition is ahead: its P pick and a pick 3 minutes later (coda) arrive before the
+    # lagging stations deliver their P picks; the first AAA pick must still be pending then
+    the_ctx = ctx(p_pick="medium", association=association, lane=f"lane-ahead-{association}")
+    before = len(sent_clusters())
+    assoc.consume_pick(pick_message(the_ctx, "AAA", 10.0))
+    assoc.consume_pick(pick_message(the_ctx, "AAA", 190.0))
+    assoc.consume_pick(pick_message(the_ctx, "BBB", 10.5))
+    assoc.consume_pick(pick_message(the_ctx, "CCC", 10.8))
+    clusters = sent_clusters()[before:]
+    assert len(clusters) == 1
+    assert sorted(p["timestamp"][17:21] for p in clusters[0]["picks"]) == ["10.0", "10.5", "10.8"]
+
+
 def test_high_clusters_consistent_origin_times_and_reports_gap():
     the_ctx = ctx(p_pick="medium", association="high", lane="lane-high")
     before = len(sent_clusters())
@@ -66,6 +86,36 @@ def test_high_clusters_consistent_origin_times_and_reports_gap():
     assert 0 < clusters[0]["azimuth_gap"] <= 360 and clusters[0]["rms_residual"] >= 0
     saved = assoc.cluster_col.find_one({"_id": ObjectId(clusters[0]["_id"])})
     assert saved["execution_meta"]["tiers"]["association"] == "high" and saved["source"] == "live"
+
+
+@pytest.mark.parametrize("association", ["medium", "high", "extra_high"])
+def test_channel_picks_of_one_event_make_one_cluster(association):
+    # Z/N/E picks per station; the 2.5 s one survives the channel merge and must be absorbed
+    the_ctx = ctx(p_pick="medium", association=association, lane=f"lane-channels-{association}")
+    before = len(sent_clusters())
+    for code, second in (("AAA", 10.0), ("BBB", 10.5), ("CCC", 10.8)):
+        for offset in (0.0, 0.8, 2.5):
+            assoc.consume_pick(pick_message(the_ctx, code, second + offset))
+    clusters = sent_clusters()[before:]
+    assert len(clusters) == 1 and clusters[0]["n_stations"] == 3
+    assert assoc.redis_client.ttl(f"lane-channels-{association}:assoc:emitted") > 0
+
+
+@pytest.mark.parametrize("association", ["high", "extra_high"])
+@pytest.mark.parametrize("order", list(itertools.permutations(("P01", "P02", "P04"))))
+def test_high_finds_the_source_of_a_regional_event(association, order):
+    # P arrivals from SOURCE at Vp 7.8 km/s (profile uses 7.7), delivered in every order
+    the_ctx = ctx(p_pick="medium", association=association, lane=f"lane-regional-{association}-{''.join(order)}")
+    before = len(sent_clusters())
+    arrivals = {code: 5.0 + float(assoc.distance_km(SOURCE, STATIONS[code])) / 7.8 for code in order}
+    assert all(150 <= (t - 5.0) * 7.8 <= 500 for t in arrivals.values())
+    for code in order:
+        assoc.consume_pick(pick_message(the_ctx, code, arrivals[code]))
+    clusters = sent_clusters()[before:]
+    assert len(clusters) == 1
+    assert {p["station"] for p in clusters[0]["picks"]} == set(order)
+    assert abs(UTCDateTime(clusters[0]["origin_time"][0]) - (UTCDateTime("2026-12-04T01:00:00Z") + 5.0)) < 2.0
+    assert clusters[0]["azimuth_gap"] < 180  # seen from the found source, the stations surround it
 
 
 def test_association_disabled_does_nothing():

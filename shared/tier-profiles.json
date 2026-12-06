@@ -191,20 +191,23 @@
         "algorithm": "time_window",
         "window_sec": 30,
         "max_distance_km": 500,
-        "min_stations": 3
+        "min_stations": 3,
+        "merge_sec": 2.0
       },
       "high": {
         "algorithm": "dbscan_traveltime",
-        "vp_km_s": 6.0,
+        "vp_km_s": 7.7,
         "eps_sec": 2.0,
+        "merge_sec": 2.0,
         "window_sec": 60,
         "max_distance_km": 500,
         "min_stations": 3
       },
       "extra_high": {
         "algorithm": "dbscan_traveltime",
-        "vp_km_s": 6.0,
+        "vp_km_s": 7.7,
         "eps_sec": 1.5,
+        "merge_sec": 1.5,
         "window_sec": 60,
         "max_distance_km": 600,
         "min_stations": 3,
