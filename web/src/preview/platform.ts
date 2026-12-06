@@ -3,8 +3,9 @@
 // billing_service) closely enough to exercise every UI state; it is not a second implementation
 // of those rules and never ships in production builds.
 //
-// Knobs (query string, remembered per tab): ?role=viewer&plan=free&credits=0&degraded=1
+// Knobs (query string, remembered per tab): ?role=viewer&plan=free&credits=0&degraded=1&mustchange=1
 import type {
+  AuditEntry,
   CatalogStation,
   ExecutionMeta,
   Invite,
@@ -63,17 +64,20 @@ interface Knobs {
   plan: string
   credits: number | null
   degraded: boolean
+  /** signed in with a temporary password: every page redirects to /config/account until it is changed */
+  mustchange: boolean
 }
 const readKnobs = (): Knobs => {
   const saved = JSON.parse(sessionStorage.getItem(KNOB_KEY) ?? '{}')
   const q = new URLSearchParams(location.search)
-  for (const key of ['role', 'plan', 'credits', 'degraded']) if (q.has(key)) saved[key] = q.get(key)
+  for (const key of ['role', 'plan', 'credits', 'degraded', 'mustchange']) if (q.has(key)) saved[key] = q.get(key)
   sessionStorage.setItem(KNOB_KEY, JSON.stringify(saved))
   return {
     role: (['superadmin', 'org_admin', 'operator', 'viewer'].includes(saved.role) ? saved.role : 'org_admin') as Role,
     plan: ['free', 'basic', 'pro', 'institusi'].includes(saved.plan) ? saved.plan : 'basic',
     credits: saved.credits === undefined || saved.credits === '' ? null : Number(saved.credits),
-    degraded: saved.degraded === '1' || saved.degraded === 'true'
+    degraded: saved.degraded === '1' || saved.degraded === 'true',
+    mustchange: saved.mustchange === '1' || saved.mustchange === 'true'
   }
 }
 export const knobs = readKnobs()
@@ -276,9 +280,47 @@ state.members = [
 ]
 state.invites = [{ _id: 'preview-invite-1', email_or_username: 'baru@preview.local', role: 'operator', expires_at: iso(daysFromNow(5)), expired: false }]
 state.invoices = [
-  { _id: 'preview-inv-1', number: 'INV-PREVIEW-0001', org_id: ORG.id, items: [{ type: 'plan', name: 'Basic', plan_id: 'basic', amount_idr: 750_000 }], amount_idr: 750_000, status: 'paid', provider: 'manual', created_at: iso(daysFromNow(-20)) },
-  { _id: 'preview-inv-2', number: 'INV-PREVIEW-0002', org_id: ORG.id, items: [{ type: 'topup', credits: 20_000, amount_idr: 200_000 }], amount_idr: 200_000, status: 'pending', provider: 'manual', created_at: iso(daysFromNow(-2)) }
+  { _id: 'preview-inv-1', number: `INV-${new Date().getFullYear()}-000001`, org_id: ORG.id, items: [{ type: 'plan', name: 'Basic', plan_id: 'basic', amount_idr: 750_000 }], amount_idr: 750_000, status: 'paid', provider: 'manual', created_at: iso(daysFromNow(-20)), marked_at: iso(daysFromNow(-19)) },
+  { _id: 'preview-inv-2', number: `INV-${new Date().getFullYear()}-000002`, org_id: ORG.id, items: [{ type: 'topup', credits: 20_000, amount_idr: 200_000 }], amount_idr: 200_000, status: 'pending', provider: 'manual', created_at: iso(daysFromNow(-2)) }
 ]
+// Audit log: newest first, two organizations so superadmin vs org_admin scoping shows.
+const OTHER_ORG = 'preview-org-default'
+type AuditRow = [daysAgo: number, actor: string | null, org: string, action: string, objectType: string, objectId: string | null, ip: string, result: AuditEntry['result'], detail?: Record<string, unknown>]
+const auditLog: AuditEntry[] = (
+  <AuditRow[]>[
+    [0.02, 'admin-preview', ORG.id, 'auth.login', 'user', fixtures.profile._id, '10.10.1.20', 'success'],
+    [0.1, 'operator-maluku', ORG.id, 'auth.login', 'user', 'preview-user-maluku', '36.71.4.12', 'failure', { reason: 'invalid_credentials' }],
+    [0.11, 'operator-maluku', ORG.id, 'auth.login', 'user', 'preview-user-maluku', '36.71.4.12', 'failure', { reason: 'invalid_credentials' }],
+    [0.12, 'operator-maluku', ORG.id, 'auth.login', 'user', 'preview-user-maluku', '36.71.4.12', 'failure', { reason: 'locked' }],
+    [0.3, 'admin-preview', ORG.id, 'auth.password_reset', 'user', 'preview-user-maluku', '10.10.1.20', 'success'],
+    [0.6, 'admin-preview', ORG.id, 'station.enable', 'station', 'preview-station-ugm', '10.10.1.20', 'success'],
+    [0.9, 'admin-preview', ORG.id, 'pipeline.apply', 'pipeline', 'v3', '10.10.1.20', 'success', { mode: 'default', preset: 'standard' }],
+    [1.2, 'superadmin', OTHER_ORG, 'admin.catalog_update', 'catalog', 'locmag/high', '10.0.0.5', 'success', { weight: 4 }],
+    [1.5, 'admin-preview', ORG.id, 'org.invite_create', 'invite', 'preview-invite-1', '10.10.1.20', 'success', { role: 'operator' }],
+    [2, 'admin-preview', ORG.id, 'billing.checkout', 'invoice', 'preview-inv-2', '10.10.1.20', 'success', { number: 'INV-2026-000002', amount_idr: 200_000 }],
+    [3, 'operator-jabar', ORG.id, 'run.delete', 'run', 'preview-run-old', '114.5.20.8', 'success'],
+    [4, 'superadmin', OTHER_ORG, 'admin.org_update', 'org', OTHER_ORG, '10.0.0.5', 'success', { status: 'active' }],
+    [6, 'admin-preview', ORG.id, 'org.member_deactivate', 'user', 'preview-user-viewer', '10.10.1.20', 'success'],
+    [9, 'admin-preview', ORG.id, 'station.import', 'station', null, '10.10.1.20', 'success', { added: 6 }],
+    [20, 'superadmin', ORG.id, 'billing.invoice_mark', 'invoice', 'preview-inv-1', '10.0.0.5', 'success', { status: 'paid' }]
+  ]
+).map(([ago, actor, org, action, objectType, objectId, ip, result, detail], i, all) => ({
+  _id: `preview-audit-${i}`,
+  at: iso(daysFromNow(-ago)),
+  actor_id: actor,
+  actor_username: actor,
+  org_id: org,
+  action,
+  object_type: objectType,
+  object_id: objectId,
+  ip,
+  result,
+  detail: detail ?? null,
+  seq: all.length - i,
+  prev_hash: i === all.length - 1 ? null : `preview${(all.length - i - 1).toString(16).padStart(8, '0')}`,
+  hash: `preview${(all.length - i).toString(16).padStart(8, '0')}`
+}))
+
 if (exhausted()) state.notifications.push({ _id: 'preview-notif-1', type: 'fallback_on', at: iso(daysFromNow(-0.1)) })
 else if (state.used / granted() >= 0.8) state.notifications.push({ _id: 'preview-notif-1', type: 'credits_80', at: iso(daysFromNow(-0.5)) })
 
@@ -405,12 +447,17 @@ const estimateRuns = (body: any) => {
 
 /** GET /user/me: the user with organization, plan, credits and pipeline (DESIGN §4.3). */
 export const me = () =>
-  ok({ ...fixtures.profile, role: knobs.role, org_id: ORG.id, email: 'admin@preview.local', must_change_password: false, ...accountSummary() })
+  ok({ ...fixtures.profile, role: knobs.role, org_id: ORG.id, email: 'admin@preview.local', must_change_password: knobs.mustchange, ...accountSummary() })
 
 export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   // ---- account
-  ['put', /^\/user\/updatepassword$/, ({ body }) =>
-    String(body?.new_password ?? '').length < 8 ? fail(400, 'VALIDATION_ERROR', 'Password baru minimal 8 karakter.') : [200, { status: true, message: 'Password diganti' }]],
+  ['put', /^\/user\/updatepassword$/, ({ body }) => {
+    const pw = String(body?.new_password ?? '')
+    if (pw.length < 8) return fail(400, 'VALIDATION_ERROR', 'Password baru minimal 8 karakter.')
+    if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return fail(400, 'VALIDATION_ERROR', 'Password harus berisi huruf dan angka.')
+    knobs.mustchange = false // only for this page load; the knob in sessionStorage stays
+    return [200, { status: true, message: 'Password diganti' }]
+  }],
   ['post', /^\/auth\/accept-invite$/, ({ body }) => body?.token ? [200, { status: true, message: 'Akun dibuat. Silakan masuk.' }] : fail(400, 'INVITE_INVALID', 'Undangan tidak valid.')],
   ['post', /^\/auth\/verify-email$/, () => [200, { status: true, message: 'Email terverifikasi.' }]],
   ['post', /^\/auth\/signup$/, () => [200, { status: true, message: 'Organisasi dibuat. Cek email untuk verifikasi.' }]],
@@ -463,7 +510,7 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
     })))
   }],
   ['post', /^\/billing\/quote$/, ({ body }) => {
-    if (!isAdmin()) return forbidden()
+    if (knobs.role !== 'org_admin') return forbidden()
     const items: Quote['items'] = []
     const target = PLANS.find((p) => p.plan_id === body?.plan_id)
     if (body?.plan_id && (!target || !target.purchasable)) return fail(400, 'PLAN_NOT_PURCHASABLE', 'Plan ini tidak bisa dibeli langsung.')
@@ -479,11 +526,12 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
     return ok(quote)
   }],
   ['post', /^\/billing\/checkout$/, ({ body }) => {
+    if (knobs.role !== 'org_admin') return forbidden()
     const quote = state.quotes.get(body?.quote_id)
     if (!quote) return fail(400, 'QUOTE_EXPIRED', 'Penawaran kedaluwarsa. Buat ulang.')
     const free = quote.total_idr === 0
     const invoice: Invoice = {
-      _id: uid('preview-inv'), number: `INV-PREVIEW-${String(state.invoices.length + 1).padStart(4, '0')}`, org_id: ORG.id,
+      _id: uid('preview-inv'), number: `INV-${new Date().getFullYear()}-${String(state.invoices.length + 1).padStart(6, '0')}`, org_id: ORG.id,
       items: quote.items, amount_idr: quote.total_idr, status: free ? 'paid' : 'pending', provider: 'manual', created_at: iso(new Date())
     }
     state.invoices.unshift(invoice)
@@ -496,6 +544,7 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
     const invoice = state.invoices.find((i) => i._id === match[1])
     if (!invoice || invoice.status !== 'pending') return fail(400, 'INVOICE_NOT_PENDING', 'Invoice tidak dalam status pending.')
     invoice.status = body.status
+    invoice.marked_at = iso(new Date())
     if (body.status === 'paid') {
       for (const item of invoice.items) {
         if (item.type === 'topup') state.topup += item.credits ?? 0
@@ -746,5 +795,19 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
   ['put', /^\/admin\/alerts\/([^/]+)$/, ({ match }) => {
     state.alerts = state.alerts.filter((a) => a._id !== match[1])
     return ok(null)
+  }],
+
+  // ---- audit log: superadmin sees every organization, org_admin only its own
+  ['get', /^\/admin\/audit$/, ({ params }) => {
+    if (!isAdmin()) return forbidden()
+    // pages of at most 10 here so "Muat lagi" has something to load
+    const limit = Math.min(Number(params.limit ?? 50), 10)
+    const before = params.before ? new Date(String(params.before)).getTime() : Infinity
+    const rows = auditLog.filter((e) =>
+      (knobs.role === 'superadmin' || e.org_id === ORG.id) &&
+      (!params.action || e.action === params.action) &&
+      new Date(e.at).getTime() < before)
+    const items = rows.slice(0, limit)
+    return ok({ items, next_before: rows.length > limit ? items[items.length - 1].at : null })
   }]
 ]

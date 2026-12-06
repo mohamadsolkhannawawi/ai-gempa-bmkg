@@ -16,7 +16,7 @@ import { PageHeader } from '@src/components/page-header'
 import { Pagination } from '@src/components/pagination'
 import useGetProfile from '@src/hooks/use-get-profile'
 import { CatalogStation, ImportPreview } from '@src/types/platform'
-import { ADMIN_ROLES, apiError, hasRole } from '@src/utils/platform'
+import { ADMIN_ROLES, apiError, hasRole, STATION_STATUS_CLASS, STATION_STATUS_LABEL } from '@src/utils/platform'
 import { useQueryClient } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -42,8 +42,8 @@ const searchDebounced = refDebounced(search, 400)
 const quota = computed(() => profile.value?.plan?.station_quota ?? 0)
 const used = computed(() => profile.value?.plan?.stations_used ?? orgStations.value.filter((s) => s.enabled).length)
 
-const STATUS_LABEL = { online: 'Online', late: 'Terlambat', offline: 'Mati', unknown: '—' }
-const STATUS_CLASS = { online: 'badge-success', late: 'badge-warning', offline: 'badge-error', unknown: 'badge-ghost' }
+const STATUS_LABEL = STATION_STATUS_LABEL
+const STATUS_CLASS = STATION_STATUS_CLASS
 
 async function loadOrg() {
   loadingOrg.value = true

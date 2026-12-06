@@ -21,6 +21,20 @@ export const ROLE_LABEL: Record<Role, string> = {
   viewer: 'Viewer'
 }
 
+/** Password policy enforced by the API (it answers 400 VALIDATION_ERROR with the exact reason). */
+export const PASSWORD_POLICY = 'Minimal 8 karakter, berisi huruf dan angka, dan tidak memuat username.'
+
+/** Invoice status: label and badge class. */
+export const INVOICE_STATUS = {
+  pending: ['Menunggu', 'badge-warning'],
+  paid: ['Lunas', 'badge-success'],
+  void: ['Batal', 'badge-ghost']
+} as const
+
+/** Connection status of a station as /station/org reports it. */
+export const STATION_STATUS_LABEL = { online: 'Online', late: 'Terlambat', offline: 'Mati', unknown: '—' }
+export const STATION_STATUS_CLASS = { online: 'badge-success', late: 'badge-warning', offline: 'badge-error', unknown: 'badge-ghost' }
+
 export const ADMIN_ROLES: Role[] = ['superadmin', 'org_admin']
 export const WRITE_ROLES: Role[] = ['superadmin', 'org_admin', 'operator']
 

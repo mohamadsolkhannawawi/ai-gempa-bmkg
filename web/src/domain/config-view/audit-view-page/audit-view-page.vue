@@ -1,0 +1,131 @@
+<script setup lang="ts">
+import { getAuditLog } from '@src/api-service/platform'
+import { EmptyState } from '@src/components/empty-state'
+import { PageHeader } from '@src/components/page-header'
+import useGetProfile from '@src/hooks/use-get-profile'
+import { AuditEntry } from '@src/types/platform'
+import { apiError, fmtDate } from '@src/utils/platform'
+import { ref, watch } from 'vue'
+import { toast } from 'vue3-toastify'
+
+import { ConfigLayout } from '../config-layout'
+
+// Audit log (security events and admin changes). The API scopes it: superadmin sees every
+// organization, org_admin only their own. Paged newest first with `before`.
+const ACTION_LABEL: Record<string, string> = {
+  'auth.login': 'Masuk',
+  'auth.password_change': 'Ganti password',
+  'auth.password_reset': 'Reset password',
+  'org.invite_create': 'Buat undangan',
+  'org.invite_accept': 'Terima undangan',
+  'org.member_update': 'Ubah anggota',
+  'org.member_deactivate': 'Nonaktifkan anggota',
+  'station.enable': 'Aktifkan stasiun',
+  'station.disable': 'Nonaktifkan stasiun',
+  'station.create': 'Tambah stasiun',
+  'station.delete': 'Hapus stasiun',
+  'station.import': 'Impor stasiun',
+  'pipeline.apply': 'Terapkan pipeline',
+  'billing.checkout': 'Checkout tagihan',
+  'billing.invoice_mark': 'Ubah status invoice',
+  'admin.org_create': 'Buat organisasi',
+  'admin.org_update': 'Ubah organisasi',
+  'admin.plan_update': 'Ubah plan',
+  'admin.catalog_update': 'Ubah katalog tier',
+  'run.delete': 'Hapus run'
+}
+// detail.reason of a failed auth.login
+const REASON_LABEL: Record<string, string> = {
+  invalid_credentials: 'password salah',
+  locked: 'akun dikunci',
+  disabled: 'akun nonaktif',
+  email_not_verified: 'email belum diverifikasi'
+}
+const reasonOf = (entry: AuditEntry) => {
+  const reason = entry.result === 'failure' ? entry.detail?.reason : undefined
+  return typeof reason === 'string' ? REASON_LABEL[reason] ?? reason : ''
+}
+const PAGE = 50
+
+const { data: profile } = useGetProfile()
+const items = ref<AuditEntry[]>([])
+const nextBefore = ref<string | null>(null)
+const action = ref('')
+const loading = ref(false)
+
+async function load(more = false) {
+  loading.value = true
+  try {
+    const page = await getAuditLog({
+      limit: PAGE,
+      before: more ? nextBefore.value ?? undefined : undefined,
+      action: action.value || undefined
+    })
+    items.value = more ? [...items.value, ...page.items] : page.items
+    nextBefore.value = page.next_before
+  } catch (error) {
+    toast.error(apiError(error, 'Log audit gagal dimuat'))
+  } finally {
+    loading.value = false
+  }
+}
+watch(action, () => load(), { immediate: true })
+
+const objectOf = (entry: AuditEntry) => [entry.object_type, entry.object_id].filter(Boolean).join(' · ') || '—'
+</script>
+
+<template>
+  <ConfigLayout>
+    <div class="app-page">
+      <PageHeader
+        title="Log Audit"
+        :description="
+          profile?.role === 'superadmin'
+            ? 'Kejadian keamanan dan perubahan admin di semua organisasi.'
+            : `Kejadian keamanan dan perubahan admin di ${profile?.org?.name ?? 'organisasi Anda'}.`
+        ">
+        <template #actions>
+          <select v-model="action" class="select select-bordered select-sm" aria-label="Filter aksi">
+            <option value="">Semua aksi</option>
+            <option v-for="(label, key) in ACTION_LABEL" :key="key" :value="key">{{ label }}</option>
+          </select>
+        </template>
+      </PageHeader>
+
+      <section class="app-card overflow-x-auto">
+        <EmptyState v-if="loading && !items.length" title="Memuat log audit" loading />
+        <EmptyState v-else-if="!items.length" title="Belum ada catatan" icon="ri-history-line" />
+        <table v-else class="app-table w-full">
+          <thead>
+            <tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Objek</th><th>IP</th><th>Hasil</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="entry in items" :key="entry._id">
+              <td class="whitespace-nowrap font-mono text-xs tabular-nums">{{ fmtDate(entry.at, true) }}</td>
+              <td class="text-sm">{{ entry.actor_username ?? '—' }}</td>
+              <td class="text-sm">
+                <span :title="entry.action">{{ ACTION_LABEL[entry.action] ?? entry.action }}</span>
+                <span v-if="reasonOf(entry)" class="block text-xs text-base-content/60">{{ reasonOf(entry) }}</span>
+              </td>
+              <td class="max-w-xs truncate font-mono text-xs" :title="entry.detail ? JSON.stringify(entry.detail) : undefined">
+                {{ objectOf(entry) }}
+              </td>
+              <td class="font-mono text-xs">{{ entry.ip ?? '—' }}</td>
+              <td>
+                <span class="badge badge-outline" :class="entry.result === 'success' ? 'badge-success' : 'badge-error'">
+                  {{ entry.result === 'success' ? 'Berhasil' : 'Gagal' }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-if="nextBefore && items.length" class="flex justify-center border-t border-base-300 p-3">
+          <button class="btn btn-ghost btn-sm" :disabled="loading" @click="load(true)">
+            <span v-if="loading" class="loading loading-spinner loading-xs" />
+            Muat lagi
+          </button>
+        </div>
+      </section>
+    </div>
+  </ConfigLayout>
+</template>

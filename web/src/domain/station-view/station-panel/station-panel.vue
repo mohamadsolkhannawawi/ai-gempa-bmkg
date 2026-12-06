@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // Left-hand station roster on the Stations map: network health at a glance, then a searchable list.
+import { getOrgStations } from '@src/api-service/platform'
 import { EmptyState } from '@src/components/empty-state'
+import { CatalogStation } from '@src/types/platform'
 import { Station } from '@src/types/station'
-import { computed, ref } from 'vue'
+import { STATION_STATUS_CLASS, STATION_STATUS_LABEL } from '@src/utils/platform'
+import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{
   stations: Station[]
@@ -26,6 +29,17 @@ const filter = ref<Filter>('all')
 const keyOf = (station: Station) => `${station.network}-${station.code}`
 const isInactive = (station: Station) => station.status === 'disabled' || props.disabledIds.includes(station._id)
 const isPicked = (station: Station) => props.pickedKeys.includes(keyOf(station))
+
+// Connection status (Online/Terlambat/Mati) comes from the organization's station list.
+const connection = ref(new Map<string, CatalogStation['status']>())
+onMounted(async () => {
+  try {
+    connection.value = new Map((await getOrgStations()).map((s) => [s._id, s.status]))
+  } catch {
+    // status stays unknown; the roster itself still works
+  }
+})
+const connectionOf = (station: Station) => connection.value.get(station._id) ?? 'unknown'
 
 const counts = computed(() => {
   const inactive = props.stations.filter(isInactive).length
@@ -126,7 +140,15 @@ const visible = computed(() => {
             </span>
             <span class="block truncate text-xs text-base-content/60">{{ station.name }}</span>
           </span>
-          <span class="shrink-0 text-xs text-base-content/50">{{ station.channel.length }} kanal</span>
+          <span class="flex shrink-0 flex-col items-end gap-0.5">
+            <span
+              v-if="connectionOf(station) !== 'unknown'"
+              class="badge badge-outline badge-xs"
+              :class="STATION_STATUS_CLASS[connectionOf(station)]">
+              {{ STATION_STATUS_LABEL[connectionOf(station)] }}
+            </span>
+            <span class="text-xs text-base-content/50">{{ station.channel.length }} kanal</span>
+          </span>
         </button>
       </li>
     </ul>

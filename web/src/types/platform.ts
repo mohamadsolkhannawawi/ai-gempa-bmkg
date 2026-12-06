@@ -178,7 +178,14 @@ export interface Plan {
 
 export interface Quote {
   quote_id: string
-  items: Array<{ type: 'plan' | 'topup'; name?: string; plan_id?: string; credits?: number; amount_idr: number }>
+  items: Array<{
+    type: 'plan' | 'topup'
+    name?: string
+    plan_id?: string
+    credits?: number
+    monthly_credits?: number
+    amount_idr: number
+  }>
   total_idr: number
   expires_at: string
 }
@@ -192,6 +199,26 @@ export interface Invoice {
   status: 'pending' | 'paid' | 'void'
   provider: string
   created_at: string
+  /** When superadmin marked it paid or void. */
+  marked_at?: string
+}
+
+/** One row of the audit log (GET /admin/audit). */
+export interface AuditEntry {
+  _id: string
+  at: string
+  actor_id: string | null
+  actor_username: string | null
+  org_id: string | null
+  action: string
+  object_type: string | null
+  object_id: string | null
+  ip: string | null
+  result: 'success' | 'failure'
+  detail?: Record<string, unknown> | null
+  seq: number
+  prev_hash: string | null
+  hash: string
 }
 
 export interface UsagePoint {

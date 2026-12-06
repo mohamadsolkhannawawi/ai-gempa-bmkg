@@ -3,7 +3,9 @@ import { SignupPage } from '@src/domain/auth/signup-page'
 import { VerifyEmailPage } from '@src/domain/auth/verify-email-page'
 import { AccountViewPage } from '@src/domain/config-view/account-view-page'
 import { AdminCatalogPage } from '@src/domain/config-view/admin-catalog-page'
+import { AuditViewPage } from '@src/domain/config-view/audit-view-page'
 import { BillingViewPage } from '@src/domain/config-view/billing-view-page'
+import { InvoicePrintPage } from '@src/domain/config-view/invoice-print-page'
 import { OrganizationViewPage } from '@src/domain/config-view/organization-view-page'
 import { PipelineViewPage } from '@src/domain/config-view/pipeline-view-page'
 import { PlanViewPage } from '@src/domain/config-view/plan-view-page'
@@ -79,6 +81,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Organisasi', roles: ADMINS }
   },
   { path: '/config/billing', name: 'config-billing', component: BillingViewPage, meta: { title: 'Invoice', roles: ADMINS } },
+  {
+    path: '/config/billing/print/:id',
+    name: 'config-billing-print',
+    component: InvoicePrintPage,
+    meta: { title: 'Cetak invoice', roles: ADMINS }
+  },
+  { path: '/config/audit', name: 'config-audit', component: AuditViewPage, meta: { title: 'Log Audit', roles: ADMINS } },
   { path: '/config/account', name: 'config-account', component: AccountViewPage, meta: { title: 'Akun' } },
   {
     path: '/admin/catalog',

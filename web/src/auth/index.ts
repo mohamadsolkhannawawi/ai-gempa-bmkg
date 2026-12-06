@@ -12,8 +12,12 @@ const COOKIE = 'access_token'
 const MIN_VALIDITY_SEC = 30
 
 let keycloak: Keycloak | null = null
+let signupOpen = false
 
 export const isOidc = () => keycloak !== null
+
+/** Self sign-up is open (/auth/config `allow_signup`). */
+export const signupAllowed = () => signupOpen
 
 export const getAccessToken = (): string | undefined => (keycloak ? keycloak.token : Cookies.get(COOKIE))
 
@@ -41,6 +45,7 @@ export const accountUrl = () => keycloak?.createAccountUrl()
 export const initAuth = async () => {
   const response = await fetch(`${API_BASE_URL}/auth/config`).catch(() => null)
   const config = response?.ok ? (await response.json()).data : null
+  signupOpen = config?.allow_signup === true
   if (config?.provider !== 'oidc') return
 
   const [url, realm] = String(config.issuer).split('/realms/')

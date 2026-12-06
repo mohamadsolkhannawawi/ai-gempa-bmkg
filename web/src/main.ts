@@ -32,11 +32,13 @@ import {
   RiFileList3Line,
   RiFlaskLine,
   RiFocus3Line,
+  RiHistoryLine,
   RiLockLine,
   RiLockPasswordLine,
   RiMailLine,
   RiMapPin2Line,
   RiMoonLine,
+  RiPrinterLine,
   RiPulseLine,
   RiRadarLine,
   RiSettings3Line,
@@ -86,11 +88,13 @@ addIcons(
   RiFileList3Line,
   RiFlaskLine,
   RiFocus3Line,
+  RiHistoryLine,
   RiLockLine,
   RiLockPasswordLine,
   RiMailLine,
   RiMapPin2Line,
   RiMoonLine,
+  RiPrinterLine,
   RiPulseLine,
   RiRadarLine,
   RiSettings3Line,
@@ -123,5 +127,6 @@ app.use(VueQueryPlugin, {
 })
 app.use(router)
 
-const boot = IS_PREVIEW ? import('./preview').then((m) => m.installPreview()) : initAuth()
+// Preview answers /auth/config itself (local provider), so initAuth runs in both modes.
+const boot = (IS_PREVIEW ? import('./preview').then((m) => m.installPreview()) : Promise.resolve()).then(initAuth)
 boot.then(() => app.mount('#app'))
