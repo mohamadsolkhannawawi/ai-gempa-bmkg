@@ -144,7 +144,7 @@ def build(out):
         1: ("Pemantauan gempa live multi-organisasi; pengolahan data sendiri (Workbench); pengelolaan plan, kredit, "
             "dan invoice manual; pengelolaan anggota dan stasiun organisasi.",
             "Penerbitan informasi gempa resmi; pembayaran online dan faktur pajak resmi; pengelolaan perangkat stasiun."),
-        2: ("Login lokal dan siap SSO Keycloak; empat role dan UAM; AI Pipeline Default/Custom; Beranda, Gempa, Stasiun, "
+        2: ("Login lokal dan SSO Keycloak; empat role dan UAM; AI Pipeline Default/Custom; Beranda, Gempa, Stasiun, "
             "Trace, Origin Locator; Workbench (unggah, FDSN, snapshot, bandingkan); fallback kredit habis; log audit; "
             "katalog platform superadmin.",
             "Pipeline live per pengguna; pelatihan model AI di dalam aplikasi; notifikasi WhatsApp/SMS; validasi akurasi "

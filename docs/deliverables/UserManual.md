@@ -45,7 +45,7 @@ Panduan ini menjelaskan cara memakai Seisra untuk setiap peran pengguna: masuk k
 
 ![Gambar 1. Halaman login](img/login-light.png)
 
-1. Buka alamat Seisra di peramban.
+1. Buka **https://seisra.multihazard.site/** di peramban.
 2. Isi **Username** dan **Password**, lalu klik **Masuk**.
 3. Jika Seisra dipasang dengan SSO (Keycloak), halaman login hanya menampilkan tombol **Masuk dengan SSO**; klik tombol itu dan masuk di halaman Keycloak.
 4. Pesan kesalahan yang mungkin muncul: username/password salah, akun dinonaktifkan, atau email belum diverifikasi. Setelah 3 kali gagal, pesan menampilkan sisa percobaan; setelah 5 kali gagal akun dikunci sementara selama 15 menit.
