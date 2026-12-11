@@ -1,0 +1,55 @@
+# Isolated SSO test stack (FT-AUTH-04, FT-ORG-05; docs/keycloak-integration.md §5).
+# Started and removed by tests/server/sso/run_sso.sh as compose project `seisra-sso`:
+#   - kc-sso   test Keycloak with realm-seisra.json (no host port: reachable only inside the stack)
+#   - mail-sso Mailpit, the SMTP server Keycloak sends invite emails to
+#   - api-sso  the already built seisra-api image in AUTH_PROVIDER=oidc mode, on its own database
+#              (seisra-sso-test, dropped afterwards) and joined to the main stack's network only
+#              to reach mongodb, redis and kafka. The main stack keeps local login and is not touched.
+# Secrets come from a temporary env file made by run_sso.sh (never committed or printed).
+name: seisra-sso
+
+services:
+  kc-sso:
+    image: quay.io/keycloak/keycloak:26.6.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${SSO_BOOTSTRAP_PASSWORD:?}
+      KC_HOSTNAME: http://kc-sso:8080
+      KC_HEALTH_ENABLED: "true"
+      SEISRA_WEB_URL: http://web-sso.test
+      SYNERRA_WEB_URL: http://synerra-sso.test
+      SYNERRA_OIDC_CLIENT_SECRET: ${SSO_ADMIN_CLIENT_SECRET:?}
+      KEYCLOAK_TEST_PASSWORD: ${SSO_TEST_PASSWORD:?}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${SSO_ADMIN_CLIENT_SECRET:?}
+    volumes: ["../../../deploy/keycloak:/opt/keycloak/data/import:ro"]
+
+  mail-sso:
+    image: axllent/mailpit:v1.27
+
+  api-sso:
+    image: ${SSO_API_IMAGE:-seisra-api}
+    env_file: ../../../.env
+    environment:
+      AUTH_PROVIDER: oidc
+      OIDC_ISSUER: http://kc-sso:8080/realms/seisra
+      OIDC_INTERNAL_URL: ""
+      OIDC_AUDIENCE: seisra-api
+      OIDC_CLIENT_ID: seisra-web
+      KEYCLOAK_ADMIN_CLIENT_ID: seisra-admin
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${SSO_ADMIN_CLIENT_SECRET:?}
+      database_name: seisra-sso-test
+      MONGO_DB_NAME: seisra-sso-test
+      SEED_DEMO_PASSWORD: ${SSO_DEMO_PASSWORD:?}
+      API_WORKERS: "2"
+      # read by sso_check.py only
+      SSO_TEST_PASSWORD: ${SSO_TEST_PASSWORD:?}
+      SSO_BOOTSTRAP_PASSWORD: ${SSO_BOOTSTRAP_PASSWORD:?}
+    volumes: ["../../../shared:/shared:ro"]
+    networks: [default, main]
+    depends_on: [kc-sso, mail-sso]
+
+networks:
+  main:
+    external: true
+    name: ${SSO_MAIN_NETWORK:-seisra_default}
