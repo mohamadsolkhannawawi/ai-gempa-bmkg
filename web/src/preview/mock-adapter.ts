@@ -22,7 +22,8 @@ for (const event of db.events) {
   if (!meta.stages_executed.includes('phase_arrival')) event.arrival_source = 'p_pick'
   if (locmagRank === 0) event.depth_fixed = true
   if (locmagRank >= 2) Object.assign(event, { erh_km: 6.2, erz_km: 9.8, mag_uncertainty: 0.2 })
-  if (locmagRank >= 3) Object.assign(event, { error_ellipse: { major_km: 7.4, minor_km: 3.1, azimuth_deg: 42 }, confidence_level: 0.9 })
+  if (locmagRank >= 3)
+    Object.assign(event, { error_ellipse: { major_km: 7.4, minor_km: 3.1, azimuth_deg: 42 }, confidence_level: 0.9 })
 }
 
 type Params = Record<string, unknown>
@@ -52,6 +53,18 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const username = (body?.username as string) || fixtures.profile.username
       return ok({ id: fixtures.profile._id, username, region: fixtures.profile.region, access_token: 'preview-token' })
     }
+  ],
+  // SSO next to password login: any Keycloak token signs in as the preview profile
+  [
+    'post',
+    /^\/auth\/sso\/exchange$/,
+    () =>
+      ok({
+        id: fixtures.profile._id,
+        username: fixtures.profile.username,
+        region: fixtures.profile.region,
+        access_token: 'preview-token'
+      })
   ],
   [
     'get',
