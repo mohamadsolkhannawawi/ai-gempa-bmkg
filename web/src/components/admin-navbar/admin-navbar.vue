@@ -31,23 +31,28 @@ const filteredMenus = computed(() => menusFor(profile.value?.role).filter((menu)
         </div>
       </RouterLink>
 
-      <nav class="ml-4 hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
+      <!-- Labels only from 1360px: below that the menu shows icons (with a tooltip) so the bar never overflows. -->
+      <nav
+        class="ml-2 hidden min-w-0 items-center gap-1 overflow-x-auto md:flex min-[1360px]:ml-4"
+        aria-label="Navigasi utama">
         <RouterLink
           v-for="menu in filteredMenus"
           :key="menu.path"
           :to="menu.path"
-          class="app-nav-link"
+          class="app-nav-link shrink-0 whitespace-nowrap max-[1359px]:px-2.5"
           :class="{ 'app-nav-link-active': isNavActive(menu.path, route.path) }"
-          :aria-current="isNavActive(menu.path, route.path) ? 'page' : undefined">
+          :aria-current="isNavActive(menu.path, route.path) ? 'page' : undefined"
+          :aria-label="menu.label"
+          :title="menu.label">
           <v-icon :name="menu.icon" scale="0.95" />
-          <span>{{ menu.label }}</span>
+          <span class="max-[1359px]:hidden">{{ menu.label }}</span>
         </RouterLink>
+        <SynerraLink compact />
       </nav>
 
-      <div class="ml-auto flex items-center gap-1">
-        <LatestEventChip class="mr-2 max-2xl:hidden" />
-        <CreditPill class="mr-1 max-sm:hidden" />
-        <SynerraLink compact class="mr-1" />
+      <div class="ml-auto flex shrink-0 items-center gap-1">
+        <LatestEventChip class="mr-2 max-[1699px]:hidden" />
+        <CreditPill class="mr-1 max-lg:hidden" />
         <ThemeToggle />
         <AdminMenu />
       </div>

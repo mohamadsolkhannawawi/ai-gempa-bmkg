@@ -26,8 +26,10 @@ const tone = computed(() => {
     }"
     :title="`Plan ${profile.plan.name}: ${fmtCredits(credits.left)} kredit tersisa`">
     <span class="font-medium">{{ profile.plan.name }}</span>
-    <span class="font-mono tabular-nums">{{ credits.exhausted ? 'Kredit habis' : `${fmtCredits(credits.left)} kredit` }}</span>
-    <span class="hidden h-1.5 w-12 overflow-hidden rounded-full bg-base-300 lg:block" aria-hidden="true">
+    <span class="font-mono tabular-nums">{{
+      credits.exhausted ? 'Kredit habis' : `${fmtCredits(credits.left)} kredit`
+    }}</span>
+    <span class="hidden h-1.5 w-12 overflow-hidden rounded-full bg-base-300 min-[1700px]:block" aria-hidden="true">
       <span
         class="block h-full rounded-full"
         :class="tone === 'error' ? 'bg-error' : tone === 'warning' ? 'bg-warning' : 'bg-primary'"
