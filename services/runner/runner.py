@@ -47,6 +47,17 @@ db = MongoClient(host=os.getenv("database_host"), port=int(os.getenv("database_p
 producer = None
 
 
+def fdsn_base(value):
+    """FDSN server of a station: a full URL, an ObsPy short name (GFZ, IRIS, ...) as the seeded
+    catalog stores it, or a bare host:port, which gets http://."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    if "://" in value or value.replace("-", "").replace("_", "").isalnum():
+        return value
+    return f"http://{value}"
+
+
 def now():
     return datetime.now(timezone.utc)
 
@@ -87,10 +98,9 @@ def load_stream(run) -> Stream:
         stream = Stream()
         start, end = UTCDateTime(inputs["start"]), UTCDateTime(inputs["end"])
         for station in inputs["stations"]:
-            url = FDSN_LOCAL if inputs.get("server", "local") == "local" else station.get("server_fdsn")
+            url = fdsn_base(FDSN_LOCAL if inputs.get("server", "local") == "local" else station.get("server_fdsn"))
             if not url:
                 continue
-            url = url if "://" in url else f"http://{url}"
             stream += Client(url, timeout=30).get_waveforms(station["network"], station["code"], "*", "?H?", start, end)
     else:  # snapshot: the last N minutes from the SDS archive written by the archiver
         from obspy.clients.filesystem.sds import Client
