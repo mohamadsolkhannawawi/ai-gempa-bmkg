@@ -1,0 +1,70 @@
+api-sso-1  | [CONTROLLER] ========== Controller Module Entrypoint ==========
+api-sso-1  | [CONTROLLER] Starting SISPRO-TEWS Controller Module
+api-sso-1  | [CONTROLLER]
+api-sso-1  | [CONTROLLER] Verifying MongoDB connectivity...
+api-sso-1  | [CONTROLLER] ✓ MongoDB is ready
+api-sso-1  | [CONTROLLER]
+api-sso-1  | [CONTROLLER] Running admin user seed...
+api-sso-1  | [SEED] ========== GEMPA Admin User Seed ==========
+api-sso-1  | [SEED] MongoDB: mongodb:27017
+api-sso-1  | [SEED] Database: seisra-sso-test
+api-sso-1  | [SEED]
+api-sso-1  | [SEED] Waiting for MongoDB at mongodb:27017...
+api-sso-1  | [SEED] MongoDB ready (attempt 1/10)
+api-sso-1  | [SEED]
+api-sso-1  | [SEED] ✓ Admin user created successfully
+api-sso-1  | [SEED]   ID: 6b1c6f577f31f93020e5878a
+api-sso-1  | [SEED]   Username: admin
+api-sso-1  | [SEED]   Email: admin@bmkg.go.id
+api-sso-1  | [SEED]   Role: superadmin
+api-sso-1  | [SEED]   Region: Indonesia
+api-sso-1  | [SEED] ⚠️  Remember to change admin password after first login
+api-sso-1  | [SEED] ✓ Seeding completed successfully
+api-sso-1  | [CONTROLLER]
+api-sso-1  | [CONTROLLER] Running IA stations seed...
+api-sso-1  | Seeding stations from: /app/data/station_public20.csv
+api-sso-1  | 
+api-sso-1  | ✓ Import complete!
+api-sso-1  |   Inserted: 23
+api-sso-1  |   Updated: 0
+api-sso-1  |   Errors: 0
+api-sso-1  |   Total: 23
+api-sso-1  |   Removed (not in CSV): 0
+api-sso-1  |   MongoDB stations total: 23
+api-sso-1  | [CONTROLLER]
+api-sso-1  | [CONTROLLER] Migrating users into organizations...
+api-sso-1  | [migrate] users moved into the default organization: 1
+api-sso-1  | [CONTROLLER]
+api-sso-1  | [CONTROLLER] Demo accounts (only when SEED_DEMO_PASSWORD is set)...
+api-sso-1  | [seed-demo] created: ['BMKG Demo', 'demo_admin', 'demo_operator', 'demo_viewer', 'Org Gratis', 'gratis_admin']
+api-sso-1  | [CONTROLLER]
+api-sso-1  | [CONTROLLER] Ensuring MongoDB indexes...
+api-sso-1  | [indexes] done
+api-sso-1  | [CONTROLLER]
+api-sso-1  | [CONTROLLER]
+api-sso-1  | [CONTROLLER] Starting Uvicorn server...
+api-sso-1  | [CONTROLLER] ==========================================
+api-sso-1  | [CONTROLLER]
+api-sso-1  | INFO:     Uvicorn running on http://0.0.0.0:8003 (Press CTRL+C to quit)
+api-sso-1  | INFO:     Started parent process [1]
+api-sso-1  | INFO:     Started server process [57]
+api-sso-1  | INFO:     Waiting for application startup.
+api-sso-1  | INFO:     Application startup complete.
+api-sso-1  | INFO:     Started server process [58]
+api-sso-1  | INFO:     Waiting for application startup.
+api-sso-1  | INFO:     Application startup complete.
+api-sso-1  | INFO:     127.0.0.1:39950 - "GET / HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45680 - "GET / HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45684 - "GET /api/v1/auth/config HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45694 - "GET /api/v1/user/me HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45710 - "GET /api/v1/user/me HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45720 - "GET /api/v1/user/me HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45728 - "GET /api/v1/user/me HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45736 - "POST /api/v1/pipeline/apply HTTP/1.1" 403 Forbidden
+api-sso-1  | INFO:     127.0.0.1:45740 - "GET /api/v1/user/me HTTP/1.1" 401 Unauthorized
+api-sso-1  | INFO:     127.0.0.1:45754 - "POST /api/v1/org/invites HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45768 - "GET /api/v1/user/me HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45780 - "PUT /api/v1/org/members/6b1c6f7ec8088ec7359a81fa HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:45794 - "GET /api/v1/user/me HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:42798 - "PUT /api/v1/org/members/6b1c6f7ec8088ec7359a81fa HTTP/1.1" 200 OK
+api-sso-1  | INFO:     127.0.0.1:42814 - "GET /api/v1/user/me HTTP/1.1" 403 Forbidden
