@@ -18,7 +18,7 @@ Dokumen ini mendokumentasikan rencana, pelaksanaan, dan hasil pengujian fungsion
 - Seluruh fitur pada FSD: autentikasi, organisasi dan anggota, plan dan kredit, invoice, AI Pipeline, pemantauan live, manajemen stasiun, Workbench, transparansi hasil, fallback kredit, katalog platform, dan log audit.
 - User Access Matrix (UAM) dan aturan Konfigurasi Sistem (FSD bab Kebutuhan Konfigurasi Sistem, bagian Security).
 - Butir Security Requirement Checklist dicatat pada bab tersendiri dan tidak dihitung dalam persentase kelulusan FSD.
-- Di luar cakupan: akurasi deteksi dan lokasi gempa tingkat produksi serta trace lokasi stasiun secara penuh, karena keduanya membutuhkan data waveform dan ground truth tervalidasi dari BMKG dan penyedia FDSN; pembayaran online; dan performa (Dokumen Pengujian Performa).
+- Di luar cakupan: akurasi deteksi dan lokasi gempa tingkat produksi serta penelusuran lokasi seluruh stasiun (pengembangan lanjutan), pembayaran online, dan performa (Dokumen Pengujian Performa).
 
 ## 1.3 Dokumen Acuan
 
@@ -116,16 +116,16 @@ Acuan: FSD Kebutuhan Fungsional no. 1 Autentikasi (FR-A1, FR-A7 s.d. FR-A10, FR-
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-AUTH-01 | Login dengan kredensial valid; ulangi dengan password salah dan username tidak dikenal | Token terbit; kredensial salah dan user tidak dikenal mendapat pesan sama (401 INVALID_CREDENTIALS) | test_login_returns_token, test_login_rejects_wrong_password, test_login_rejects_unknown_user_and_disabled_account lulus; e2e "API answers and admin can log in" dan pemeriksaan nginx "FT-AUTH-01 wrong credentials answer 401" lulus (server riset-01, 11 Desember 2026) | Lulus |
-| FT-AUTH-02 | Self-signup lalu buka link verifikasi email; periksa link Daftar di halaman login | Org baru plan Gratis dibuat setelah verifikasi; signup mati secara default; link Daftar hanya tampil bila signup dibuka | test_signup_is_off_by_default, test_signup_creates_free_org_after_email_verification, test_auth_config_tells_the_login_page_whether_signup_is_open lulus; Gambar 1 | Lulus |
-| FT-AUTH-03 | Admin reset password anggota; anggota login lalu membuka halaman lain | Password sementara acak; selama `must_change_password` aplikasi mengarahkan ke `/config/account` sampai password diganti | test_reset_password_returns_a_random_temporary_password, test_reset_forces_password_change, test_new_admin_must_change_the_seeded_password lulus; Playwright pratinjau `?mustchange=1`: `/config/plan` dan `/workbench` dialihkan ke `/config/account` | Lulus |
-| FT-AUTH-04 | Klik Masuk dengan SSO, login kc_operator di realm uji | Kembali ke Beranda sebagai operator org bmkg-demo | Mode rilis memakai autentikasi lokal (AUTH_PROVIDER=local). Realm Keycloak milik divisi lain belum tersedia untuk Seisra. Perilaku mode oidc diuji di tingkat API dengan JWKS uji (FT-AUTH-05, FT-AUTH-06) | Tidak dapat diuji |
-| FT-AUTH-05 | Token Keycloak tanpa role Seisra atau tanpa group org | 403 NO_ROLE / NO_ORG | test_missing_role_or_organization_is_forbidden, test_valid_token_mirrors_the_user lulus | Lulus |
-| FT-AUTH-06 | Mode oidc: panggil login/register/ganti password lokal | 404 AUTH_PROVIDER_OIDC; /auth/config melaporkan oidc | test_local_password_endpoints_are_off_and_config_says_oidc lulus (mode oidc dengan JWKS uji) | Lulus |
-| FT-AUTH-07 | Login dengan password salah 5 kali, lalu dengan password benar; ulangi setelah 15 menit | Gagal ke-3 dan ke-4 menampilkan sisa percobaan; gagal ke-5 dan login berikutnya 403 ACCOUNT_LOCKED; setelah kunci habis login berhasil, penghitung direset, `last_login_at` terisi | test_login_warns_then_locks (user ada dan tidak ada), test_lock_expires_and_success_resets_counter lulus; pemeriksaan melalui nginx "FT-AUTH lockout: 5th failure answers 403 ACCOUNT_LOCKED" lulus (server riset-01, 11 Desember 2026) | Lulus |
-| FT-AUTH-08 | Ganti password dengan password lemah, password saat ini, dan salah satu dari 3 password terakhir | Ditolak 400 VALIDATION_ERROR (min. 8 karakter, huruf dan angka, tidak memuat username); password ke-4 terakhir boleh dipakai lagi; aturan sama saat signup | test_password_policy (5 kasus), test_password_change_enforces_policy_and_history, test_signup_uses_the_policy lulus | Lulus |
-| FT-AUTH-09 | Login lalu biarkan tanpa aktivitas (pratinjau dengan `VITE_IDLE_LOGOUT_MIN=1`) | Peringatan 1 menit sebelum habis; setelah batas, sesi berakhir dan halaman login tampil dengan pesan alasan | Playwright pratinjau (tests/ui/ui_check.py, 11 Desember 2026): peringatan "Sesi akan berakhir dalam 1 menit" tampil, form login tampil setelah 61 detik dengan pesan "Sesi berakhir karena tidak ada aktivitas" | Lulus |
-| FT-AUTH-10 | Admin awal mengganti password di aplikasi, lalu service `api` dijalankan ulang | Password yang sudah diganti tidak ditimpa `INITIAL_ADMIN_PASSWORD`, kecuali `FORCE_SEED_ADMIN=true` | test_restart_keeps_a_password_changed_in_the_app, test_new_admin_must_change_the_seeded_password lulus | Lulus |
+| FT-AUTH-01 | Login dengan username dan password yang benar, lalu dengan password salah dan username tidak dikenal | Token terbit; kredensial salah ditolak dengan pesan yang sama (HTTP 401) | Login berhasil; password salah dan username tidak dikenal HTTP 401 INVALID_CREDENTIALS (pytest dan nginx di server riset-01) | Lulus |
+| FT-AUTH-02 | Mendaftar organisasi sendiri lalu membuka link verifikasi email | Organisasi baru dengan plan Gratis dibuat setelah verifikasi; link Daftar hanya tampil bila pendaftaran dibuka | Organisasi dibuat setelah verifikasi; pendaftaran nonaktif secara bawaan dan link Daftar tersembunyi (pytest; Gambar 1) | Lulus |
+| FT-AUTH-03 | Admin mereset password anggota; anggota login lalu membuka halaman lain | Password sementara acak; anggota diarahkan ke halaman Akun sampai password diganti | Password sementara diterbitkan; /config/plan dan /workbench dialihkan ke /config/account (pytest dan Playwright) | Lulus |
+| FT-AUTH-04 | Klik Masuk dengan SSO lalu login dengan akun Keycloak | Kembali ke Beranda sesuai role dan organisasi akun | Rilis ini memakai login lokal; integrasi SSO dengan realm Keycloak organisasi menunggu penetapan lingkup rilis. Perilaku mode OIDC sudah diuji di tingkat API (FT-AUTH-05, FT-AUTH-06) | Tidak dapat diuji |
+| FT-AUTH-05 | Token Keycloak tanpa role Seisra atau tanpa grup organisasi | Ditolak (HTTP 403 NO_ROLE / NO_ORG) | HTTP 403 NO_ROLE dan NO_ORG (pytest dengan JWKS uji) | Lulus |
+| FT-AUTH-06 | Mode OIDC: memanggil login, daftar, dan ganti password lokal | Ditolak (HTTP 404 AUTH_PROVIDER_OIDC) | HTTP 404 AUTH_PROVIDER_OIDC; /auth/config melaporkan mode oidc (pytest) | Lulus |
+| FT-AUTH-07 | Login dengan password salah 5 kali, lalu dengan password benar | Gagal ke-3 dan ke-4 menampilkan sisa percobaan; gagal ke-5 mengunci akun 15 menit | Peringatan sisa percobaan tampil; gagal ke-5 HTTP 403 ACCOUNT_LOCKED; setelah kunci habis login berhasil (pytest dan nginx di server riset-01) | Lulus |
+| FT-AUTH-08 | Mengganti password dengan password lemah, password saat ini, dan salah satu dari 3 password terakhir | Ditolak (HTTP 400 VALIDATION_ERROR) | HTTP 400 VALIDATION_ERROR untuk ketiga kasus; password ke-4 terakhir diterima (pytest) | Lulus |
+| FT-AUTH-09 | Login lalu tidak melakukan aktivitas (batas idle diatur 1 menit) | Peringatan 1 menit sebelum habis; setelah batas, sesi berakhir dan halaman login tampil | Peringatan "Sesi akan berakhir dalam 1 menit" tampil; setelah 61 detik halaman login tampil dengan pesan "Sesi berakhir karena tidak ada aktivitas" (Playwright) | Lulus |
+| FT-AUTH-10 | Admin awal mengganti password, lalu layanan api dijalankan ulang | Password yang sudah diganti tetap berlaku | Password tetap; hanya ditimpa bila FORCE_SEED_ADMIN=true (pytest) | Lulus |
 
 ## 5.2 Organisasi, Anggota, dan Log Audit (ORG)
 
@@ -133,13 +133,13 @@ Acuan: FSD Kebutuhan Fungsional no. 2 Organisasi dan Anggota, no. 11 Katalog Pla
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-ORG-01 | org_admin membuat undangan (email/username + role); coba terima undangan yang sudah kedaluwarsa | Link undangan berlaku 72 jam; undangan kedaluwarsa ditolak 400 INVITE_INVALID | test_invite_accept_and_login, test_expired_invite_cannot_be_accepted lulus; Gambar 8 | Lulus |
-| FT-ORG-02 | Penerima membuka link, mengisi password, login; link dipakai ulang | Akun aktif dengan role undangan; link sekali pakai | test_invite_accept_and_login lulus | Lulus |
-| FT-ORG-03 | org_admin reset password anggota | Password sementara tampil sekali | test_reset_password_returns_a_random_temporary_password lulus | Lulus |
-| FT-ORG-04 | Org baru login pertama | Plan Gratis + Standard aktif, kredit dan ledger seimbang | test_new_org_gets_free_plan_credits_and_ledger_balances, test_signup_creates_free_org_after_email_verification lulus; Gambar 2 (Beranda dengan kartu Plan & Kredit, pratinjau) | Lulus |
-| FT-ORG-05 | Mode oidc: undang, ubah role, nonaktifkan anggota | Akun Keycloak dibuat/diubah lewat Admin API | test_invite_creates_the_keycloak_account lulus dengan Keycloak tiruan. Uji dengan Keycloak nyata menunggu realm Keycloak divisi lain (sama dengan FT-AUTH-04) | Tidak dapat diuji |
-| FT-ORG-06 | superadmin membuat org, mengganti plan, lalu membekukan org | Org dibuat, plan berubah, anggota org beku mendapat 403 | test_member_and_plan_changes_keep_old_values (PUT /admin/orgs plan free→pro), test_frozen_org_is_locked_out lulus; e2e 05 Des: setiap org uji dibuat lewat POST /admin/orgs | Lulus |
-| FT-ORG-07 | org_admin, superadmin, dan operator membuka Log Audit; viewer mencoba mengubah data; superadmin klik Periksa integritas; ubah satu entri di basis data | org_admin hanya melihat org sendiri; superadmin melihat semua org, filter aksi, dan halaman berikutnya; operator 403; penolakan akses tercatat sebagai access.denied; rantai hash utuh dan perubahan entri terdeteksi; tanpa password/token di detail; perubahan menyimpan nilai lama dan baru; label Rahasia tampil | test_audit_chain_and_org_scoping, test_viewer_write_refusal_is_audited_with_actor_and_endpoint, test_role_refusal_is_audited_and_listed_for_the_org_admin, test_login_refusal_is_not_audited_twice, test_superadmin_can_verify_the_audit_chain, test_station_edit_is_audited_with_old_and_new_values, test_member_and_plan_changes_keep_old_values, test_settings_invite_revoke_and_pipeline_revert_are_audited, test_older_write_endpoints_are_audited_without_body lulus (server riset-01, 11 Desember 2026); Playwright pratinjau: operator tidak dapat membuka /config/audit; Gambar 12 | Lulus |
+| FT-ORG-01 | org_admin membuat undangan; penerima memakai undangan yang sudah kedaluwarsa | Undangan berlaku 72 jam; undangan kedaluwarsa ditolak | Undangan dibuat; undangan kedaluwarsa HTTP 400 INVITE_INVALID (pytest; Gambar 8) | Lulus |
+| FT-ORG-02 | Penerima membuka link undangan, mengisi password, lalu login; link dipakai ulang | Akun aktif dengan role undangan; link hanya sekali pakai | Akun aktif dan login berhasil; pemakaian kedua ditolak (pytest) | Lulus |
+| FT-ORG-03 | org_admin mereset password anggota | Password sementara tampil satu kali | Password sementara acak diterbitkan (pytest) | Lulus |
+| FT-ORG-04 | Organisasi baru login pertama kali | Plan Gratis dan pipeline Standard aktif; kredit dan ledger seimbang | Plan Gratis aktif dengan kredit awal; ledger seimbang (pytest; Gambar 2) | Lulus |
+| FT-ORG-05 | Mode OIDC: mengundang, mengubah role, dan menonaktifkan anggota | Akun Keycloak dibuat atau diubah lewat Admin API | Berhasil terhadap Keycloak tiruan (pytest); uji dengan realm Keycloak organisasi menunggu penetapan lingkup rilis (sama dengan FT-AUTH-04) | Tidak dapat diuji |
+| FT-ORG-06 | superadmin membuat organisasi, mengganti plan, lalu membekukan organisasi | Organisasi dibuat, plan berubah, anggota organisasi beku ditolak | Organisasi uji dibuat di server riset-01; plan berubah dengan nilai lama tercatat; anggota organisasi beku HTTP 403 ORG_FROZEN (pytest dan e2e) | Lulus |
+| FT-ORG-07 | org_admin, superadmin, dan operator membuka Log Audit; viewer mencoba mengubah data; superadmin klik Periksa integritas | org_admin melihat organisasinya; superadmin melihat semua; operator ditolak; penolakan akses tercatat; rantai hash utuh | Sesuai harapan: penolakan tercatat sebagai access.denied, Periksa integritas melaporkan rantai utuh, entri yang diubah terdeteksi; operator tidak dapat membuka /config/audit (pytest dan Playwright; Gambar 12) | Lulus |
 
 ## 5.3 Plan, Kredit, dan Invoice (PLAN)
 
@@ -147,14 +147,14 @@ Acuan: FSD Kebutuhan Fungsional no. 3 Plan dan Kredit, no. 4 Invoice, dan no. 11
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-PLAN-01 | Buka Plan & Kredit | Saldo, perkiraan habis, kartu plan, riwayat | test_prd_examples (contoh PRD §6.3) lulus; Gambar 5 | Lulus |
-| FT-PLAN-02 | Buat quote top-up/upgrade lalu checkout | Invoice pending; quote kedaluwarsa atau katalog berubah ditolak | test_upgrade_via_invoice_is_prorated, test_quote_expired_and_catalog_changed lulus; e2e "top-up restores the chosen pipeline" (quote → checkout → tandai lunas) lulus | Lulus |
-| FT-PLAN-03 | superadmin menandai invoice lunas | Kredit bertambah, profil pulih | test_upgrade_via_invoice_is_prorated lulus; e2e "top-up restores the chosen pipeline" lulus | Lulus |
-| FT-PLAN-04 | Kredit dikuras habis | /user/me exhausted=true, banner fallback, pill merah | e2e "/user/me reports credits exhausted" lulus; test_usage_beyond_plan_draws_from_topup_then_exhausts lulus; Gambar 3 | Lulus |
-| FT-PLAN-05 | superadmin ubah status tier ke available tanpa model card | Ditolak 409 MODEL_CARD_REQUIRED | test_catalog_status_available_needs_a_model_card lulus | Lulus |
-| FT-PLAN-06 | superadmin membuat quote/checkout; superadmin menandai invoice yang ia buat sendiri | Quote dan checkout hanya untuk org_admin (403); pembuat invoice tidak boleh menandainya (403 SELF_APPROVAL), invoice tetap pending | test_only_org_admin_can_quote_and_checkout, test_invoice_creator_cannot_mark_it lulus | Lulus |
-| FT-PLAN-07 | Dua invoice dibuat berurutan; invoice yang sama ditandai lunas dua kali bersamaan; satu quote di-checkout dua kali | Nomor `INV-<tahun>-000001`, `-000002`; kredit top-up hanya masuk sekali, penandaan kedua 409 INVOICE_NOT_PENDING; checkout kedua DUPLICATE | test_invoice_numbers_are_sequential, test_concurrent_paid_marks_grant_credits_once, test_concurrent_checkout_of_one_quote_is_duplicate lulus | Lulus |
-| FT-PLAN-08 | org_admin membuka invoice lalu Cetak | Halaman invoice siap cetak: nomor, status, rincian, total Rupiah, penanda Rahasia | Gambar 13 (pratinjau, `/config/billing/print/:id`) | Lulus |
+| FT-PLAN-01 | Membuka Plan & Kredit | Saldo, perkiraan habis, kartu plan, dan riwayat tampil | Halaman tampil lengkap; perhitungan sesuai contoh PRD (pytest; Gambar 5) | Lulus |
+| FT-PLAN-02 | Membuat quote top-up atau upgrade lalu checkout | Invoice pending dibuat; quote kedaluwarsa atau katalog berubah ditolak | Invoice pending dibuat; QUOTE_EXPIRED dan CATALOG_CHANGED ditolak; alur quote, checkout, dan lunas berjalan di server riset-01 (pytest dan e2e) | Lulus |
+| FT-PLAN-03 | superadmin menandai invoice lunas | Kredit bertambah dan profil pipeline pulih | Kredit bertambah; profil pulih (pytest dan e2e di server riset-01) | Lulus |
+| FT-PLAN-04 | Kredit organisasi dihabiskan | Status kredit habis, banner fallback, dan indikator merah tampil | /user/me exhausted=true di server riset-01; banner fallback tampil (e2e dan pytest; Gambar 3) | Lulus |
+| FT-PLAN-05 | superadmin mengubah status tier menjadi tersedia tanpa model card | Ditolak (HTTP 409) | HTTP 409 MODEL_CARD_REQUIRED (pytest) | Lulus |
+| FT-PLAN-06 | superadmin membuat quote; superadmin menandai invoice yang ia buat sendiri | Quote hanya untuk org_admin; pembuat invoice tidak boleh menandainya | Quote HTTP 403; penandaan sendiri HTTP 403 SELF_APPROVAL, invoice tetap pending (pytest) | Lulus |
+| FT-PLAN-07 | Dua invoice dibuat berurutan; invoice yang sama ditandai lunas dua kali bersamaan | Nomor berurutan; kredit hanya masuk sekali | Nomor INV-<tahun>-000001 dan -000002; penandaan kedua HTTP 409 INVOICE_NOT_PENDING, kredit masuk sekali (pytest) | Lulus |
+| FT-PLAN-08 | org_admin membuka invoice lalu Cetak | Halaman siap cetak: nomor, status, rincian, total Rupiah, label Rahasia | Halaman cetak tampil lengkap dengan label Rahasia dan waktu cetak (Gambar 13) | Lulus |
 
 ## 5.4 AI Pipeline (PIPE)
 
@@ -162,11 +162,11 @@ Acuan: FSD Kebutuhan Fungsional no. 5 AI Pipeline dan no. 11 Katalog Platform.
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-PIPE-01 | Buka AI Pipeline | Bobot, status tier, preset, algoritma per tier | test_catalog_lists_weights_status_and_presets, test_catalog_lists_each_tier_algorithm_and_fields lulus; Gambar 6 | Lulus |
-| FT-PIPE-02 | Compile pipeline tidak valid (LocMag tanpa Association di live) | valid=false dengan pesan; tidak dapat diterapkan | test_compile_errors, test_planned_tier_cannot_be_used lulus | Lulus |
-| FT-PIPE-03 | Terapkan Custom lalu kembali ke Default | Profil berubah dan tercatat; lane dihitung ulang tanpa restart; Default pulih | test_apply_custom_then_revert, test_custom_pipeline_gets_its_own_lane lulus | Lulus |
-| FT-PIPE-04 | Pilih tier di atas max_tier plan; operator mencoba apply | Ditolak | test_apply_rejects_tier_above_plan_and_operator, test_compile_plan_limits_and_warnings lulus | Lulus |
-| FT-PIPE-05 | Hasil dengan tier berbeda dari profil aktif | Audit kepatuhan menandai alert | test_compliance_audit_flags_mismatching_results lulus | Lulus |
+| FT-PIPE-01 | Membuka AI Pipeline | Bobot, status tier, preset, dan algoritma per tier tampil | Katalog lengkap tampil (pytest; Gambar 6) | Lulus |
+| FT-PIPE-02 | Menyusun pipeline tidak valid (LocMag tanpa Association) | Ditolak dengan pesan; tidak dapat diterapkan | valid=false dengan pesan kesalahan; tombol terapkan nonaktif (pytest) | Lulus |
+| FT-PIPE-03 | Menerapkan pipeline Custom lalu kembali ke Default | Profil berubah dan tercatat tanpa restart; Default pulih | Profil Custom aktif dengan jalur sendiri; Default pulih; perubahan tercatat di audit log (pytest) | Lulus |
+| FT-PIPE-04 | Memilih tier di atas batas plan; operator mencoba menerapkan | Ditolak | Tier di atas batas plan dan operator ditolak HTTP 403 (pytest) | Lulus |
+| FT-PIPE-05 | Hasil dengan tier berbeda dari profil aktif | Audit kepatuhan menandai alert | Alert kepatuhan dibuat (pytest) | Lulus |
 
 ## 5.5 Stasiun (STA)
 
@@ -174,11 +174,11 @@ Acuan: FSD Kebutuhan Fungsional no. 7 Manajemen Stasiun.
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-STA-01 | Aktifkan stasiun dari katalog | Stasiun aktif untuk org | e2e "enable station COEN for the organization" dan "enable station DPH for the organization" lulus (server riset-01, 11 Desember 2026) | Lulus |
-| FT-STA-02 | Aktifkan melebihi kuota plan | Ditolak | test_station_quota_and_catalog_visibility lulus | Lulus |
-| FT-STA-03 | Tambah manual + Tes koneksi ke host internal | Host internal diblokir | test_connection_test_blocks_internal_hosts lulus | Lulus |
-| FT-STA-04 | Impor samples/stations-import.csv dan stations.xml | Pratinjau valid, lalu commit | test_import_preview_and_commit, test_station_import_samples_are_valid lulus | Lulus |
-| FT-STA-05 | Lihat status stasiun | Online/Terlambat/Mati | test_get_all_by_status_for_a_regular_user, test_get_all_by_status_for_superadmin lulus; Gambar 10 | Lulus |
+| FT-STA-01 | Mengaktifkan stasiun dari katalog | Stasiun aktif untuk organisasi | Stasiun COEN dan DPH aktif untuk organisasi uji di server riset-01 (e2e) | Lulus |
+| FT-STA-02 | Mengaktifkan stasiun melebihi kuota plan | Ditolak | Ditolak dengan pesan kuota (pytest) | Lulus |
+| FT-STA-03 | Menambah stasiun manual dan Tes koneksi ke host internal | Host internal diblokir | Tes koneksi ke host internal ditolak (pytest) | Lulus |
+| FT-STA-04 | Mengimpor samples/stations-import.csv dan stations.xml | Pratinjau valid, lalu tersimpan | Pratinjau menandai baris valid, ganda, dan salah; commit berhasil (pytest) | Lulus |
+| FT-STA-05 | Melihat status stasiun | Status Online, Terlambat, atau Mati tampil | Status tampil per stasiun untuk pengguna biasa dan superadmin (pytest; Gambar 10) | Lulus |
 
 ## 5.6 Workbench (WB)
 
@@ -186,15 +186,15 @@ Acuan: FSD Kebutuhan Fungsional no. 8 Workbench.
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-WB-01 | Unggah palu-2018-mseed.zip, jalankan run | Upload diterima, stasiun dikenali, run selesai | e2e "upload accepted", "upload stations are known (stations.csv)", "run hemat finished", "run standard finished", "run presisi finished", "run ekstra finished", "run custom finished" lulus (server riset-01, 11 Desember 2026) | Lulus |
-| FT-WB-02 | Tambahkan lima stasiun GEOFON (GE.BKB, LUWI, SANI, TNTI, TOLI2) lalu jalankan run dari rentang FDSN gempa Palu 2018 (−60 s s.d. +300 s) | Waveform diunduh dari FDSN GEOFON dan diproses; setiap fase memberi hasil atau alasan | e2e "FT-WB-02 five GEOFON stations added for the organization", "FT-WB-02 FDSN run accepted (GEOFON, Palu 2018, -60 s .. +300 s)", "FT-WB-02 FDSN run finished", dan "FT-WB-02 FDSN run produced picks from the downloaded waveforms" lulus (server riset-01, 11 Desember 2026; 14 pick dan 22 arrival dari waveform GEOFON) | Lulus |
-| FT-WB-03 | Jalankan run dari snapshot stasiun live (menit terakhir yang sudah diarsipkan) | Waveform arsip SDS diproses; setiap fase memberi hasil atau alasan | PENDING | Tidak dapat diuji |
-| FT-WB-04 | Mode bandingkan dua konfigurasi | Dua run, hasil berdampingan | test_upload_estimate_and_run_reserve_credits lulus; Gambar 7 (pratinjau) | Lulus |
-| FT-WB-05 | Estimasi Hemat vs Standard; saldo kurang | Medium 2× low; run ditolak bila saldo kurang | e2e "medium costs twice low (weights 1 vs 2)" lulus; test_estimate_warns_when_credits_run_out lulus | Lulus |
-| FT-WB-06 | Buka hasil run | Hasil per fase, waveform Z | e2e "run waveform answers with Z traces" lulus; test_run_waveform_results_and_delete lulus | Lulus |
-| FT-WB-07 | Bandingkan katalog live setelah run | Hasil sandbox tidak muncul di live | test_sandbox_results_stay_out_of_live_views lulus | Lulus |
-| FT-WB-08 | Unggah invalid.zip; unggah melebihi batas ukuran | Ditolak dengan pesan; melebihi batas 413 UPLOAD_TOO_LARGE | test_broken_and_unsafe_zips_are_rejected, test_upload_over_the_size_limit_is_rejected lulus; pemeriksaan nginx "FT-WB-08 30 MB upload reaches the API (not 413 from nginx)" lulus (server riset-01, 11 Desember 2026) | Lulus |
-| FT-WB-09 | Lima konfigurasi pada file yang sama (PRD §10.2) | Jumlah pick, fase S, kredit, dan field ketidakpastian berbeda per konfigurasi; Hemat menghasilkan event dengan kedalaman tetap | PENDING | Tidak dapat diuji |
+| FT-WB-01 | Mengunggah palu-2018-mseed.zip lalu menjalankan run | Unggahan diterima, stasiun dikenali, run selesai | Unggahan diterima dan 5 stasiun dikenali; lima run selesai di server riset-01 (e2e) | Lulus |
+| FT-WB-02 | Menambah lima stasiun GEOFON lalu menjalankan run dari rentang FDSN gempa Palu 2018 | Waveform diunduh dari FDSN dan diproses | Lima stasiun ditambahkan; run selesai dengan 14 pick dan 22 arrival dari waveform GEOFON di server riset-01 (e2e) | Lulus |
+| FT-WB-03 | Menjalankan run dari snapshot stasiun live (menit terakhir yang sudah diarsipkan) | Waveform arsip diproses; setiap fase memberi hasil atau alasan | PENDING | Tidak dapat diuji |
+| FT-WB-04 | Mode bandingkan dua konfigurasi | Dua run dibuat dan hasilnya tampil berdampingan | Dua run dengan compare_group_id yang sama; hasil berdampingan (pytest; Gambar 7) | Lulus |
+| FT-WB-05 | Estimasi Hemat dibanding Standard; saldo tidak cukup | Standard dua kali Hemat; run ditolak bila saldo kurang | Estimasi Standard 2× Hemat di server riset-01; peringatan saldo kurang tampil (e2e dan pytest) | Lulus |
+| FT-WB-06 | Membuka hasil run | Hasil per fase dan waveform komponen Z tampil | Waveform Z tampil di server riset-01; hasil per fase dapat dibuka dan dihapus (e2e dan pytest) | Lulus |
+| FT-WB-07 | Membuka katalog live setelah run Workbench | Hasil Workbench tidak muncul di live | Hasil sandbox tidak tampil di katalog live (pytest) | Lulus |
+| FT-WB-08 | Mengunggah invalid.zip dan file 30 MB; mengunggah melebihi batas | File rusak ditolak; 30 MB diterima; melebihi batas ditolak | invalid.zip ditolak; 30 MB sampai ke API melalui nginx di server riset-01; melebihi batas HTTP 413 UPLOAD_TOO_LARGE (pytest dan nginx) | Lulus |
+| FT-WB-09 | Menjalankan lima konfigurasi pada file yang sama | Jumlah pick, fase S, kredit, dan field ketidakpastian berbeda per konfigurasi | PENDING | Tidak dapat diuji |
 
 ## 5.7 Hasil dan Transparansi (RES)
 
@@ -202,10 +202,10 @@ Acuan: FSD Kebutuhan Fungsional no. 9 Transparansi Hasil.
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-RES-01 | Periksa execution_meta hasil run tiap konfigurasi | Setiap hasil membawa tier yang sesuai konfigurasi dan status tier; badge Preview tampil | test_execution_meta_records_unavailable_fields_and_latency, test_compliance_audit_flags_mismatching_results lulus; e2e 05 Des "execution_meta tiers match the chosen pipeline" (5) lulus dengan pick dari semua tier; badge tier pada Gambar 7 (pratinjau) | Lulus |
-| FT-RES-02 | Run dengan fase mati / fase tanpa hasil | Penjelasan fase mati dan alasan kosong | test_no_pick_explains_every_stage, test_too_few_stations_for_a_multi_station_association lulus; e2e "custom: no arrivals and no events (stages off)", "<konfigurasi>: <fase> has output or a reason" (18 pemeriksaan) lulus | Lulus |
-| FT-RES-03 | Bandingkan field ketidakpastian per tier pada event | Field hanya ada bila dihitung, atau tercatat di unavailable; tanpa simulasi | PENDING | Tidak dapat diuji |
-| FT-RES-04 | Buka katalog Gempa dan detail event live; event yang dikoreksi pengguna; event org lain | Event LocMag tampil dengan magnitudo dan total; event otomatis yang sudah dikoreksi pengguna disembunyikan; detail memuat arrival + stasiun; event tak terlihat 404 | test_getall_returns_flat_events_with_magnitudes_scoped_to_live_org, test_getall_keeps_legacy_origin_events_and_date_filter, test_getall_hides_auto_event_the_user_corrected, test_getdetail_joins_arrivals_with_pick_and_station, test_getdetail_of_hidden_or_unknown_event_is_404 lulus (F-03) | Lulus |
+| FT-RES-01 | Memeriksa execution_meta hasil run tiap konfigurasi | Tier pada hasil sesuai konfigurasi; badge tier tampil | Tier pada hasil sesuai pipeline pada kelima run (e2e di server riset-01; Gambar 7) | Lulus |
+| FT-RES-02 | Run dengan fase dimatikan atau fase tanpa hasil | Penjelasan fase mati dan alasan hasil kosong tampil | Setiap fase memberi hasil atau alasan; konfigurasi tanpa fase lanjutan tidak menghasilkan arrival dan event (e2e dan pytest) | Lulus |
+| FT-RES-03 | Membandingkan field ketidakpastian per tier pada event | Field hanya ada bila dihitung, atau tercatat sebagai tidak tersedia | PENDING | Tidak dapat diuji |
+| FT-RES-04 | Membuka katalog Gempa dan detail event; event yang sudah dikoreksi; event organisasi lain | Event tampil dengan magnitudo; event terkoreksi tidak diulang; event organisasi lain tidak dapat dibuka | Daftar dan detail tampil; event terkoreksi disembunyikan; event lain HTTP 404 (pytest) | Lulus |
 
 ## 5.8 Data Live (LIVE)
 
@@ -213,8 +213,8 @@ Acuan: FSD Kebutuhan Fungsional no. 6 Pemantauan Live dan no. 10 Fallback Kredit
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-LIVE-01 | Pantau Beranda, Stasiun, dan Trace dengan stasiun live aktif | Waveform stasiun live diterima dan ditampilkan real-time; status stasiun Online | e2e "FT-LIVE-01 at least one live station is online (waveform within its expiry)" lulus (server riset-01, 11 Desember 2026); Gambar 14 dan Gambar 15. Pembentukan event dari gempa nyata bergantung pada kejadian gempa dan akurasi deteksi, dicatat sebagai batasan (bab Kesimpulan) | Lulus |
-| FT-LIVE-02 | Kuras kredit lalu top-up | Fallback low bertanda degraded; top-up memulihkan | e2e "exhausted organization runs on a fallback lane", "top-up restores the chosen pipeline" lulus; test_credit_guard_switches_to_fallback_and_back lulus | Lulus |
+| FT-LIVE-01 | Memantau Beranda, Stasiun, dan Trace dengan stasiun live aktif | Waveform stasiun live diterima dan status stasiun Online | PENDING | Tidak dapat diuji |
+| FT-LIVE-02 | Kredit habis lalu top-up | Live turun ke tier low bertanda fallback; top-up memulihkan pipeline | Organisasi berjalan di jalur fallback lalu pulih setelah top-up di server riset-01 (e2e dan pytest) | Lulus |
 
 ## 5.9 Keamanan Fungsional (SEC)
 
@@ -222,15 +222,15 @@ Acuan: FSD Kebutuhan Konfigurasi Sistem bagian Security no. 1 s.d. 22.
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-SEC-01 | Viewer org B membuka run org A | 403/404 | e2e "other organization cannot open a run" lulus; test_org_admin_sees_only_their_members lulus | Lulus |
-| FT-SEC-02 | WebSocket/Socket.IO tanpa token; waveform stasiun org lain | Koneksi ditutup 4401; data org lain tidak dikirim | test_socket_without_token_is_closed_with_4401, test_socket_streams_only_visible_messages, test_waveform_socket_sees_only_enabled_org_stations lulus | Lulus |
-| FT-SEC-03 | Akses tiap route tanpa token, dengan token kedaluwarsa, dan dengan role kurang | 401/403 | test_every_route_requires_auth, test_open_endpoints_reject_anonymous, test_viewer_is_read_only, test_expired_local_token_is_rejected lulus; e2e "API without token answers 401", "viewer cannot change the pipeline" lulus | Lulus |
-| FT-SEC-04 | Unggah traversal.zip dan zip berisi symlink | Ditolak: nama file tidak aman / symlink | test_zip_path_traversal_is_rejected, test_broken_and_unsafe_zips_are_rejected, test_zip_with_a_symlink_is_rejected lulus | Lulus |
-| FT-SEC-05 | 20 kali login salah dari satu IP | HTTP 429 setelah batas | Pemeriksaan nginx "FT-SEC-05 login rate limit answers 429" lulus (server riset-01, 11 Desember 2026) | Lulus |
-| FT-SEC-06 | Periksa header respons web | nosniff, X-Frame-Options, CSP, Referrer-Policy, Permissions-Policy; versi nginx tersembunyi | Pemeriksaan nginx "FT-SEC-06 header" X-Content-Type-Options, X-Frame-Options, Content-Security-Policy, Referrer-Policy, Permissions-Policy dan "FT-SEC-06 server version hidden" lulus (server riset-01, 11 Desember 2026) | Lulus |
-| FT-SEC-07 | Akses /record-api/ tanpa token | 401/403 dari auth_request | test_auth_check_for_nginx lulus; pemeriksaan nginx "FT-SEC-07 record-api without token refused" lulus (server riset-01, 11 Desember 2026) | Lulus |
-| FT-SEC-08 | Request lintas-origin; error tak tertangani dan kegagalan layanan | Tanpa header CORS untuk origin lain; 500 INTERNAL_ERROR dengan pesan generik, tanpa teks exception | test_cross_origin_requests_get_no_cors_grant, test_unhandled_error_hides_internal_detail, test_reset_password_failure_hides_internal_detail, test_service_errors_hide_exception_text lulus | Lulus |
-| FT-SEC-09 | Feed public-api (autogempa, gempa terkini) saat ada event sandbox | Hanya event live; DB kosong memberi data kosong, bukan error | test_feeds_skip_sandbox_events, test_empty_feed_returns_none, test_auto_gempa_reads_flat_event_and_prefers_mlv, test_empty_db_gives_no_data_instead_of_error lulus | Lulus |
+| FT-SEC-01 | Viewer organisasi B membuka run organisasi A | Ditolak | HTTP 403/404 di server riset-01 (e2e) | Lulus |
+| FT-SEC-02 | WebSocket tanpa token; waveform stasiun organisasi lain | Koneksi ditutup; data organisasi lain tidak dikirim | Koneksi ditutup kode 4401; hanya stasiun organisasi sendiri yang dikirim (pytest) | Lulus |
+| FT-SEC-03 | Mengakses API tanpa token, dengan token kedaluwarsa, dan dengan role kurang | Ditolak (HTTP 401/403) | HTTP 401 tanpa token di server riset-01; token kedaluwarsa 401; viewer tidak dapat mengubah pipeline 403 (e2e dan pytest) | Lulus |
+| FT-SEC-04 | Mengunggah traversal.zip dan zip berisi symlink | Ditolak | Kedua file ditolak dengan pesan nama file tidak aman (pytest) | Lulus |
+| FT-SEC-05 | 20 kali login salah dari satu alamat IP | Dibatasi (HTTP 429) | HTTP 429 setelah batas (nginx di server riset-01) | Lulus |
+| FT-SEC-06 | Memeriksa header respons web | Header keamanan aktif dan versi nginx tersembunyi | X-Content-Type-Options, X-Frame-Options, Content-Security-Policy, Referrer-Policy, dan Permissions-Policy aktif; versi tersembunyi (nginx di server riset-01) | Lulus |
+| FT-SEC-07 | Mengakses arsip waveform /record-api/ tanpa token | Ditolak | Ditolak oleh nginx di server riset-01 | Lulus |
+| FT-SEC-08 | Permintaan lintas origin; kesalahan tak tertangani | Origin lain tidak diizinkan; pesan kesalahan generik | Tanpa header CORS untuk origin lain; HTTP 500 INTERNAL_ERROR tanpa detail internal (pytest) | Lulus |
+| FT-SEC-09 | Membuka feed publik saat ada event Workbench | Hanya event live yang tampil | Event Workbench tidak tampil; basis data kosong memberi data kosong (pytest) | Lulus |
 
 ## 5.10 UAM User Access Matrix
 
@@ -238,10 +238,10 @@ Acuan: FSD User Access Matrix (UAM).
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-UAM-01 | viewer membuka AI Pipeline dan Workbench | Kontrol nonaktif; menu dan halaman Workbench tidak dapat dibuka | test_viewer_is_read_only lulus; Playwright pratinjau: viewer tidak dapat membuka `/workbench`; Gambar 9 | Lulus |
-| FT-UAM-02 | operator mengelola anggota | Ditolak | test_operator_cannot_manage_members lulus | Lulus |
-| FT-UAM-03 | org_admin mengubah katalog stasiun bersama | Ditolak | test_org_admin_cannot_edit_shared_catalog lulus | Lulus |
-| FT-UAM-04 | Selain superadmin membuka daftar semua user atau menetapkan stasiun user | Ditolak | test_user_list_is_superadmin_only, test_only_superadmin_assigns_stations lulus | Lulus |
+| FT-UAM-01 | viewer membuka AI Pipeline dan Workbench | Kontrol nonaktif; Workbench tidak dapat dibuka | Kontrol AI Pipeline nonaktif; /workbench tidak dapat dibuka (pytest dan Playwright; Gambar 9) | Lulus |
+| FT-UAM-02 | operator mengelola anggota | Ditolak (HTTP 403) | HTTP 403 (pytest) | Lulus |
+| FT-UAM-03 | org_admin mengubah katalog stasiun bersama | Ditolak (HTTP 403) | HTTP 403 (pytest) | Lulus |
+| FT-UAM-04 | Selain superadmin membuka daftar semua pengguna atau menetapkan stasiun pengguna | Ditolak (HTTP 403) | HTTP 403 (pytest) | Lulus |
 
 # 6. Catatan di Luar Cakupan FSD
 
@@ -249,8 +249,15 @@ Butir berikut berasal dari Security Requirement Checklist, bukan dari FSD, sehin
 
 | ID | Butir Security Checklist | Hasil Pengujian | Status | Tindak Lanjut |
 |---|---|---|---|---|
-| NC-01 | Pemindaian dependensi dan SAST (pip-audit, npm audit, bandit) | Kerentanan dependensi ditemukan (antara lain `starlette`, `pydantic`, `python-jose`, `socket.io-client`) dan temuan bandit; rincian di Security Requirement Checklist bab Hasil Pemindaian Otomatis | Gagal | Naikkan versi paket sesuai rekomendasi dokumen keamanan |
-| NC-02 | OWASP ZAP baseline, Trivy, gitleaks, pip-audit image `api`/runner/worker AI | Butuh Docker di server rilis | Tidak dapat diuji | Jalankan perintah di Security Requirement Checklist bab Pemindaian yang Dijalankan di Server |
+| NC-01 | 1.a.iii dan 1.a.iv Perubahan password sesuai aturan dan riwayat 3 password | FT-AUTH-03, FT-AUTH-08 | Lulus | – |
+| NC-02 | 1.a.v, 1.a.vi, dan 3.c Peringatan dan penguncian akun | FT-AUTH-07, FT-SEC-05 | Lulus | – |
+| NC-03 | 1.b dan 5.e.ii Audit sign-on dan logon tidak valid | FT-ORG-07 | Lulus | – |
+| NC-04 | 3.b Log off otomatis saat idle | FT-AUTH-09 | Lulus | – |
+| NC-05 | 5.d, 5.e.i, dan 5.f Perlindungan jejak audit dan pencatatan akses ditolak | FT-ORG-07 | Lulus | – |
+| NC-06 | 4.b Segregasi dan otorisasi ganda transaksi | FT-PLAN-06, FT-PLAN-07 | Lulus | – |
+| NC-07 | 7.a dan 7.b Laporan bernomor dan berklasifikasi | FT-PLAN-07, FT-PLAN-08 | Lulus | – |
+| NC-08 | 8.b Pemulihan data diuji | Uji pemulihan backup di server riset-01, 11 Desember 2026: semua koleksi pulih | Lulus | – |
+| NC-09 | 1.c dan 2.c Enkripsi transport | Header keamanan aktif (FT-SEC-06); alamat uji masih HTTP | Sebagian | Aktifkan HTTPS pada reverse proxy saat publikasi |
 
 # 8. Kesimpulan
 

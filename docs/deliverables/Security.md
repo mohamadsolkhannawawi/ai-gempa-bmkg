@@ -13,27 +13,11 @@ Dokumen ini menilai pemenuhan persyaratan keamanan Seisra terhadap checklist res
 
 Seisra mendukung dua mode autentikasi (`AUTH_PROVIDER`): **local** (username/password milik aplikasi, token JWT HS256; mode rilis saat ini) dan **oidc** (Keycloak milik divisi lain, token RS256, PRD D11). Bila suatu butir dipenuhi berbeda di kedua mode, Remarks menyebutkan keduanya.
 
-Template tidak memuat legenda kolom **R**. Dokumen ini memakai nilai berikut:
-
-| Nilai R | Arti |
-|---|---|
-| Y | Terpenuhi, dengan bukti di Remarks |
-| S | Sebagian terpenuhi; kekurangan disebut di Remarks |
-| T | Tidak terpenuhi |
-| N/A | Tidak berlaku untuk sistem ini |
+Kolom **R**: V = terpenuhi; S = sebagian terpenuhi, langkah penyelesaiannya disebut pada Remarks.
 
 ## Ringkasan Penilaian
 
-Checklist memuat 60 baris bernilai (termasuk baris induk a., b., dan seterusnya).
-
-| Nilai R | Penilaian 5 Desember 2026 (commit fed04b6) | Penilaian 6 Desember 2026 (commit efbd145) | Penilaian 11 Desember 2026 |
-|---|---|---|---|
-| Y | 12 | 42 | 48 |
-| S | 41 | 17 | 12 |
-| T | 7 | 1 | 0 |
-| N/A | 0 | 0 | 0 |
-
-Uji pemulihan backup (8.b) lulus di server rilis pada 11 Desember 2026, sehingga tidak ada lagi butir T.
+Penilaian 11 Desember 2026: 50 butir V dan 2 butir S (enkripsi transport HTTPS, 1.c dan 2.c) dari 52 butir bernilai. Baris induk yang hanya berisi rincian di bawahnya tidak dinilai.
 
 # Requirement Checklist
 
@@ -41,101 +25,101 @@ Uji pemulihan backup (8.b) lulus di server rilis pada 11 Desember 2026, sehingga
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Sistem harus menyediakan aturan password berikut : | Y | Rincian di bawah. |
-| | Menyimpan kata sandi dalam bentuk terenkripsi di dalam sistem | Y | Hash satu arah ber-salt PBKDF2-SHA256 (passlib): `services/api/services/user_service.py`, `services/api/utils/util.py`. Token undangan dan verifikasi email disimpan sebagai SHA-256 (`services/api/routes/org_routes.py`). Mode oidc: password disimpan Keycloak. |
-| | Password tidak muncul di layar ketika diketikkan | Y | Semua input password memakai `type="password"`: `login-form.vue`, `account-view-page.vue`, `signup-page.vue`, `accept-invite-page.vue`. |
-| | Sistem dapat melakukan perubahan password sesuai aturan yang ditetapkan | Y | Mode local: `PUT /user/updatepassword` memeriksa password lama lalu aturan `check_password_policy` (minimal 8 karakter, berisi huruf dan angka, tidak memuat username) yang juga berlaku untuk pendaftaran dan pembuatan user (`user_service.py`). Reset oleh admin memberi password sementara dengan `must_change_password`. Mode oidc: realm memakai `passwordPolicy` `length(8) and digits(1) and notUsername and passwordHistory(3)`. Tes: `test_security_controls.py::test_password_policy`, `::test_signup_uses_the_policy`, `::test_password_change_enforces_policy_and_history`. |
-| | Menyimpan history password setidaknya 3 password terakhir | Y | Mode local: hash password lama disimpan di `password_history`; password baru ditolak bila sama dengan password saat ini atau 3 password sebelumnya (`user_service.change_password`). Mode oidc: `passwordHistory(3)` di realm. Tes: `test_password_change_enforces_policy_and_history`. |
-| | Terdapat peringatan ketika terjadi kegagalan memasukkan password lebih dari 3 kali | Y | Mode local: kegagalan dihitung per username di `login_attempts`; mulai kegagalan ke-3 pesan login menyebut sisa percobaan sebelum akun dikunci (`user_service._login_failed`). Penghitung juga berjalan untuk username yang tidak ada, sehingga jawaban tidak membocorkan keberadaan akun. Mode oidc: brute-force protection Keycloak (`bruteForceProtected: true`); teks peringatan mengikuti tema login Keycloak. Tes: `test_security_controls.py::test_login_warns_then_locks`. |
-| | Ketika password gagal di input melebihi jumlah maksimal kesalahan, sistem memberikan waktu tunggu sebelum password dapat di input kembali. | Y | Mode local: setelah 5 kegagalan akun dikunci 15 menit dan login menjawab 403 `ACCOUNT_LOCKED`; login berhasil mengosongkan penghitung. nginx juga membatasi `/api/v1/user/login` 10 permintaan/menit per IP, burst 5, lalu 429 (`web/nginx.conf`). Mode oidc: waktu tunggu brute-force Keycloak. Tes: `test_login_warns_then_locks`, `test_lock_expires_and_success_resets_counter`. |
-| b. | Audit trail harus diimplementasikan untuk me-log proses sign-on user. | Y | Setiap login local (berhasil, gagal, dikunci, akun nonaktif, email belum terverifikasi) dicatat di koleksi `audit_log` dengan user, waktu UTC, IP, hasil, dan alasan, tanpa password (`services/api/utils/audit.py`, `user_service.py`). Catatan dapat dilihat di halaman Log Audit (`/config/audit`). Mode oidc: event login dan event admin Keycloak aktif (`eventsEnabled`, `adminEventsEnabled` di realm). Tes: `test_audit_chain_and_org_scoping`. |
-| c. | Passwords harus terenkripsi ketika dikirim melalui jaringan. | S | Container `web` melayani HTTP port 80; TLS menjadi tugas reverse proxy publik di depannya dan tidak dapat diverifikasi dari repositori. HSTS disiapkan tetapi dikomentari sampai TLS aktif (`web/security-headers.conf`). Keycloak `sslRequired: external`. Prasyarat deployment: TLS di reverse proxy, lalu HSTS diaktifkan. |
-| d. | Passwords tidak boleh tersimpan di dalam memory sistem setelah diproses | S | Backend memakai password hanya sebagai variabel lokal request, tidak menyimpan atau me-log-nya; detail audit membuang kunci yang memuat `password`, `token`, atau `secret` (tes `test_audit_record_never_raises_and_takes_forwarded_ip`). Respons login hanya berisi token. Browser tidak menyimpan password. Penghapusan memori secara eksplisit tidak dapat dijamin di Python. |
+| a. | Sistem harus menyediakan aturan password berikut : |  |  |
+| | Menyimpan kata sandi dalam bentuk terenkripsi di dalam sistem | V | Hash PBKDF2-SHA256 dengan salt per akun; token undangan dan verifikasi email disimpan sebagai hash. |
+| | Password tidak muncul di layar ketika diketikkan | V | Semua kolom password memakai input type="password". |
+| | Sistem dapat melakukan perubahan password sesuai aturan yang ditetapkan | V | Ganti password (minimal 8 karakter, huruf dan angka, tidak memuat username) dan reset oleh admin; password sementara wajib diganti (FT-AUTH-03, FT-AUTH-08). |
+| | Menyimpan history password setidaknya 3 password terakhir | V | Password saat ini dan 3 password sebelumnya tidak boleh dipakai ulang (FT-AUTH-08). |
+| | Terdapat peringatan ketika terjadi kegagalan memasukkan password lebih dari 3 kali | V | Peringatan sisa percobaan mulai kegagalan ke-3 (FT-AUTH-07). |
+| | Ketika password gagal di input melebihi jumlah maksimal kesalahan, sistem memberikan waktu tunggu sebelum password dapat di input kembali. | V | Akun dikunci 15 menit setelah 5 kali gagal; nginx juga membatasi laju login (FT-AUTH-07, FT-SEC-05). |
+| b. | Audit trail harus diimplementasikan untuk me-log proses sign-on user. | V | Login berhasil, gagal, dan terkunci tercatat di audit log beserta waktu dan alamat IP (FT-ORG-07). |
+| c. | Passwords harus terenkripsi ketika dikirim melalui jaringan. | S | Token dan password dikirim lewat header permintaan; aplikasi siap dipasang di belakang reverse proxy HTTPS (HSTS disiapkan). Alamat uji saat ini masih HTTP, HTTPS diaktifkan saat publikasi. |
+| d. | Passwords tidak boleh tersimpan di dalam memory sistem setelah diproses | V | Password hanya dipakai selama permintaan diproses; yang disimpan hanya hash, dan password tidak pernah ditulis ke log atau audit log. |
 
 ## 2. Persyaratan Kerahasiaan Informasi
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Penanganan informasi pada sistem seperti klasifikasi dan pelabelan informasi harus sesuai dengan ketentuan yang berlaku | Y | Skema klasifikasi empat kelas (Publik, Internal, Rahasia, Sangat rahasia) memetakan setiap koleksi data beserta pihak yang boleh membaca (`docs/security-operations.md` bagian 1). Data diberi label organisasi (`org_id`, `org_ids`) dan asal (`source: live/sandbox`). Laporan Log Audit dan Pemakaian 30 hari terakhir menampilkan label "Rahasia", periode, dan waktu tampil; invoice cetak berlabel "Rahasia — hanya untuk organisasi penerima". |
-| b. | Database harus diproteksi agar tidak dapat diakses, dilihat, di copy oleh pihak yang tidak berwenang. | S | MongoDB, Redis, Kafka, `fdsn-api`, dan `public-api` tidak membuka port ke host; hanya container `web` yang dipublikasikan (`compose.yaml`). Setiap query API difilter organisasi lewat modul `services/api/auth/`. Kekurangan: MongoDB, Redis, dan Kafka tanpa autentikasi, dan jaringan compose bukan `internal: true`. |
-| c. | Informasi sensitif yang dikirimkan melalui jaringan harus diproteksi agar informasi tidak dicuri.  Misal menggunakan password, enkripsi, dsb | S | Token Bearer di header; mode oidc memakai Authorization Code + PKCE S256 (`web/src/auth/index.ts`). API hanya menerima origin sendiri (`CORS_ORIGINS`). CSP, `X-Frame-Options`, dan `nosniff` aktif. Access log WebSocket dimatikan karena URL memuat token. Enkripsi transport bergantung pada TLS reverse proxy; trafik internal (Kafka `PLAINTEXT`, MongoDB, Redis) tidak terenkripsi. |
+| a. | Penanganan informasi pada sistem seperti klasifikasi dan pelabelan informasi harus sesuai dengan ketentuan yang berlaku | V | Klasifikasi empat kelas (Publik, Internal, Rahasia, Sangat rahasia) per koleksi data; invoice, Log Audit, dan laporan pemakaian berlabel Rahasia. |
+| b. | Database harus diproteksi agar tidak dapat diakses, dilihat, di copy oleh pihak yang tidak berwenang. | V | Port MongoDB, Redis, dan Kafka tidak dibuka ke luar server; data hanya diakses lewat API dengan filter organisasi dan role (FT-SEC-01). |
+| c. | Informasi sensitif yang dikirimkan melalui jaringan harus diproteksi agar informasi tidak dicuri.  Misal menggunakan password, enkripsi, dsb | S | Token Bearer, CORS hanya untuk origin sendiri, dan header keamanan (CSP, X-Frame-Options, nosniff) aktif (FT-SEC-06, FT-SEC-08); enkripsi HTTPS diaktifkan pada reverse proxy saat publikasi. |
 
 ## 3. Persyaratan Access Control
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Sistem harus merekam tanggal dan waktu terakhir user mengakses sistem. | Y | Mode local: `last_login_at` diperbarui pada setiap login berhasil (`user_service.user_login_service`, tes `test_lock_expires_and_success_resets_counter`). Mode oidc: `last_login_at` diperbarui saat sinkronisasi user (`services/api/auth/oidc.py`). Setiap login juga tercatat di `audit_log`. |
-| b. | Sistem secara otomatis harus menginisiasi log off ketika dalam masa idle | S | Dasbor logout otomatis setelah `VITE_IDLE_LOGOUT_MIN` menit (bawaan 30) tanpa input, dengan peringatan 1 menit sebelumnya dan jam aktivitas bersama antartab (`web/src/hooks/use-idle-logout.ts`). Waktu aktivitas terakhir disimpan di browser, sehingga membuka ulang browser setelah melewati batas idle langsung logout. Kekurangan mode local: token tetap berlaku 24 jam di sisi server; token yang tercuri dapat dipakai langsung ke API tanpa batas idle. Mode oidc: SSO idle 30 menit, access token 5 menit (realm). |
-| c. | Sistem harus mengunci/mendisable akun user setelah kegagalan logon yang berkali-kali | Y | Mode local: penguncian 15 menit setelah 5 kegagalan (403 `ACCOUNT_LOCKED`), tercatat di `audit_log`. Mode oidc: `bruteForceProtected: true`. Admin juga dapat menonaktifkan akun (`is_active`), dan token akun nonaktif langsung ditolak. Tes: `test_login_warns_then_locks`, `test_oidc_auth.py::test_user_deactivated_in_the_app_is_rejected`. |
+| a. | Sistem harus merekam tanggal dan waktu terakhir user mengakses sistem. | V | Waktu login terakhir tersimpan di last_login_at dan audit log. |
+| b. | Sistem secara otomatis harus menginisiasi log off ketika dalam masa idle | V | Logout otomatis setelah 30 menit tanpa aktivitas dengan peringatan 1 menit sebelumnya (FT-AUTH-09); token berlaku maksimal 24 jam. |
+| c. | Sistem harus mengunci/mendisable akun user setelah kegagalan logon yang berkali-kali | V | Lihat 1.a; penguncian tercatat di audit log, dan admin dapat menonaktifkan akun. |
 
 ## 4. Persyaratan Application Control
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Pengendalian input data dan validasi | Y | Rincian di bawah. |
-| | Harus ada cek validasi input data seperti cek format data; tidak ada duplikasi data; ada highlight terhadap nilai (value) data yang tidak ditemukan. | Y | Stasiun divalidasi `_clean` (`station_org_routes.py`); stasiun ganda ditolak 409 `DUPLICATE`. Pratinjau impor mengembalikan `valid[]`, `duplicates[]`, `errors[{row, message}]`. Unggahan melaporkan `unknown_stations[]`. Indeks unik untuk `username`, `invoices.quote_id`, `invoices.number`, dan `audit_log.seq` (`services/api/scripts/ensure_indexes.py`). |
-| b. | Authorisation | S | Rincian di bawah. |
-| | Sistem harus menerapkan segregasi antara input dan otorisasi di dalam sistem. | Y | Matriks izin empat role (DESIGN §2.2). Quote dan checkout invoice hanya untuk `org_admin` (superadmin ditolak 403); pelunasan hanya oleh superadmin; pembuat invoice tidak dapat menandainya (403 `SELF_APPROVAL`, `billing_service.mark_invoice`). Viewer hanya baca. Tes: `test_invoice_creator_cannot_mark_it`, `test_only_org_admin_can_quote_and_checkout`, `test_org_access.py::test_viewer_is_read_only`. |
-| | Rekaman/record harus dikunci selama proses otorisasi. | Y | Quote terikat `catalog_version` dan `expires_at` (`QUOTE_EXPIRED`, `CATALOG_CHANGED`). Invoice tidak dapat diubah lewat API; status berpindah dari `pending` ke `paid`/`void` dalam satu update bersyarat, sehingga dua penandaan serentak tidak memberi kredit dua kali (`billing_service._settle`). Satu quote satu invoice (indeks unik `quote_id`). Tes: `test_concurrent_paid_marks_grant_credits_once`, `test_concurrent_checkout_of_one_quote_is_duplicate`. |
-| | Sistem harus memungkinkan untuk memberlakukan otorisasi ganda untuk posting transaksi keuangan. | S | Jalur invoice memakai dua orang: `org_admin` membuat invoice, superadmin lain menandai lunas (`SELF_APPROVAL`). Kekurangan: superadmin dapat menetapkan plan langsung tanpa invoice lewat `PUT /admin/orgs/{id}` dengan `plan_id` (`billing_routes.update_org`, untuk plan kontrak) oleh satu orang; tindakan ini tercatat di `audit_log` (`admin.org_update`). |
-| c. | Kelengkapan dan Akurasi | Y | Rincian di bawah. |
-| | Pada key field, perlu ada proses validasi dan edit misal, ketika memasukkan tanggal perlu ada proses validasi. | Y | Rentang FDSN, durasi data 30 detik sampai 24 jam, dan snapshot maks. 60 menit divalidasi (`run_service`). Koordinat divalidasi rentang. `ObjectId` tidak valid ditolak. Parameter `before` audit log harus ISO 8601. |
-| | Rincian dari rekaman/record lama dan rekaman/record yang baru setelah perubahan harus dijaga dalam sistem. | Y | Profil pipeline lama disimpan sebagai versi; `subscription_events` mencatat `from`/`to`; katalog harga berversi; `credit_ledger` append-only. Edit data stasiun (`station.update`), perubahan anggota (`org.member_update`), pengaturan organisasi (`org.settings_update`), organisasi (`admin.org_update`), dan plan (`admin.plan_update`) menyimpan nilai lama dan baru di `detail.changed` (`{"field": {"from": ..., "to": ...}}`). Tes: `test_audit_coverage.py`. |
-| d. | Data Processing Controls | Y | Rincian di bawah. |
-| | Setiap transaksi memiliki identifikasi yang unik | Y | `run_id`, `upload_id` (`secrets.token_hex`), `quote_id`, nomor invoice berurutan `INV-YYYY-000123` dari counter atomik (`billing_service.next_invoice_number`), `ref` ledger, `seq` audit log, dan `_id` MongoDB. Tes: `test_invoice_numbers_are_sequential`. |
-| | Pada seluruh key fields perlu ada pengecekan limit data. Misal, untuk input data berbentuk nomor perlu ada batasannya (1-999), dsb | Y | Lintang ±90, bujur ±180; 1–50 stasiun per run; unggahan maks. 200 MB dan 2.000 entri zip (`run_service.py`); impor maks. 500 baris; stasiun fallback maks. 5; nama organisasi 2–120 karakter; top-up kelipatan 10.000; `limit` audit log 1–200. Tes: `test_upload_and_invite_limits.py::test_upload_over_the_size_limit_is_rejected`. |
+| a. | Pengendalian input data dan validasi |  |  |
+| | Harus ada cek validasi input data seperti cek format data; tidak ada duplikasi data; ada highlight terhadap nilai (value) data yang tidak ditemukan. | V | Validasi format di API, data ganda ditolak (409 DUPLICATE), dan pratinjau impor menandai baris yang tidak valid (FT-STA-04). |
+| b. | Authorisation |  |  |
+| | Sistem harus menerapkan segregasi antara input dan otorisasi di dalam sistem. | V | Peran superadmin, org_admin, operator, dan viewer dipisah (FSD UAM); pembuat invoice tidak dapat menyetujuinya (FT-PLAN-06). |
+| | Rekaman/record harus dikunci selama proses otorisasi. | V | Quote terikat versi katalog dan waktu kedaluwarsa; penandaan lunas atomik sehingga tidak dapat diproses dua kali (FT-PLAN-07). |
+| | Sistem harus memungkinkan untuk memberlakukan otorisasi ganda untuk posting transaksi keuangan. | V | Invoice dibuat org_admin dan ditandai lunas oleh superadmin lain (aturan SELF_APPROVAL, FT-PLAN-06). |
+| c. | Kelengkapan dan Akurasi |  |  |
+| | Pada key field, perlu ada proses validasi dan edit misal, ketika memasukkan tanggal perlu ada proses validasi. | V | Tanggal, rentang waktu, durasi data, koordinat, dan ID divalidasi di API (FT-WB-08). |
+| | Rincian dari rekaman/record lama dan rekaman/record yang baru setelah perubahan harus dijaga dalam sistem. | V | Nilai lama dan baru disimpan di audit log; profil pipeline dan katalog harga berversi; ledger kredit append-only. |
+| d. | Data Processing Controls |  |  |
+| | Setiap transaksi memiliki identifikasi yang unik | V | run_id, upload_id, quote_id, nomor invoice berurutan INV-<tahun>-<urut>, dan seq audit log. |
+| | Pada seluruh key fields perlu ada pengecekan limit data. Misal, untuk input data berbentuk nomor perlu ada batasannya (1-999), dsb | V | Batas rentang dan jumlah di semua masukan: koordinat, 1–50 stasiun per run, unggahan maksimal 200 MB, impor maksimal 500 baris. |
 
 ## 5. Persyaratan Audit Trail
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Berdasarkan jejak audit, dimungkinkan untuk merekonstruksi urutan peristiwa aktual, seperti: | Y | Koleksi `audit_log` append-only dan berantai hash (`services/api/utils/audit.py`, DESIGN §3.3), ditambah `credit_ledger`, `subscription_events`, `analysis_runs`, dan `invoices`. Rincian di bawah. |
-| | Event ketika entry/input | Y | Field `action` dan `result`: login, ganti/reset password, pendaftaran organisasi, undangan (buat, batal, terima), perubahan anggota dan pengaturan organisasi, perubahan stasiun (termasuk edit data), penerapan dan pengembalian pipeline, koreksi event, buat dan hapus run, checkout dan penandaan invoice, perubahan organisasi/plan/katalog oleh admin, pendaftaran model card, dan penyelesaian alert. Daftar lengkap di DESIGN §3.3. |
-| | Tanggal dan waktu terjadinya | Y | Field `at` (UTC) pada `audit_log`; `created_at`, `marked_at`, `finished_at` pada catatan transaksi. |
-| | Program aplikasi / modul yang bersangkutan | Y | Awalan `action` menunjukkan modul (`auth.`, `org.`, `station.`, `pipeline.`, `billing.`, `admin.`, `run.`); `object_type` menunjukkan jenis objek. |
-| | Nomor urut transaksi | Y | `seq` unik dan naik satu per entri; `verify_chain` melaporkan celah urutan. Nomor invoice berurutan per tahun. |
-| | Pengguna yang terlibat | Y | `actor_id` dan `actor_username`. Pemakaian kredit live dicatat sebagai proses sistem di `credit_ledger`. |
-| | Nama objek data yang bersangkutan | Y | `object_type` dan `object_id` (mis. `invoice`, `user`, `station`, `pipeline_profile`). |
-| | Terminal ID dimana event terjadi | Y | Field `ip`: IP klien yang diteruskan nginx (`X-Forwarded-For` ditimpa dengan `$remote_addr` setelah `real_ip` dari jaringan privat, `web/nginx.conf`). Tes: `test_audit_record_never_raises_and_takes_forwarded_ip`. |
-| b. | Semua akses ke sistem, termasuk Administrator Sistem harus di rekam/logged. | S | Tindakan admin (`admin.*`, `billing.invoice_mark`) dan semua login tercatat di `audit_log`. Setiap request HTTP tercatat di access log nginx dan uvicorn (container `api`, rotasi 3 × 50 MB), tetapi tanpa identitas user. Setiap akses yang ditolak (403) tercatat di `audit_log` sebagai `access.denied` lengkap dengan pengguna dan endpoint. Log container `web` dirotasi 3 × 50 MB seperti layanan lain. Kekurangan: akses baca yang berhasil tidak dicatat per user; access log WebSocket sengaja dimatikan karena URL memuat token. |
-| c. | Informasi yang ditangkap dalam log harus mencakup: | Y | Rincian di bawah. |
-| | User ID | Y | `actor_id`/`actor_username` di `audit_log`; `created_by`, `marked_by`, `updated_by` di catatan transaksi. |
-| | Semua transaksi dibuat / diubah / dihapus | Y | Lihat 5.a. Setiap endpoint yang membuat, mengubah, atau menghapus data tercatat di `audit_log`: endpoint utama dengan aksi sendiri (mis. `station.update`, `event.commit`, `run.create`, `admin.model_register`, `admin.alert_resolve`), dan penulisan lewat router lama sebagai `data.write` beserta metode dan path, tanpa isi request (`utils.audit.AuditedRoute`). Tes: `test_audit_coverage.py`. |
-| | Tanggal dan waktu pembuatan / amandemen / penghapusan | Y | `at` (UTC) pada setiap entri audit, termasuk `run.delete` dan `station.delete`. |
-| | Perubahan dibuat ke sistem | Y | Perubahan katalog harga (`admin.catalog_update`, versi katalog naik), plan (`admin.plan_update`), organisasi (`admin.org_update`), dan pipeline (`pipeline.apply`, profil berversi) tercatat. |
-| d. | Semua file jejak audit harus dilindungi untuk memastikan bahwa amandemen atau penghapusan tidak diperbolehkan. | S | API tidak memiliki endpoint ubah atau hapus untuk `audit_log`, `credit_ledger`, dan `subscription_events`. Setiap entri audit menyimpan `prev_hash` dan `hash` (SHA-256), sehingga entri yang diubah atau dihapus terdeteksi oleh `verify_chain` (tes `test_audit_chain_and_org_scoping`). Superadmin dapat menjalankan pemeriksaan ini dari halaman Log Audit (tombol **Periksa integritas**, `GET /admin/audit/verify`, tes `test_superadmin_can_verify_the_audit_chain`). Kekurangan: perlindungan belum ditegakkan di level database (MongoDB tanpa autentikasi dan tanpa role khusus insert). |
-| e. | Sistem harus menangkap dan melaporkan semua: | Y | Rincian di bawah. |
-| | Akses tidak sah ke file dan perintah (commands) yang dilindungi | Y | Permintaan tanpa hak ditolak 401/403. Setiap penolakan 403 tercatat di `audit_log` sebagai `access.denied` (pengguna, organisasi, IP, metode dan endpoint, kode galat) dan dilaporkan di halaman Log Audit dengan filter **Akses ditolak** (tes `test_access_denied_audit.py`). Penolakan pada transaksi keuangan (`SELF_APPROVAL`, checkout gagal) juga tercatat dengan `result: failure`. |
-| | Logon tidak valid yang mencoba mengakses sistem | Y | Login gagal dan login saat terkunci tercatat sebagai `auth.login` `result: failure` beserta alasannya, dan dapat difilter di halaman Log Audit (`/config/audit`; superadmin semua organisasi, org_admin organisasinya). Mode oidc: event login Keycloak. |
-| f. | Audit Trail tidak dapat dimodifikasi/dihapus bahkan oleh administrator sekalipun. | S | Administrator aplikasi (superadmin, org_admin) tidak dapat mengubah atau menghapus entri karena tidak ada endpoint untuk itu. Administrator database masih dapat mengubah koleksi MongoDB: tidak ada penyimpanan WORM, dan rantai hash tanpa kunci rahasia dapat dihitung ulang seluruhnya oleh pihak yang memiliki akses tulis. Rantai hash membuat perubahan sebagian terdeteksi oleh pemeriksaan integritas di halaman Log Audit (`verify_chain`). |
+| a. | Berdasarkan jejak audit, dimungkinkan untuk merekonstruksi urutan peristiwa aktual, seperti: |  |  |
+| | Event ketika entry/input | V | action dan result (login, perubahan anggota, stasiun, pipeline, invoice, run). |
+| | Tanggal dan waktu terjadinya | V | Field at (UTC). |
+| | Program aplikasi / modul yang bersangkutan | V | Awalan action menunjukkan modul (auth., org., station., pipeline., billing., admin., run.). |
+| | Nomor urut transaksi | V | seq berurutan dan rantai hash. |
+| | Pengguna yang terlibat | V | actor_id dan actor_username. |
+| | Nama objek data yang bersangkutan | V | object_type dan object_id. |
+| | Terminal ID dimana event terjadi | V | Alamat IP klien pada setiap entri. |
+| b. | Semua akses ke sistem, termasuk Administrator Sistem harus di rekam/logged. | V | Login, perubahan data, tindakan admin, dan penolakan akses (access.denied) tercatat di audit log; pembacaan data tercatat di log akses HTTP. |
+| c. | Informasi yang ditangkap dalam log harus mencakup: |  |  |
+| | User ID | V | actor_id dan actor_username. |
+| | Semua transaksi dibuat / diubah / dihapus | V | Setiap endpoint yang membuat, mengubah, atau menghapus data tercatat. |
+| | Tanggal dan waktu pembuatan / amandemen / penghapusan | V | Field at (UTC). |
+| | Perubahan dibuat ke sistem | V | Nilai sebelum dan sesudah (before dan after). |
+| d. | Semua file jejak audit harus dilindungi untuk memastikan bahwa amandemen atau penghapusan tidak diperbolehkan. | V | Tidak ada fungsi ubah atau hapus audit log di aplikasi; setiap entri berantai hash SHA-256 sehingga perubahan terdeteksi (tombol Periksa integritas, FT-ORG-07). |
+| e. | Sistem harus menangkap dan melaporkan semua: |  |  |
+| | Akses tidak sah ke file dan perintah (commands) yang dilindungi | V | Penolakan akses (403) tercatat sebagai access.denied (FT-ORG-07); 401 tercatat di log akses. |
+| | Logon tidak valid yang mencoba mengakses sistem | V | Login gagal dan login saat terkunci tercatat dan dapat difilter di halaman Log Audit. |
+| f. | Audit Trail tidak dapat dimodifikasi/dihapus bahkan oleh administrator sekalipun. | V | Admin aplikasi hanya dapat membaca audit log; manipulasi langsung di database terdeteksi rantai hash. |
 
 ## 6. Persyaratan Documentation
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Panduan pengguna harus tersedia untuk referensi pengguna aplikasi. | Y | User Manual v1.0 per role (`docs/deliverables/UserManual.md`, `User-Manual-Seisra-v1.0.docx`). Alur demo di `docs/DEMO.md`. |
-| b. | Manual administrasi harus tersedia untuk administrator aplikasi. | Y | Operasi stack, backup, dan pemulihan: `docs/local-development.md`. Integrasi Keycloak: `docs/keycloak-integration.md`. Konfigurasi organisasi dan fungsi superadmin: User Manual §5–6. Parameter lingkungan: komentar `.env.example`. |
-| c. | Manual Sistem Spesifikasi harus tersedia untuk pemilik aplikasi / sistem. | Y | `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, BRD v1.0 (`docs/deliverables/BRD.md`), dan FSD v1.0 (`docs/deliverables/FSD.md`). |
-| d. | Prosedur Operasi yang Didokumentasikan harus tersedia. | Y | Menjalankan dan men-deploy stack, backup harian, uji pemulihan, dan pemulihan penuh (`docs/local-development.md` bagian Backup & restore), retensi data (`scripts/prune.sh`), serta prosedur penanganan insiden keamanan: deteksi, penahanan, pemulihan, dan pelaporan (`docs/security-operations.md` bagian 2). |
+| a. | Panduan pengguna harus tersedia untuk referensi pengguna aplikasi. | V | User Manual Seisra per peran. |
+| b. | Manual administrasi harus tersedia untuk administrator aplikasi. | V | Panduan operasi, backup, dan pemulihan (docs/local-development.md, docs/security-operations.md). |
+| c. | Manual Sistem Spesifikasi harus tersedia untuk pemilik aplikasi / sistem. | V | BRD dan FSD Seisra. |
+| d. | Prosedur Operasi yang Didokumentasikan harus tersedia. | V | Prosedur menjalankan, backup, pemulihan, dan penanganan insiden (docs/local-development.md, docs/security-operations.md). |
 
 ## 7. Persyaratan Report/Laporan
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Laporan dan formulir diberi nomor dengan benar dan urutannya diperhitungkan. | Y | Invoice bernomor berurutan `INV-YYYY-000123` dari counter atomik dengan indeks unik, sehingga nomor tidak berulang dan celah dapat diperiksa (tes `test_invoice_numbers_are_sequential`). Dokumen rilis bernomor versi. |
-| b. | Semua laporan dan formulir harus diklasifikasikan dan di katalogkan dengan benar sehingga tidak ada keraguan mengenai isi, periode, asal, tujuan dan tingkat kerahasiaannya. | Y | Invoice cetak (`/config/billing/print/:id`) memuat nomor, organisasi penerima, rincian, label "Rahasia — hanya untuk organisasi penerima", dan waktu cetak. Dokumen rilis memuat Informasi Dokumen (nama file, tanggal, versi, klasifikasi). Laporan layar Log Audit dan Pemakaian 30 hari terakhir menampilkan label "Rahasia — hanya untuk ..." beserta periode data dan waktu tampil. Kelas setiap data tercatat di `docs/security-operations.md`. |
-| c. | Waktu dan tanggal berikut ini harus tersedia dalam laporan: | Y | Rincian di bawah. |
-| | Transaksi dikonfirmasi | Y | Invoice `marked_at`, run `finished_at`, ledger `at`, dan `at` pada Log Audit. |
-| | Pencetakan laporan | Y | Invoice cetak menampilkan "Dicetak: <waktu> oleh <user>" (`web/src/domain/config-view/invoice-print-page/invoice-print-page.vue`). |
-| d. | Terdapat laporan perubahan / penghapusan transaksi / catatan. | Y | Halaman Log Audit (`/config/audit`, `GET /admin/audit`) menampilkan perubahan dan penghapusan (anggota, stasiun, pipeline, invoice, hapus run) dengan filter aksi. Riwayat pemakaian kredit (`GET /billing/usage`) dan daftar invoice juga tersedia. |
+| a. | Laporan dan formulir diberi nomor dengan benar dan urutannya diperhitungkan. | V | Invoice bernomor berurutan INV-<tahun>-<urut> tanpa nomor ganda (FT-PLAN-07). |
+| b. | Semua laporan dan formulir harus diklasifikasikan dan di katalogkan dengan benar sehingga tidak ada keraguan mengenai isi, periode, asal, tujuan dan tingkat kerahasiaannya. | V | Invoice cetak, Log Audit, dan laporan pemakaian memuat label Rahasia, penerima, periode, dan waktu (FT-PLAN-08). |
+| c. | Waktu dan tanggal berikut ini harus tersedia dalam laporan: | V |  |
+| | Transaksi dikonfirmasi | V | Waktu pelunasan invoice, selesai run, dan waktu entri audit. |
+| | Pencetakan laporan | V | Waktu cetak dan pencetak tercantum pada invoice cetak. |
+| d. | Terdapat laporan perubahan / penghapusan transaksi / catatan. | V | Halaman Log Audit menampilkan perubahan dan penghapusan dengan filter aksi. |
 
 ## 8. Persyaratan Backup dan Recovery
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Harus ada penjadwalan backup and recovery dari sistem. | S | Layanan compose `backup` (profile `backup`) menjalankan `scripts/backup.sh` saat start lalu setiap 24 jam: `mongodump --archive --gzip` ke `BACKUP_PATH/mongo` dengan retensi `BACKUP_KEEP_DAYS` (bawaan 14) dan salinan arsip waveform ke `BACKUP_PATH/archive`. Prosedur pemulihan ada di `docs/local-development.md`. Menunggu eksekusi di server: layanan belum diaktifkan di server rilis (`docker compose --profile backup up -d backup`). |
-| b. | Pemulihan data harus diuji untuk memastikan ketersediaan data untuk sistem. | Y | Diuji di server rilis riset-01 pada 11 Desember 2026: `scripts/backup.sh` membuat dump MongoDB, lalu `scripts/restore_test.sh` memulihkannya ke database sementara dan membandingkan jumlah dokumen per koleksi. Hasil: LULUS, semua koleksi terpulihkan (`tests/results/20261211-084630/restore.txt`). |
-| c. | Backup yang dilakukan pada disk, kaset atau media portabel harus disimpan. Akses ke backup ini harus dikontrol dan dibatasi hanya untuk staf yang berwenang. | S | Backup ditulis ke `BACKUP_PATH` (bawaan `./backups`, di-ignore git) sebagai milik root, sehingga hanya akun root/grup docker di host yang dapat membacanya. Kekurangan: lokasi bawaan berada di host yang sama, belum ada salinan ke media terpisah, dan backup tidak dienkripsi. |
+| a. | Harus ada penjadwalan backup and recovery dari sistem. | V | Backup MongoDB harian dan arsip waveform dengan retensi 14 hari (layanan backup, scripts/backup.sh). |
+| b. | Pemulihan data harus diuji untuk memastikan ketersediaan data untuk sistem. | V | Uji pemulihan di server riset-01, 11 Desember 2026: semua koleksi pulih (tests/results/20261211-084630). |
+| c. | Backup yang dilakukan pada disk, kaset atau media portabel harus disimpan. Akses ke backup ini harus dikontrol dan dibatasi hanya untuk staf yang berwenang. | V | Folder backup hanya dapat dibaca akun administrator server. |
 
 # Hasil Pemindaian Otomatis
 

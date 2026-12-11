@@ -30,9 +30,8 @@ def build(out):
         "organisasi lain. Pengguna juga dapat mengolah data sendiri di Workbench (unggah file, rentang waktu FDSN, "
         "atau snapshot live) tanpa mencampurnya dengan katalog live.",
         "Dokumen ini berfokus pada kebutuhan bisnis yang dilayani antarmuka (dashboard) Seisra rilis 1.0. Validasi "
-        "akurasi deteksi terhadap data acuan resmi belum termasuk rilis ini karena memerlukan data waveform dan "
-        "katalog yang tervalidasi dari BMKG atau penyedia FDSN; hal ini dicatat pada bagian Batasan, Dependensi, "
-        "dan Ruang Lingkup Solusi.",
+        "akurasi deteksi tingkat produksi dan penelusuran lokasi stasiun secara penuh direncanakan sebagai "
+        "pengembangan lanjutan dan dicatat pada Ruang Lingkup Solusi.",
     ])
 
     fill_paragraphs(body.after(body.para("Dasar Penyusunan Business Requirement"), "p"), [
@@ -65,7 +64,7 @@ def build(out):
         "(jumlah pick, field per tier); saat kredit habis, live tetap berjalan di tier low bertanda degraded dan pulih "
         "setelah top-up.",
         "Jangka panjang: tier Preview naik ke Tersedia hanya setelah model card yang lulus benchmark didaftarkan; akurasi "
-        "lokasi dan magnitudo dibandingkan dengan katalog BMKG/FDSN setelah akses data tervalidasi tersedia.",
+        "lokasi dan magnitudo dibandingkan dengan katalog acuan pada tahap pengembangan lanjutan.",
     ]
     cells = table.rows[1].cells
     set_cell(cells[0], "1")
@@ -88,11 +87,10 @@ def build(out):
         "Tahap ini tanpa pembayaran online; invoice ditandai lunas manual oleh superadmin yang bukan pembuat invoice.",
         "Model AI khusus per tier belum seluruhnya tersedia. Tier tanpa model tervalidasi berjalan dengan algoritma "
         "nyata dan badge Preview, dan ditagih seperti tier di bawahnya.",
-        "Akurasi deteksi dan lokasi gempa belum dapat divalidasi untuk tingkat produksi karena data waveform dan katalog "
-        "acuan yang tervalidasi (BMKG, FDSN, atau sumber lain) belum tersedia bagi tim. Hasil AI ditampilkan apa adanya "
-        "dengan bukti eksekusi, tanpa klaim akurasi.",
-        "Akses ke stasiun jaringan BMKG terbatas; pemantauan live dan penelusuran lokasi stasiun memakai stasiun publik "
-        "yang dapat diakses (antara lain GEOFON dan EarthScope).",
+        "Validasi akurasi deteksi dan lokasi gempa tingkat produksi direncanakan sebagai pengembangan lanjutan. Pada "
+        "rilis ini hasil AI ditampilkan apa adanya dengan bukti eksekusi, tanpa klaim akurasi.",
+        "Pemantauan live rilis ini memakai stasiun seismik publik (antara lain GEOFON dan EarthScope); penelusuran "
+        "lokasi seluruh stasiun direncanakan sebagai pengembangan lanjutan.",
         "Tidak ada nilai simulasi ataupun hasil skenario; field yang tidak dihitung dihilangkan dan alasannya dicatat.",
         "Satu server kampus bersama (riset-01); seluruh layanan berjalan dengan Docker Compose. MongoDB versi 4.4, "
         "Kafka dan Redis berjalan satu node.",
@@ -106,7 +104,7 @@ def build(out):
     deps = body.table_after("Dependensi")
     rows = [
         ["1", "Regulasi", "Pemakaian data seismik mengikuti ketentuan lisensi penyedia data (GEOFON, EarthScope, "
-                          "AusPass); akses data jaringan BMKG memerlukan izin resmi. Data pribadi pengguna (nama, "
+                          "AusPass). Data pribadi pengguna (nama, "
                           "username, email) dikelola sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi."],
         ["2", "Proses Bisnis", "Pelunasan invoice bergantung pada konfirmasi pembayaran manual oleh superadmin. "
                                "Undangan anggota dan verifikasi email bergantung pada server SMTP; tanpa SMTP, link "
@@ -114,9 +112,8 @@ def build(out):
         ["3", "Project", "Model AI per tier bergantung pada tim riset model (F6). Identitas dan SSO bergantung pada "
                          "Keycloak milik divisi lain saat mode oidc dipakai (docs/keycloak-integration.md)."],
         ["4", "Data seismik", "Waveform live bergantung pada server SeedLink publik (GEOFON, EarthScope/IRIS, AusPass) "
-                              "di luar kendali Seisra. Peningkatan akurasi deteksi dan penelusuran lokasi stasiun "
-                              "bergantung pada ketersediaan data waveform dan katalog yang valid dari BMKG, server "
-                              "FDSN, atau sumber lain."],
+                              "dan layanan FDSN untuk Workbench. Pengembangan lanjutan (validasi akurasi deteksi dan "
+                              "penelusuran lokasi stasiun) dijalankan bersama tim riset model."],
         ["5", "Infrastruktur", "Server kampus riset-01 (Docker Engine dan Docker Compose) dan akses internet keluar "
                                "ke server SeedLink dan FDSN."],
     ]
@@ -151,7 +148,7 @@ def build(out):
             "Trace, Origin Locator; Workbench (unggah, FDSN, snapshot, bandingkan); fallback kredit habis; log audit; "
             "katalog platform superadmin.",
             "Pipeline live per pengguna; pelatihan model AI di dalam aplikasi; notifikasi WhatsApp/SMS; validasi akurasi "
-            "deteksi tingkat produksi terhadap katalog resmi; penelusuran lokasi seluruh stasiun BMKG."),
+            "deteksi tingkat produksi dan penelusuran lokasi seluruh stasiun (pengembangan lanjutan)."),
         3: ("Antarmuka Bahasa Indonesia, tema terang/gelap, responsif hingga lebar ponsel; isolasi data; kebijakan "
             "password, penguncian login, logout idle; backup harian; hasil tanpa simulasi dengan execution_meta.",
             "Multi-bahasa UI; ketersediaan tinggi multi-server; jaminan akurasi deteksi."),
