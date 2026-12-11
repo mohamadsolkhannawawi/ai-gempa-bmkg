@@ -106,6 +106,7 @@ def load_stream(run) -> Stream:
         from obspy.clients.filesystem.sds import Client
 
         archive = Client(ARCHIVE)
+        archive.FMTSTR = ARCHIVER_FMTSTR
         minutes = int(inputs["minutes"])
         end = UTCDateTime()
         stream = Stream()
@@ -118,6 +119,12 @@ def load_stream(run) -> Stream:
     stream = Stream([t for t in stream if t.stats.channel.upper().startswith(CHANNEL_PREFIXES)])
     stream.merge(method=1, fill_value="interpolate")
     return stream
+
+
+# File layout of services/archiver (archiving_app_replica.py): SDS folders, but the file name ends in
+# ".mseed" and the day of year is not zero-padded, so ObsPy's default SDS pattern finds nothing.
+ARCHIVER_FMTSTR = ("{year}/{network}/{station}/{channel}.{sds_type}/"
+                   "{network}.{station}.{location}.{channel}.{sds_type}.{year}.{doy}.mseed")
 
 
 # The archiver writes the SDS files every 15 minutes (services/archiver/crontab), so the newest
