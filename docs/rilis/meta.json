@@ -1,0 +1,18 @@
+{
+  "sistem": "SEISRA",
+  "versi": "1.0",
+  "tanggal": "11 Desember 2026",
+  "perbaiki_kalimat_persetujuan": true,
+  "penyetuju": [],
+  "histori": [
+    {"versi": "1.0", "tanggal": "11 Desember 2026", "deskripsi": "Rilis pertama {dokumen} Seisra versi 1.0", "penulis": "Tim Pengembang Seisra"}
+  ],
+  "files": {
+    "BRD": "BRD-Seisra-v1.0.docx",
+    "FSD": "FSD-Seisra-v1.0.docx",
+    "Security": "Security-Requirement-Seisra-v1.0.docx",
+    "FTD": "Pengujian-Fungsional-Seisra-v1.0.docx",
+    "PTD": "Pengujian-Performa-Seisra-v1.0.docx",
+    "UM": "User-Manual-Seisra-v1.0.docx"
+  }
+}
