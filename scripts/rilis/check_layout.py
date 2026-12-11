@@ -93,24 +93,27 @@ def main():
                 problems.append(f"gaya heading tidak ada di blok berulang: {x}")
             if x[0] == "T" and (x[1], x[2]) != (2, ("Isian", "Keterangan")) and x not in tpl:
                 problems.append(f"tabel di blok berulang bukan tabel Isian/Keterangan: {x}")
-    elif name == "Dokumen Pengujian Fungsional":
-        # the "…" scenario block (Heading 2 + table) repeats once per feature group before UAM
+    elif name in ("Dokumen Pengujian Fungsional", "Dokumen Pengujian Performa"):
+        # the "…" block (Heading 2 + its tables) repeats once per group, up to the UAM heading (FTD)
+        # or the next Heading 1 (PTD)
         cut = next(i for i, x in enumerate(tpl) if x[0] == "H" and x[3] == "…")
-        uam_t = next(i for i, x in enumerate(tpl) if x[0] == "H" and x[3].startswith("UAM"))
-        uam_o = next((i for i, x in enumerate(out) if x[0] == "H" and x[3].startswith("UAM")), None)
-        if uam_o is None:
-            problems.append("heading UAM User Access Matrix hilang")
+        is_end = (lambda x: x[0] == "H" and x[3].startswith("UAM")) if "Fungsional" in name else \
+                 (lambda x: x[0] == "H" and x[1] == "Heading1")
+        end_t = next(i for i in range(cut + 1, len(tpl)) if is_end(tpl[i]))
+        end_o = next((i for i in range(cut + 1, len(out)) if is_end(out[i])), None)
+        if end_o is None:
+            problems.append("akhir blok berulang tidak ditemukan")
         else:
             compare(tpl[:cut], out[:cut])
-            block = tpl[cut:uam_t]
-            reps = out[cut:uam_o]
+            block = tpl[cut:end_t]
+            reps = out[cut:end_o]
             if not reps or len(reps) % len(block):
-                problems.append(f"blok skenario berulang tidak utuh ({len(reps)} elemen)")
+                problems.append(f"blok berulang tidak utuh ({len(reps)} elemen)")
             for i, x in enumerate(reps):
                 a = block[i % len(block)]
                 if a[0] != x[0] or (a[0] == "H" and a[1:3] != x[1:3]) or (a[0] == "T" and a != x):
-                    problems.append(f"blok skenario #{i}: {a} menjadi {x}")
-            compare(tpl[uam_t:], out[uam_o:])
+                    problems.append(f"blok berulang #{i}: {a} menjadi {x}")
+            compare(tpl[end_t:], out[end_o:])
     else:
         compare(tpl, out)
     if tpl_sect != out_sect:
