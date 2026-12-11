@@ -338,3 +338,17 @@ async def audit_log(limit: int = 50, before: str | None = None, action: str | No
     rows = [_audit_item(d) for d in get_db().audit_log.find(query).sort([("at", -1), ("seq", -1)]).limit(limit)]
     next_before = rows[-1]["at"] if len(rows) == limit else None
     return get_response(True, "ok", {"items": rows, "next_before": next_before})
+
+
+@admin_router.get("/audit/verify")
+async def audit_verify(user: dict = Depends(require_role("superadmin"))):
+    """Recompute the whole hash chain (utils.audit.verify_chain). The chain spans every
+    organization, so only superadmin may check it."""
+    db = get_db()
+    broken = audit.verify_chain(db)
+    return get_response(True, "ok", {
+        "intact": broken is None,
+        "broken_seq": broken,
+        "entries": db.audit_log.count_documents({}),
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+    })
