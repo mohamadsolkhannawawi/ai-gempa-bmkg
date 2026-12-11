@@ -3,8 +3,9 @@
 #   - kc-sso   test Keycloak with realm-seisra.json (no host port: reachable only inside the stack)
 #   - mail-sso Mailpit, the SMTP server Keycloak sends invite emails to
 #   - api-sso  the already built seisra-api image in AUTH_PROVIDER=oidc mode, on its own database
-#              (seisra-sso-test, dropped afterwards) and joined to the main stack's network only
-#              to reach mongodb, redis and kafka. The main stack keeps local login and is not touched.
+#              (seisra-sso-test, dropped afterwards). The main stack keeps local login and is not touched.
+# All three join the main stack's network (to reach mongodb, redis and kafka) under names that are
+# unique there; one network per container, since older Docker refuses several at create time.
 # Secrets come from a temporary env file made by run_sso.sh (never committed or printed).
 name: seisra-sso
 
@@ -23,9 +24,11 @@ services:
       KEYCLOAK_TEST_PASSWORD: ${SSO_TEST_PASSWORD:?}
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${SSO_ADMIN_CLIENT_SECRET:?}
     volumes: ["../../../deploy/keycloak:/opt/keycloak/data/import:ro"]
+    networks: [main]
 
   mail-sso:
     image: axllent/mailpit:v1.27
+    networks: [main]
 
   api-sso:
     image: ${SSO_API_IMAGE:-seisra-api}
@@ -46,7 +49,7 @@ services:
       SSO_TEST_PASSWORD: ${SSO_TEST_PASSWORD:?}
       SSO_BOOTSTRAP_PASSWORD: ${SSO_BOOTSTRAP_PASSWORD:?}
     volumes: ["../../../shared:/shared:ro"]
-    networks: [default, main]
+    networks: [main]
     depends_on: [kc-sso, mail-sso]
 
 networks:
