@@ -1,0 +1,12 @@
+PASS FT-SEC-06 header X-Content-Type-Options: nosniff
+PASS FT-SEC-06 header X-Frame-Options: SAMEORIGIN
+PASS FT-SEC-06 header Content-Security-Policy:
+PASS FT-SEC-06 header Referrer-Policy:
+PASS FT-SEC-06 header Permissions-Policy:
+PASS FT-SEC-06 server version hidden
+PASS FT-SEC-07 record-api without token refused
+PASS FT-SEC-05 login rate limit answers 429
+PASS FT-AUTH-01 wrong credentials answer 401
+PASS FT-AUTH lockout: 5th failure answers 403 ACCOUNT_LOCKED
+PASS FT-WB-08 30 MB upload reaches the API (not 413 from nginx)
+0 failed
