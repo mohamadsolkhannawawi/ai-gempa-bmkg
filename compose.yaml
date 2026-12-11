@@ -191,7 +191,7 @@ services:
   p-pick:
     <<: *ai
     build: ./ai/p-pick/service
-    deploy: { replicas: "${p_pick_replicas:-2}", resources: { limits: { memory: 2G } } }
+    deploy: { replicas: "${p_pick_replicas:-4}", resources: { limits: { memory: 2G } } }
     depends_on: [redis-ai]
 
   p-pick-lb:
