@@ -93,11 +93,32 @@ def main():
                 problems.append(f"gaya heading tidak ada di blok berulang: {x}")
             if x[0] == "T" and (x[1], x[2]) != (2, ("Isian", "Keterangan")) and x not in tpl:
                 problems.append(f"tabel di blok berulang bukan tabel Isian/Keterangan: {x}")
+    elif name == "Dokumen Pengujian Fungsional":
+        # the "…" scenario block (Heading 2 + table) repeats once per feature group before UAM
+        cut = next(i for i, x in enumerate(tpl) if x[0] == "H" and x[3] == "…")
+        uam_t = next(i for i, x in enumerate(tpl) if x[0] == "H" and x[3].startswith("UAM"))
+        uam_o = next((i for i, x in enumerate(out) if x[0] == "H" and x[3].startswith("UAM")), None)
+        if uam_o is None:
+            problems.append("heading UAM User Access Matrix hilang")
+        else:
+            compare(tpl[:cut], out[:cut])
+            block = tpl[cut:uam_t]
+            reps = out[cut:uam_o]
+            if not reps or len(reps) % len(block):
+                problems.append(f"blok skenario berulang tidak utuh ({len(reps)} elemen)")
+            for i, x in enumerate(reps):
+                a = block[i % len(block)]
+                if a[0] != x[0] or (a[0] == "H" and a[1:3] != x[1:3]) or (a[0] == "T" and a != x):
+                    problems.append(f"blok skenario #{i}: {a} menjadi {x}")
+            compare(tpl[uam_t:], out[uam_o:])
     else:
         compare(tpl, out)
     if tpl_sect != out_sect:
         problems.append("ukuran halaman atau margin berubah")
+    headers = {h for x in tpl if x[0] == "T" for h in x[2]}
     for word in LEFTOVERS:
+        if word in headers:
+            continue  # part of a template table header that must stay as it is
         if word in text:
             idx = text.index(word)
             problems.append(f"sisa placeholder {word!r}: ...{text[max(0, idx - 40):idx + 40]!r}")
