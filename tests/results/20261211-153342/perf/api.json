@@ -76,7 +76,7 @@
             "passes": 0,
             "fails": 5580,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -97,7 +97,7 @@
             "passes": 0,
             "fails": 31860,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -113,7 +113,7 @@
             "p(95)": 1.59353665,
             "max": 8.538893,
             "thresholds": {
-                "p(95)<300": [DISENSOR]
+                "p(95)<300": false
             }
         },
         "http_req_tls_handshaking": {
@@ -128,7 +128,7 @@
             "passes": 0,
             "fails": 5580,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -157,7 +157,7 @@
             "passes": 0,
             "fails": 5580,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -170,7 +170,7 @@
             "passes": 0,
             "fails": 5580,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -186,7 +186,7 @@
             "passes": 0,
             "fails": 5580,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -220,7 +220,7 @@
             "passes": 0,
             "fails": 5580,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -265,6 +265,6 @@
         }
     },
     "setup_data": {
-        "token": "[DISENSOR]"
+        "token": "false"
     }
 }
