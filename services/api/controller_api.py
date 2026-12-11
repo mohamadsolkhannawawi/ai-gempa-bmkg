@@ -76,6 +76,7 @@ app.include_router(routes.billing_routes.admin_router)
 app.include_router(routes.station_org_routes.router)  # after station_routes: legacy exact paths match first
 app.include_router(routes.run_routes.router)
 app.include_router(routes.platform_routes.router)
+app.include_router(routes.platform_routes.weather_router)
 
 
 
