@@ -1,0 +1,42 @@
+starting the SSO test stack (project seisra-sso) ...
+ mail-sso Pulling 
+ 2d35ebdb57d9 Pulling fs layer 
+ b143aff5074c Pulling fs layer 
+ e38fa431e774 Pulling fs layer 
+ b143aff5074c Downloading [>                                                  ]  113.1kB/10.16MB
+ b143aff5074c Downloading [=======================================>           ]  7.935MB/10.16MB
+ b143aff5074c Verifying Checksum 
+ b143aff5074c Download complete 
+ e38fa431e774 Downloading [====>                                              ]  16.38kB/173.3kB
+ e38fa431e774 Downloading [==================================================>]  173.3kB/173.3kB
+ e38fa431e774 Verifying Checksum 
+ e38fa431e774 Download complete 
+ 2d35ebdb57d9 Downloading [>                                                  ]  48.51kB/3.802MB
+ 2d35ebdb57d9 Verifying Checksum 
+ 2d35ebdb57d9 Download complete 
+ 2d35ebdb57d9 Extracting [>                                                  ]  65.54kB/3.802MB
+ 2d35ebdb57d9 Extracting [=================>                                 ]  1.311MB/3.802MB
+ 2d35ebdb57d9 Extracting [=====================================>             ]  2.884MB/3.802MB
+ 2d35ebdb57d9 Extracting [==================================================>]  3.802MB/3.802MB
+ 2d35ebdb57d9 Pull complete 
+ b143aff5074c Extracting [>                                                  ]  131.1kB/10.16MB
+ b143aff5074c Extracting [=============>                                     ]  2.753MB/10.16MB
+ b143aff5074c Extracting [=============================>                     ]  5.898MB/10.16MB
+ b143aff5074c Extracting [============================================>      ]  9.044MB/10.16MB
+ b143aff5074c Extracting [==================================================>]  10.16MB/10.16MB
+ b143aff5074c Pull complete 
+ e38fa431e774 Extracting [=========>                                         ]  32.77kB/173.3kB
+ e38fa431e774 Extracting [==================================================>]  173.3kB/173.3kB
+ e38fa431e774 Extracting [==================================================>]  173.3kB/173.3kB
+ e38fa431e774 Pull complete 
+ mail-sso Pulled 
+ Network seisra-sso_default  Creating
+ Network seisra-sso_default  Created
+ Container seisra-sso-kc-sso-1  Creating
+ Container seisra-sso-mail-sso-1  Creating
+ Container seisra-sso-mail-sso-1  Created
+ Container seisra-sso-kc-sso-1  Created
+ Container seisra-sso-api-sso-1  Creating
+Error response from daemon: Container cannot be created with multiple network endpoints: d18f5a4d192a6af9fec4383357ba21862fee36b5ff6fda34df7bf85e0b04fe47, seisra-sso_default
+service "api-sso" is not running
+SSO test stack removed

@@ -1,0 +1,1 @@
+api-1  | INFO:     172.26.0.23:49742 - "GET /api/v1/user/me HTTP/1.0" 401 Unauthorized
