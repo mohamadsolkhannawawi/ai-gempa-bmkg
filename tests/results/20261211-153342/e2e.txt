@@ -1,0 +1,94 @@
+ seisra-api-1 copy tests/server/e2e_check.py to seisra-api-1:/app/e2e_check.py Copying
+ seisra-api-1 copy tests/server/e2e_check.py to seisra-api-1:/app/e2e_check.py Copied
+ seisra-api-1 copy samples/palu-2018-mseed.zip to seisra-api-1:/app/e2e_sample.zip Copying
+ seisra-api-1 copy samples/palu-2018-mseed.zip to seisra-api-1:/app/e2e_sample.zip Copied
+PASS API answers and admin can log in
+PASS upload accepted
+PASS upload stations are known (stations.csv)
+PASS estimate answers
+PASS medium costs twice low (weights 1 vs 2)
+PASS run hemat accepted
+PASS run standard accepted
+PASS run presisi accepted
+PASS run ekstra accepted
+PASS run custom accepted
+PASS run hemat finished
+     hemat: {'pick': 7, 'arrival': 7, 'cluster': 7, 'event': 7}, credits 2.099
+     hemat: run run_7115f5359d9d342a, traces 15, published 100, empty {}, tier_status {'p_pick': 'available', 'phase_arrival': 'available', 'association': 'available', 'locmag': 'available'}
+PASS run standard finished
+     standard: {'pick': 52, 'arrival': 54, 'cluster': 2, 'event': 2}, credits 4.198
+     standard: run run_336d1a43ad936dd2, traces 15, published 100, empty {}, tier_status {'p_pick': 'available', 'phase_arrival': 'available', 'association': 'available', 'locmag': 'available'}
+PASS run presisi finished
+     presisi: {'pick': 6, 'arrival': 12, 'cluster': 0, 'event': 0}, credits 7.346
+     presisi: run run_67d412567fe8dd5c, traces 15, published 100, empty {'association': 'no_cluster', 'locmag': 'no_cluster'}, tier_status {'p_pick': 'preview', 'phase_arrival': 'available', 'association': 'available', 'locmag': 'available'}
+PASS run ekstra finished
+     ekstra: {'pick': 6, 'arrival': 0, 'cluster': 1, 'event': 1}, credits 7.346
+     ekstra: run run_69e4274c5fe79383, traces 15, published 100, empty {'phase_arrival': 'no_arrival'}, tier_status {'p_pick': 'preview', 'phase_arrival': 'preview', 'association': 'preview', 'locmag': 'preview'}
+PASS run custom finished
+     custom: {'pick': 52, 'arrival': 0, 'cluster': 2, 'event': 0}, credits 2.099
+     custom: run run_d6533f1daa8ee499, traces 15, published 100, empty {}, tier_status {'p_pick': 'available', 'association': 'available'}
+PASS hemat: execution_meta tiers match the chosen pipeline
+PASS standard: execution_meta tiers match the chosen pipeline
+PASS presisi: execution_meta tiers match the chosen pipeline
+PASS ekstra: execution_meta tiers match the chosen pipeline
+PASS custom: execution_meta tiers match the chosen pipeline
+PASS hemat: no S arrivals (Phase Arrival low = P only)
+PASS custom: no arrivals and no events (stages off)
+PASS hemat: events have fixed depth
+FAIL presisi: events report erh_km
+PASS standard: no uncertainty fields on events
+PASS medium picks report SNR, low picks do not
+PASS pick counts differ between low and medium
+PASS standard produced at least one event
+FAIL presisi produced at least one event  (no event: check the AI logs)
+PASS ekstra produced at least one event
+PASS hemat: p_pick has output or a reason
+PASS hemat: phase_arrival has output or a reason
+PASS hemat: association has output or a reason
+PASS hemat: locmag has output or a reason
+PASS hemat: nothing simulated or scenario
+PASS hemat: worker results carry latency_ms
+PASS standard: p_pick has output or a reason
+PASS standard: phase_arrival has output or a reason
+PASS standard: association has output or a reason
+PASS standard: locmag has output or a reason
+PASS standard: nothing simulated or scenario
+PASS standard: worker results carry latency_ms
+PASS presisi: p_pick has output or a reason
+PASS presisi: phase_arrival has output or a reason
+PASS presisi: association has output or a reason
+PASS presisi: locmag has output or a reason
+PASS presisi: nothing simulated or scenario
+PASS presisi: worker results carry latency_ms
+PASS ekstra: p_pick has output or a reason
+PASS ekstra: phase_arrival has output or a reason
+PASS ekstra: association has output or a reason
+PASS ekstra: locmag has output or a reason
+PASS ekstra: nothing simulated or scenario
+PASS ekstra: worker results carry latency_ms
+PASS custom: p_pick has output or a reason
+PASS custom: association has output or a reason
+PASS custom: nothing simulated or scenario
+PASS custom: worker results carry latency_ms
+PASS presisi: picks report confidence and pick_quality
+PASS ekstra: picks report uncertainty_sec (or why not)
+PASS ekstra: events report an error ellipse (or why not)
+PASS ekstra: clusters report association_score
+PASS run waveform answers with Z traces
+PASS enable station COEN for the organization
+PASS enable station DPH for the organization
+PASS exhausted organization runs on a fallback lane
+PASS /user/me reports credits exhausted
+PASS top-up restores the chosen pipeline
+PASS other organization cannot open a run
+PASS viewer cannot change the pipeline
+PASS API without token answers 401
+PASS FT-WB-02 five GEOFON stations added for the organization
+PASS FT-WB-02 FDSN run accepted (GEOFON, Palu 2018, -60 s .. +300 s)
+PASS FT-WB-02 FDSN run finished
+     fdsn: {'pick': 14, 'arrival': 22, 'cluster': 0, 'event': 0}, credits 7.0
+PASS FT-WB-02 FDSN run produced picks from the downloaded waveforms
+     platform stations online now: 0
+FAIL FT-LIVE-01 at least one live station is online (waveform within its expiry)  (10 checked, none online)
+
+73 passed, 3 failed

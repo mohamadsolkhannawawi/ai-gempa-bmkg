@@ -1,0 +1,10 @@
+locmag-1  | [LocMag] lane run_7115f5359d9d342a: event 6b1c17e418e7ada931e49d9d M4.11
+locmag-1  | [LocMag] lane run_7115f5359d9d342a: event 6b1c17e418e7ada931e49d9f M4.59
+locmag-1  | [LocMag] lane run_7115f5359d9d342a: event 6b1c17e518e7ada931e49da1 M3.28
+locmag-1  | [LocMag] lane run_7115f5359d9d342a: event 6b1c17e618e7ada931e49da3 M4.84
+locmag-1  | [LocMag] lane run_7115f5359d9d342a: event 6b1c17ea18e7ada931e49da5 M3.6
+locmag-1  | [LocMag] lane run_7115f5359d9d342a: event 6b1c17f018e7ada931e49da7 M4.2
+locmag-1  | [LocMag] lane run_7115f5359d9d342a: event 6b1c17f118e7ada931e49da9 M0.99
+locmag-1  | [LocMag] lane run_336d1a43ad936dd2: event 6b1c18ba18e7ada931e49dab M3.93
+locmag-1  | [LocMag] lane run_336d1a43ad936dd2: event 6b1c190b18e7ada931e49dad M3.77
+locmag-1  | [LocMag] lane run_69e4274c5fe79383: event 6b1c1a9d18e7ada931e49daf M4.91
