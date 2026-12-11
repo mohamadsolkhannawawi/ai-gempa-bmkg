@@ -5,6 +5,7 @@ import {
   AdminOrg,
   AdminPlan,
   AlertItem,
+  AuditChainCheck,
   AuditEntry,
   CatalogRow,
   CatalogStation,
@@ -161,3 +162,4 @@ export const resolveAdminAlert = (id: string) => api.put(`/admin/alerts/${id}`)
 // ---- audit log (superadmin: every organization; org_admin: own organization)
 export const getAuditLog = (params: { limit?: number; before?: string; action?: string }) =>
   unwrap(api.get<Data<{ items: AuditEntry[]; next_before: string | null }>>('/admin/audit', { params }))
+export const verifyAuditChain = () => unwrap(api.get<Data<AuditChainCheck>>('/admin/audit/verify'))

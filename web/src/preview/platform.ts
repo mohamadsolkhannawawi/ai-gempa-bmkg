@@ -292,6 +292,7 @@ const auditLog: AuditEntry[] = (
     [0.1, 'operator-maluku', ORG.id, 'auth.login', 'user', 'preview-user-maluku', '36.71.4.12', 'failure', { reason: 'invalid_credentials' }],
     [0.11, 'operator-maluku', ORG.id, 'auth.login', 'user', 'preview-user-maluku', '36.71.4.12', 'failure', { reason: 'invalid_credentials' }],
     [0.12, 'operator-maluku', ORG.id, 'auth.login', 'user', 'preview-user-maluku', '36.71.4.12', 'failure', { reason: 'locked' }],
+    [0.2, 'viewer-preview', ORG.id, 'access.denied', 'endpoint', 'PUT /api/v1/org/settings', '10.10.1.31', 'failure', { code: 'FORBIDDEN' }],
     [0.3, 'admin-preview', ORG.id, 'auth.password_reset', 'user', 'preview-user-maluku', '10.10.1.20', 'success'],
     [0.6, 'admin-preview', ORG.id, 'station.enable', 'station', 'preview-station-ugm', '10.10.1.20', 'success'],
     [0.9, 'admin-preview', ORG.id, 'pipeline.apply', 'pipeline', 'v3', '10.10.1.20', 'success', { mode: 'default', preset: 'standard' }],
@@ -798,6 +799,10 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
   }],
 
   // ---- audit log: superadmin sees every organization, org_admin only its own
+  ['get', /^\/admin\/audit\/verify$/, () => {
+    if (knobs.role !== 'superadmin') return forbidden()
+    return ok({ intact: true, broken_seq: null, entries: auditLog.length, checked_at: iso(new Date()) })
+  }],
   ['get', /^\/admin\/audit$/, ({ params }) => {
     if (!isAdmin()) return forbidden()
     // pages of at most 10 here so "Muat lagi" has something to load

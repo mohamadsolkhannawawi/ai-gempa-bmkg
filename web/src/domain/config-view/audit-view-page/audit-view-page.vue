@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { getAuditLog } from '@src/api-service/platform'
+import { getAuditLog, verifyAuditChain } from '@src/api-service/platform'
 import { EmptyState } from '@src/components/empty-state'
 import { PageHeader } from '@src/components/page-header'
+import { ReportLabel } from '@src/components/report-label'
 import useGetProfile from '@src/hooks/use-get-profile'
-import { AuditEntry } from '@src/types/platform'
+import { AuditChainCheck, AuditEntry } from '@src/types/platform'
 import { apiError, fmtDate } from '@src/utils/platform'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 
 import { ConfigLayout } from '../config-layout'
@@ -42,7 +43,8 @@ const ACTION_LABEL: Record<string, string> = {
   'event.commit': 'Simpan koreksi event',
   'data.write': 'Ubah data (API lama)',
   'run.create': 'Buat run',
-  'run.delete': 'Hapus run'
+  'run.delete': 'Hapus run',
+  'access.denied': 'Akses ditolak'
 }
 // detail.reason of a failed auth.login
 const REASON_LABEL: Record<string, string> = {
@@ -81,6 +83,28 @@ async function load(more = false) {
 }
 watch(action, () => load(), { immediate: true })
 
+// superadmin only: recompute the hash chain over every entry (GET /admin/audit/verify)
+const chain = ref<AuditChainCheck | null>(null)
+const checking = ref(false)
+async function checkChain() {
+  checking.value = true
+  try {
+    chain.value = await verifyAuditChain()
+  } catch (error) {
+    toast.error(apiError(error, 'Integritas log audit gagal diperiksa'))
+  } finally {
+    checking.value = false
+  }
+}
+watch(() => profile.value?.role, (role) => { if (role === 'superadmin') checkChain() }, { immediate: true })
+
+const audience = computed(() =>
+  profile.value?.role === 'superadmin' ? 'superadmin Seisra' : `admin ${profile.value?.org?.name ?? 'organisasi'}`)
+const period = computed(() =>
+  items.value.length ? `${fmtDate(items.value[items.value.length - 1].at, true)} s.d. ${fmtDate(items.value[0].at, true)}` : '—')
+const shownAt = ref(fmtDate(new Date().toISOString(), true))
+watch(items, () => { shownAt.value = fmtDate(new Date().toISOString(), true) })
+
 const objectOf = (entry: AuditEntry) => [entry.object_type, entry.object_id].filter(Boolean).join(' · ') || '—'
 </script>
 
@@ -101,6 +125,26 @@ const objectOf = (entry: AuditEntry) => [entry.object_type, entry.object_id].fil
           </select>
         </template>
       </PageHeader>
+
+      <section v-if="profile?.role === 'superadmin'" class="app-card mb-4 flex flex-wrap items-center gap-3 p-4">
+        <v-icon
+          :name="!chain ? 'ri-shield-line' : chain.intact ? 'ri-shield-check-line' : 'ri-shield-cross-line'"
+          scale="1.4"
+          :class="!chain ? 'text-base-content/50' : chain.intact ? 'text-success' : 'text-error'"
+          aria-hidden="true" />
+        <div class="min-w-0 flex-1 text-sm">
+          <p class="font-medium">
+            {{ !chain ? 'Integritas log audit belum diperiksa' : chain.intact ? 'Rantai hash log audit utuh' : `Rantai hash rusak mulai entri #${chain.broken_seq}` }}
+          </p>
+          <p v-if="chain" class="text-xs text-base-content/60">
+            {{ chain.entries }} entri diperiksa ulang SHA-256 pada {{ fmtDate(chain.checked_at, true) }}
+          </p>
+        </div>
+        <button class="btn btn-outline btn-sm" :disabled="checking" @click="checkChain">
+          <span v-if="checking" class="loading loading-spinner loading-xs" />
+          Periksa integritas
+        </button>
+      </section>
 
       <section class="app-card overflow-x-auto">
         <EmptyState v-if="loading && !items.length" title="Memuat log audit" loading />
@@ -129,6 +173,9 @@ const objectOf = (entry: AuditEntry) => [entry.object_type, entry.object_id].fil
             </tr>
           </tbody>
         </table>
+        <div v-if="items.length" class="border-t border-base-300 px-4 py-2">
+          <ReportLabel :audience="audience" :period="period" :produced-at="shownAt" />
+        </div>
         <div v-if="nextBefore && items.length" class="flex justify-center border-t border-base-300 p-3">
           <button class="btn btn-ghost btn-sm" :disabled="loading" @click="load(true)">
             <span v-if="loading" class="loading loading-spinner loading-xs" />

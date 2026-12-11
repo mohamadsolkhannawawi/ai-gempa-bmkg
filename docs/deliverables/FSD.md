@@ -114,7 +114,7 @@ Komponen utama: dashboard web (Vue 3), API REST (FastAPI), layanan WebSocket, in
 | 9 | Transparansi Hasil | Badge tier, Preview, fase mati, field tak terhitung, Fallback Low. |
 | 10 | Fallback Kredit | Live turun ke tier low saat kredit habis; pulih saat periode baru atau top-up. |
 | 11 | Katalog Platform | Superadmin: organisasi, plan, bobot dan status tier, model card, alert audit. |
-| 12 | Log Audit | Jejak login dan perubahan admin; org_admin melihat organisasinya, superadmin semua organisasi. |
+| 12 | Log Audit | Jejak login, perubahan admin, dan akses yang ditolak; org_admin melihat organisasinya, superadmin semua organisasi dan pemeriksaan integritas log. |
 
 ## 3.2 Kebutuhan Fungsional Rinci
 
@@ -134,7 +134,7 @@ Semua endpoint berprefix `/api/v1`. Role "semua" berarti setiap pengguna yang su
 | FR-A8 | Kebijakan password lokal: min. 8 karakter, memuat huruf dan angka, tidak memuat username; tidak sama dengan password saat ini atau 3 password sebelumnya (400 `VALIDATION_ERROR`). | semua | `/config/account`, `/signup`, `/accept-invite` | `PUT /user/updatepassword`, `POST /user/register`, `POST /auth/signup`, `POST /auth/accept-invite` |
 | FR-A9 | Selama `must_change_password` aktif (password sementara atau admin awal), aplikasi mengarahkan setiap halaman ke `/config/account` sampai password diganti. | semua | Semua halaman, `/config/account` | `GET /user/me`, `PUT /user/updatepassword` |
 | FR-A10 | Logout otomatis setelah `VITE_IDLE_LOGOUT_MIN` menit tanpa aktivitas (default 30), dengan peringatan 1 menit sebelumnya. Waktu aktivitas terakhir disimpan di peramban, sehingga berlaku lintas tab dan saat peramban dibuka kembali setelah batas idle. | semua | Semua halaman, Login | – (frontend) |
-| FR-A11 | Log Audit append-only berantai hash: login, ganti/reset password, signup, undangan (buat, terima, batalkan), anggota, pengaturan organisasi, stasiun, pipeline (terapkan, kembali ke default), koreksi event, run (buat, hapus), invoice, dan katalog platform. Perubahan menyimpan nilai lama dan baru; rute tulis lama dicatat sebagai `data.write` (metode + path, tanpa body). org_admin melihat organisasinya, superadmin semua organisasi; filter aksi dan halaman berikutnya. | org_admin, superadmin | `/config/audit` | `GET /admin/audit` |
+| FR-A11 | Log Audit append-only berantai hash: login, ganti/reset password, signup, undangan (buat, terima, batalkan), anggota, pengaturan organisasi, stasiun, pipeline (terapkan, kembali ke default), koreksi event, run (buat, hapus), invoice, dan katalog platform. Perubahan menyimpan nilai lama dan baru; rute tulis lama dicatat sebagai `data.write` (metode + path, tanpa body); setiap akses yang ditolak (403) dicatat sebagai `access.denied`. org_admin melihat organisasinya, superadmin semua organisasi; filter aksi dan halaman berikutnya; label kerahasiaan dan periode di bawah tabel. Superadmin dapat memeriksa keutuhan rantai hash (**Periksa integritas**). | org_admin, superadmin | `/config/audit` | `GET /admin/audit`, `GET /admin/audit/verify` |
 
 **Plan dan pipeline**
 
