@@ -91,6 +91,9 @@ services:
   mongodb:
     image: mongo:4.4
     restart: unless-stopped
+    # mongod accepts at most 80% of its open-file limit as connections; a low daemon default
+    # (1024 -> ~800) closed new connections under load (run 20261211-165330)
+    ulimits: { nofile: { soft: 64000, hard: 64000 } }
     volumes: [mongo-data:/data/db]
     healthcheck:
       test: ["CMD", "mongo", "--quiet", "--eval", "db.adminCommand('ping').ok"]
