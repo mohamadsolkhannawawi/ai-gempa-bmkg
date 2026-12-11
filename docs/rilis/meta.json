@@ -1,11 +1,16 @@
 {
-  "sistem": "SEISRA",
+  "sistem": "Seisra",
   "versi": "1.0",
   "tanggal": "11 Desember 2026",
   "perbaiki_kalimat_persetujuan": true,
   "penyetuju": [],
   "histori": [
-    {"versi": "1.0", "tanggal": "11 Desember 2026", "deskripsi": "Rilis pertama {dokumen} Seisra versi 1.0", "penulis": "Tim Pengembang Seisra"}
+    {
+      "versi": "1.0",
+      "tanggal": "11 Desember 2026",
+      "deskripsi": "{dokumen} Seisra rilis 1.0",
+      "penulis": "Tim Seisra"
+    }
   ],
   "files": {
     "BRD": "BRD-Seisra-v1.0.docx",
@@ -14,5 +19,14 @@
     "FTD": "Pengujian-Fungsional-Seisra-v1.0.docx",
     "PTD": "Pengujian-Performa-Seisra-v1.0.docx",
     "UM": "User-Manual-Seisra-v1.0.docx"
-  }
+  },
+  "nama_file": {
+    "BRD": "BRD Seisra",
+    "FSD": "FSD Seisra",
+    "Security": "Security Requirement Checklist Seisra",
+    "FTD": "Dokumen Pengujian Fungsional Seisra",
+    "PTD": "Dokumen Pengujian Performa Seisra",
+    "UM": "User Manual Seisra"
+  },
+  "topik": "AI-Powered Multi-Hazard Early Warning System: Integrating Earthquake Detection and Weather Intelligence in a Unified Platform"
 }

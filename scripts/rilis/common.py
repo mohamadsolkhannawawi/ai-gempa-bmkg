@@ -27,11 +27,11 @@ def meta():
 def front_matter(doc, key, topic, title):
     m = meta()
     OUT.mkdir(parents=True, exist_ok=True)
-    file_name = f"{m['files'][key]}"
+    file_name = m.get('nama_file', {}).get(key) or m['files'][key]
     approvals = [[str(i + 1), a.get("tanggal", ""), a["nama"], a["jabatan"], ""] for i, a in enumerate(m.get("penyetuju", []))]
     history = [[str(i + 1), f"Versi {h['versi']}", h["tanggal"], h["deskripsi"].format(dokumen=title), h["penulis"]]
                for i, h in enumerate(m["histori"])]
-    front(doc, title_topic=topic, system=m["sistem"], version=m["versi"], date=m["tanggal"], file_name=file_name,
+    front(doc, title_topic=m.get('topik') or topic, system=m["sistem"], version=m["versi"], date=m["tanggal"], file_name=file_name,
           history=history, approvals=approvals or None,
           number=m.get("nomor_dokumen", {}).get(key))
     body = Body(doc)

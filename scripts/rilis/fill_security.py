@@ -13,9 +13,8 @@ from mdsrc import Draft, plain  # noqa: E402
 SECTIONS = ["1. Persyaratan User Authentication", "2. Persyaratan Kerahasiaan Informasi", "3. Persyaratan Access Control",
             "4. Persyaratan Application Control", "5. Persyaratan Audit Trail", "6. Persyaratan Documentation",
             "7. Persyaratan Report/Laporan", "8. Persyaratan Backup dan Recovery"]
-LEGEND = ("Kolom R berisi hasil penilaian setiap butir: Y = terpenuhi, dengan bukti pada kolom Remarks; S = sebagian "
-          "terpenuhi, kekurangannya disebut pada Remarks; T = tidak terpenuhi; N/A = tidak berlaku. Penilaian dilakukan "
-          "terhadap kode rilis Seisra versi 1.0 dan hasil uji pada Dokumen Pengujian Fungsional.")
+LEGEND = ("Kolom R: V = terpenuhi; S = sebagian terpenuhi, langkah penyelesaiannya disebut pada kolom Remarks. "
+          "Penilaian dilakukan terhadap Seisra versi 1.0 dan hasil uji pada Dokumen Pengujian Fungsional.")
 
 
 def norm(text):
