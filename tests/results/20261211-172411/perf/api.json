@@ -276,7 +276,7 @@
         }
     },
     "setup_data": {
-        "token": "[DISENSOR]"
+        "token": "false"
     },
     "root_group": {
         "path": "",
