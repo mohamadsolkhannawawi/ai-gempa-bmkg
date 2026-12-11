@@ -1,0 +1,4000 @@
+p-pick-consumer-4  | 2026-12-11 10:12:26.760502: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:27.131554: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:27.300706: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:27.607502: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:27.810464: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:28.298683: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:28.693122: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:29.059688: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:29.433953: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:29.690671: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:30.072426: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:30.323780: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:30.525459: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:30.898166: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:31.078376: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:31.282927: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:31.491730: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:31.852843: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:32.188008: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:32.692356: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:32.935496: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:33.114322: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:33.317548: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:33.559044: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:33.889474: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:34.204736: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:34.363511: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:34.562501: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:34.749840: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:34.958050: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:35.361707: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:35.732464: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:36.143120: New message received!
+p-pick-consumer-4  |   → Predict OK: 200
+p-pick-consumer-4  | 2026-12-11 10:12:36.577707: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.045075: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.049751: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.054094: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.058836: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.062914: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.067105: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.070899: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.074487: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.078136: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.081925: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.085624: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.089015: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.091679: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.095322: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.098847: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.101541: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.104219: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.106518: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.108741: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.111054: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.113085: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.115355: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.117506: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.119498: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.121569: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.123673: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.125700: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.127753: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.129852: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.132383: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.135341: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.137632: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.139957: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.142277: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.144663: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.146977: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.149574: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.153225: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.157418: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.161302: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.165305: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.169166: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.172646: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.175451: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.179454: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.185434: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.189683: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.193499: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.197241: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.201094: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.204457: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.207743: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.210621: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.213319: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.215727: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.218225: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.220671: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.223274: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.225874: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.228356: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.230709: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.232926: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.235313: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.237729: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.239994: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.242722: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.245238: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.247530: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.249851: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.252227: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.254546: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.256834: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.259082: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.261337: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.263689: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.265914: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.268120: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.270265: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.272387: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.274542: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.276588: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.278883: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.281168: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.283400: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.285847: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.288387: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.291768: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.295139: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.298805: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.301464: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.303519: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.305680: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.307751: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.310015: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.312266: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.314267: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.316511: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.318615: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.320749: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.322884: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.324992: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.327099: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.329195: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.331271: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.333370: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.335436: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.337478: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.339607: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.341781: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.343961: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.346067: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.348176: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.350337: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.352443: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.354559: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.356750: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.359186: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.361489: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.363861: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.366266: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.368555: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.370845: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.373169: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.375470: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.377717: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.379971: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.382277: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.384476: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.386701: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.388945: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.391202: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.393307: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.395573: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.397806: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.400097: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.402397: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.404938: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.407219: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.409440: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.411844: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.414276: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.416756: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.418991: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.421227: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.423622: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.425995: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.428346: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.430725: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.433049: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.435305: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.437719: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.440197: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.442565: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.444934: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.447317: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.449812: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.452117: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.454405: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.456597: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.458860: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.461096: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.463475: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.465754: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.468056: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.470376: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.472421: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.474533: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.476606: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.478636: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.480672: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.482758: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.484854: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.486929: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.489058: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.491113: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.493135: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.495172: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.497245: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.499374: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.501528: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.503613: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.505714: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.507905: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.509970: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.511967: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.514038: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.516096: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.518231: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.520231: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.522344: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.524525: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.526836: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.529024: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.531306: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.533862: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.536152: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.538358: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.540735: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.542948: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.545456: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.547930: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.550150: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.552382: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.554525: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.556566: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.558685: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.560767: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.562871: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.565125: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.567246: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.569287: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.571440: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.573596: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.575704: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.577801: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.579913: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.582054: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.584168: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.586322: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.588552: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.590716: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.592916: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.595106: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.597267: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.599414: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.601775: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.603900: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.606169: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.608295: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.610443: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.612590: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.614709: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.616902: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.619181: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.621395: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.623642: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.625855: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.628016: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.630258: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.632406: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.634564: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.636674: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.638828: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.641028: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.643231: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.645481: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.647729: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.649912: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.652064: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.654384: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.656562: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.658747: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.660987: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.663114: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.665412: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.667691: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.669858: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.672059: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.674209: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.676334: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.678480: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.680655: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.683513: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.687122: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.690163: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.692376: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.694462: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.696659: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.698753: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.700897: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.702950: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.705124: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.707249: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.709339: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.711465: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.713620: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.715763: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.717957: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.720158: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.722411: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.724643: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.726865: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.728959: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.731115: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.733272: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.735385: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.737490: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.739624: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.741673: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.743727: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.745747: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.747813: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.749776: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.751744: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.753757: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.755777: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.757729: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.759857: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.762029: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.764066: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.766247: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.768354: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.770461: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.772625: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.774819: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.777089: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.779251: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.781418: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.783597: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.785753: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.787977: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.790203: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.792371: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.794533: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.796659: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.798760: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.800852: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.802980: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.805339: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.808413: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.811537: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.814531: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.817589: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.820595: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.823653: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.826781: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.829863: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.832925: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.836017: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.838453: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.840580: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.842635: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.844695: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.846731: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.848813: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.850897: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.853128: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.855566: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.857562: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.859706: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.861804: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.863928: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.866068: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.868131: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.870226: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.872308: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.874370: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.876426: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.878495: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.880714: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.882751: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.884992: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.887047: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.889230: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.891277: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.893429: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.895630: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.897779: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.899958: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.902349: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.904510: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.906657: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.908846: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.911019: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.913252: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.915426: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.917635: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.920090: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.922339: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.924548: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.926739: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.928993: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.931167: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.933400: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.935545: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.937666: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.939786: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.941946: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.944186: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.946355: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.948581: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.950772: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.953002: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.955189: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.957396: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.959599: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.961768: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.963931: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.966106: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.968299: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.970780: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.972857: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.974917: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.976888: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.978945: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.980871: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.983030: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.985062: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.987070: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.988972: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.991099: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.992992: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.994960: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.996998: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:37.998905: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.000965: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.002967: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.005129: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.007247: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.009407: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.011606: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.013614: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.015645: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.018261: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.021068: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.023514: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.025819: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.027867: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.029977: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.032034: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.034860: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.037872: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.040901: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.043852: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.046860: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.049930: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.052162: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.054009: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.055889: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.057810: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.059868: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.061961: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.063862: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.065922: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.068037: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.070270: New message received!
+p-pick-consumer-4  |   → Predict FAILED: 502 - <html>
+p-pick-consumer-4  | <head><title>502 Bad Gateway</title></head>
+p-pick-consumer-4  | <body>
+p-pick-consumer-4  | <center><h1>502 Bad Gateway</h1></center>
+p-pick-consumer-4  | <hr><center>nginx/1.27.5</center>
+p-pick-consumer-4  | </body>
+p-pick-consumer-4  | </html>
+p-pick-consumer-4  | 
+p-pick-consumer-4  | 2026-12-11 10:12:38.072358: New message received!

@@ -1,0 +1,4 @@
+ seisra-api-1 copy tests/server/e2e_check.py to seisra-api-1:/app/e2e_check.py Copying
+ seisra-api-1 copy tests/server/e2e_check.py to seisra-api-1:/app/e2e_check.py Copied
+ seisra-api-1 copy samples/palu-2018-mseed.zip to seisra-api-1:/app/e2e_sample.zip Copying
+ seisra-api-1 copy samples/palu-2018-mseed.zip to seisra-api-1:/app/e2e_sample.zip Copied
