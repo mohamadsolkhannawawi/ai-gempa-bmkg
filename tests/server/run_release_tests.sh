@@ -108,7 +108,7 @@ e2e() {
   code=$?
   # worker logs of this run window, for the evaluation of any FAIL
   mkdir -p "$OUT/worker-logs"
-  for svc in p-pick p-pick-consumer phase-arrival association locmag runner; do
+  for svc in p-pick p-pick-consumer phase-arrival association locmag runner seedlink; do
     docker compose logs --no-color --since "$since" "$svc" 2>&1 | tail -n 4000 > "$OUT/worker-logs/$svc.txt"
   done
   return $code
