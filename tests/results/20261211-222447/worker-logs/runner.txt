@@ -1,0 +1,10 @@
+runner-1  | [runner] run_f41cf25dd4ae019c done
+runner-1  | [runner] run_8ac50b361092b91e done
+runner-1  | [runner] run_f74418d7e8734c77 done
+runner-1  | [runner] run_f2704b3fafa37c73 done
+runner-1  | [runner] run_e958b3f5d62fac07 done
+runner-1  | [runner] run_1899944ef01dda0f done
+runner-1  | Traceback (most recent call last):
+runner-1  |   File "/app/runner.py", line 391, in process
+runner-1  |     raise ValueError("no waveform data for the requested stations and time")
+runner-1  | ValueError: no waveform data for the requested stations and time
