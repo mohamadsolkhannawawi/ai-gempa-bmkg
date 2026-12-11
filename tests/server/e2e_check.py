@@ -290,12 +290,87 @@ def isolation(admin, org_a_admin, upload_id):
     check("API without token answers 401", status == 401, status)
 
 
+# GEOFON stations of the Palu 2018 sample (samples/palu-2018-mseed.zip, stations.csv), used for the
+# Workbench FDSN source. "GFZ" is the ObsPy short name the seeded catalog also uses.
+PALU_ORIGIN = ("2018-09-28T10:02:45Z", -0.2559, 119.8462, 7.5)
+PALU_STATIONS = [("BKB", -1.1073, 116.9048), ("LUWI", -1.0418, 122.7717), ("SANI", -2.0496, 125.9881),
+                 ("TNTI", 0.7718, 127.3667), ("TOLI2", 1.11119, 120.78174)]
+
+
+def distance_km(lat1, lon1, lat2, lon2):
+    import math
+
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(a))
+
+
+def other_sources(org_admin):
+    """FT-WB-02 (FDSN range from GEOFON), FT-WB-03 (live snapshot) and FT-LIVE-01 (live stations online)."""
+    station_ids = []
+    for code, lat, lon in PALU_STATIONS:
+        status, body = call("POST", "/station", org_admin, {"network": "GE", "code": code, "name": f"GE.{code} (uji e2e)",
+                                                             "channel": ["BHZ", "BHN", "BHE"], "latitude": lat,
+                                                             "longitude": lon, "server_fdsn": "GFZ"})
+        if status == 200:
+            station_ids.append(body["data"]["_id"])
+    check("FT-WB-02 five GEOFON stations added for the organization", len(station_ids) == len(PALU_STATIONS), station_ids)
+    origin, lat0, lon0, mag0 = PALU_ORIGIN
+    start, end = "2018-09-28T10:01:45Z", "2018-09-28T10:07:45Z"  # origin -60 s .. +300 s
+    status, body = call("POST", "/runs", org_admin, {"source_type": "fdsn", "label": "e2e-fdsn-geofon",
+                                                     "inputs": {"stations": station_ids, "server": "station", "start": start, "end": end},
+                                                     "spec": preset("high")})
+    if check("FT-WB-02 FDSN run accepted (GEOFON, Palu 2018, -60 s .. +300 s)", status == 200, body):
+        run_id = body["data"][0]["run_id"]
+        run = wait_run(org_admin, run_id)
+        check("FT-WB-02 FDSN run finished", run.get("status") == "done", run.get("error") or run.get("status"))
+        _, res = call("GET", f"/runs/{run_id}/results", org_admin)
+        data = (res or {}).get("data", {})
+        print(f"     fdsn: { {k: len(v) for k, v in data.items()} }, credits {run.get('credits_charged')}")
+        check("FT-WB-02 FDSN run produced picks from the downloaded waveforms", len(data.get("pick", [])) > 0,
+              (run.get("progress") or {}).get("empty"))
+        for event in data.get("event", []):
+            try:
+                km = distance_km(lat0, lon0, float(event["latitude"]), float(event["longitude"]))
+                print(f"INFO FT-WB-02 event vs USGS us1000h3p4: {km:.1f} km from the catalog epicentre, "
+                      f"magnitude {event.get('magnitude', event.get('mag', 'n/a'))} vs {mag0}, depth {event.get('depth')} km")
+            except (KeyError, TypeError, ValueError):
+                pass
+    for sid in station_ids:  # leave nothing enabled for live ingest
+        call("PUT", f"/station/org/{sid}", org_admin, {"enabled": False})
+
+    # Live: enable catalog stations, keep the ones the seedlink service reports online.
+    _, catalog = call("GET", "/station/catalog?limit=200", org_admin)
+    enabled = []
+    for station in (catalog or {}).get("data", {}).get("stations", []):
+        if len(enabled) >= 10:
+            break
+        status, _ = call("PUT", f"/station/org/{station['_id']}", org_admin, {"enabled": True})
+        if status == 200:
+            enabled.append(station["_id"])
+    _, org = call("GET", "/station/org", org_admin)
+    online = [s["_id"] for s in (org or {}).get("data", []) if s.get("status") == "online"]
+    check("FT-LIVE-01 at least one live station is online (waveform within its expiry)", bool(online),
+          f"{len(enabled)} checked, none online")
+    if online:
+        status, body = call("POST", "/runs", org_admin, {"source_type": "snapshot", "label": "e2e-snapshot",
+                                                         "inputs": {"stations": online[:3], "minutes": 5}, "spec": preset("medium")})
+        if check("FT-WB-03 snapshot run accepted (last 5 minutes, live stations)", status == 200, body):
+            run = wait_run(org_admin, body["data"][0]["run_id"])
+            check("FT-WB-03 snapshot run finished (results or a reason per stage)", run.get("status") == "done",
+                  run.get("error") or run.get("status"))
+    for sid in enabled:
+        call("PUT", f"/station/org/{sid}", org_admin, {"enabled": False})
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--zip", default="/app/e2e_sample.zip",
                         help="upload package; run_server_tests.sh copies samples/palu-2018-mseed.zip here")
     parser.add_argument("--mseed")
     parser.add_argument("--stations")
+    parser.add_argument("--skip-sources", action="store_true", help="skip the FDSN, snapshot and live checks")
     args = parser.parse_args()
     admin = login(os.environ["INITIAL_ADMIN_USERNAME"], os.environ["INITIAL_ADMIN_PASSWORD"])
     check("API answers and admin can log in", bool(admin))
@@ -327,6 +402,8 @@ def main():
     differentiation(org_a_admin, upload_id)
     credits_and_fallback(admin, org_a, org_a_admin)
     isolation(admin, org_a_admin, upload_id)
+    if not args.skip_sources:
+        other_sources(org_a_admin)
     return finish()
 
 
