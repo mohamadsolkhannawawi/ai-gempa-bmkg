@@ -89,7 +89,7 @@ e2e() {
   docker compose cp tests/server/e2e_check.py api:/app/e2e_check.py
   docker compose cp samples/palu-2018-mseed.zip api:/app/e2e_sample.zip
   since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  docker compose exec -T api python3 /app/e2e_check.py
+  docker compose exec -T api python3 -u /app/e2e_check.py  # -u: keep partial output if cut off
   code=$?
   # worker logs of this run window, for the evaluation of any FAIL
   mkdir -p "$OUT/worker-logs"
