@@ -17,7 +17,7 @@ Kolom **R**: V = terpenuhi; S = sebagian terpenuhi, langkah penyelesaiannya dise
 
 ## Ringkasan Penilaian
 
-Penilaian 11 Desember 2026: 50 butir V dan 2 butir S (enkripsi transport HTTPS, 1.c dan 2.c) dari 52 butir bernilai. Baris induk yang hanya berisi rincian di bawahnya tidak dinilai.
+Penilaian 11 Desember 2026: 52 butir V dari 52 butir bernilai. Baris induk yang hanya berisi rincian di bawahnya tidak dinilai.
 
 # Requirement Checklist
 
@@ -33,7 +33,7 @@ Penilaian 11 Desember 2026: 50 butir V dan 2 butir S (enkripsi transport HTTPS, 
 | | Terdapat peringatan ketika terjadi kegagalan memasukkan password lebih dari 3 kali | V | Peringatan sisa percobaan mulai kegagalan ke-3 (FT-AUTH-07). |
 | | Ketika password gagal di input melebihi jumlah maksimal kesalahan, sistem memberikan waktu tunggu sebelum password dapat di input kembali. | V | Akun dikunci 15 menit setelah 5 kali gagal; nginx juga membatasi laju login (FT-AUTH-07, FT-SEC-05). |
 | b. | Audit trail harus diimplementasikan untuk me-log proses sign-on user. | V | Login berhasil, gagal, dan terkunci tercatat di audit log beserta waktu dan alamat IP (FT-ORG-07). |
-| c. | Passwords harus terenkripsi ketika dikirim melalui jaringan. | S | Token dan password dikirim lewat header permintaan; aplikasi siap dipasang di belakang reverse proxy HTTPS (HSTS disiapkan). Alamat uji saat ini masih HTTP, HTTPS diaktifkan saat publikasi. |
+| c. | Passwords harus terenkripsi ketika dikirim melalui jaringan. | V | Akses lewat HTTPS (https://seisra.multihazard.site, TLS di Cloudflare, HTTP/2 200); password dan token terenkripsi saat dikirim. |
 | d. | Passwords tidak boleh tersimpan di dalam memory sistem setelah diproses | V | Password hanya dipakai selama permintaan diproses; yang disimpan hanya hash, dan password tidak pernah ditulis ke log atau audit log. |
 
 ## 2. Persyaratan Kerahasiaan Informasi
@@ -42,7 +42,7 @@ Penilaian 11 Desember 2026: 50 butir V dan 2 butir S (enkripsi transport HTTPS, 
 |---|---|---|---|
 | a. | Penanganan informasi pada sistem seperti klasifikasi dan pelabelan informasi harus sesuai dengan ketentuan yang berlaku | V | Klasifikasi empat kelas (Publik, Internal, Rahasia, Sangat rahasia) per koleksi data; invoice, Log Audit, dan laporan pemakaian berlabel Rahasia. |
 | b. | Database harus diproteksi agar tidak dapat diakses, dilihat, di copy oleh pihak yang tidak berwenang. | V | Port MongoDB, Redis, dan Kafka tidak dibuka ke luar server; data hanya diakses lewat API dengan filter organisasi dan role (FT-SEC-01). |
-| c. | Informasi sensitif yang dikirimkan melalui jaringan harus diproteksi agar informasi tidak dicuri.  Misal menggunakan password, enkripsi, dsb | S | Token Bearer, CORS hanya untuk origin sendiri, dan header keamanan (CSP, X-Frame-Options, nosniff) aktif (FT-SEC-06, FT-SEC-08); enkripsi HTTPS diaktifkan pada reverse proxy saat publikasi. |
+| c. | Informasi sensitif yang dikirimkan melalui jaringan harus diproteksi agar informasi tidak dicuri.  Misal menggunakan password, enkripsi, dsb | V | HTTPS lewat Cloudflare, token Bearer, CORS hanya untuk origin sendiri, dan header keamanan (CSP, X-Frame-Options, nosniff) aktif (FT-SEC-06, FT-SEC-08). |
 
 ## 3. Persyaratan Access Control
 
@@ -223,7 +223,7 @@ Temuan berikut berasal dari penilaian 5 Desember 2026 dan telah diperbaiki pada 
 
 | No | Risiko | Dampak | Rekomendasi |
 |---|---|---|---|
-| 1 | Container `web` hanya HTTP; TLS dan HSTS bergantung pada reverse proxy publik yang tidak ada di repositori | Password dan token terbaca bila TLS tidak dipasang | Prasyarat deployment: pasang TLS di reverse proxy, lalu aktifkan HSTS di `web/security-headers.conf`. |
+| 1 | TLS dipasang di Cloudflare; header HSTS belum dikirim | Akses pertama lewat http:// belum dipaksa ke HTTPS oleh peramban | Aktifkan HSTS di Cloudflare atau `web/security-headers.conf`. |
 | 2 | Mode local: token di cookie yang dapat dibaca JavaScript, tanpa `Secure`, berlaku 24 jam di server; logout idle ditegakkan browser | Token yang dicuri lewat XSS tetap dapat dipakai ke API sampai kedaluwarsa | Pakai mode oidc di produksi, atau perpendek umur token dan tambahkan pencabutan token di server. |
 | 3 | MongoDB, Redis, dan Kafka satu node tanpa autentikasi; jaringan compose bukan `internal: true`; trafik internal tidak terenkripsi | Container yang disusupi dapat membaca atau mengubah semua data, termasuk `audit_log` | Aktifkan autentikasi MongoDB dengan role terpisah (role aplikasi hanya insert pada koleksi audit), auth Redis, SASL Kafka, dan jaringan internal. |
 | 4 | Rantai hash `audit_log` tanpa kunci rahasia dan tanpa penyimpanan WORM | Administrator database dapat menulis ulang seluruh rantai tanpa terdeteksi | Kirim hash entri terakhir secara berkala ke lokasi terpisah (mis. log server atau email), atau ekspor audit ke penyimpanan WORM. |

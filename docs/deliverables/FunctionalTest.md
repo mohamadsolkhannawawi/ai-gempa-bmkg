@@ -257,7 +257,7 @@ Butir berikut berasal dari Security Requirement Checklist, bukan dari FSD, sehin
 | NC-06 | 4.b Segregasi dan otorisasi ganda transaksi | FT-PLAN-06, FT-PLAN-07 | Lulus | – |
 | NC-07 | 7.a dan 7.b Laporan bernomor dan berklasifikasi | FT-PLAN-07, FT-PLAN-08 | Lulus | – |
 | NC-08 | 8.b Pemulihan data diuji | Uji pemulihan backup di server riset-01, 11 Desember 2026: semua koleksi pulih | Lulus | – |
-| NC-09 | 1.c dan 2.c Enkripsi transport | Header keamanan aktif (FT-SEC-06); alamat uji masih HTTP | Sebagian | Aktifkan HTTPS pada reverse proxy saat publikasi |
+| NC-09 | 1.c dan 2.c Enkripsi transport | https://seisra.multihazard.site menjawab HTTP/2 200 lewat TLS Cloudflare dengan header keamanan aktif (FT-SEC-06), 11 Desember 2026 | Lulus | – |
 
 # 8. Kesimpulan
 
