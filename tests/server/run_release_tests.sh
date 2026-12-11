@@ -39,6 +39,20 @@ step() {
   [ "$code" = 0 ] && echo "   OK" || echo "   exit $code (see $OUT/$name.txt)"
 }
 
+# Wait (up to 5 min) until the api container reports healthy, so a test started right after a
+# rebuild does not hit "connection refused".
+wait_api() {
+  i=0
+  while [ $i -lt 60 ]; do
+    state=$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q api)" 2>/dev/null)
+    [ "$state" = "healthy" ] && return 0
+    [ $i = 0 ] && echo "waiting for api to become healthy (now: ${state:-not running}) ..."
+    i=$((i + 1)); sleep 5
+  done
+  echo "api is not healthy after 5 minutes: docker compose logs --tail 50 api"
+  return 1
+}
+
 info() {
   echo "commit: $(git rev-parse HEAD) ($(git log -1 --format=%cd --date=iso))"
   echo "branch: $(git rev-parse --abbrev-ref HEAD)"
@@ -114,7 +128,8 @@ perf() { PERF_OUT="$OUT/perf" sh tests/perf/run_perf.sh; }
 
 for s in $STEPS; do
   case "$s" in
-    info|unit|http|e2e|restore|perf) step "$s" "$s" ;;
+    info|unit|restore) step "$s" "$s" ;;
+    http|e2e|perf) wait_api && step "$s" "$s" ;;
     *) echo "unknown step: $s (use info unit http e2e restore perf)" ;;
   esac
 done
