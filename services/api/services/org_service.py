@@ -100,5 +100,15 @@ def _migrate_default_plan(db, org_id):
         db.subscriptions.update_one({"org_id": org_id}, {"$set": {"migrated": True}})
 
 
+def org_station_ids(db, org_id) -> list:
+    """Stations the organization has switched on (org_stations), as strings, catalog order.
+    Replaces the per-user `stations` list of the single-tenant app for every page that lists
+    "my stations" (Stasiun, Trace, Beranda)."""
+    if org_id is None:
+        return []
+    return [str(link["station_id"]) for link in
+            db.org_stations.find({"org_id": org_id, "enabled": True}, {"station_id": 1}).sort("added_at", 1)]
+
+
 def org_summary(org) -> dict:
     return None if org is None else {"id": str(org["_id"]), "name": org["name"], "slug": org["slug"]}

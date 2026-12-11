@@ -260,6 +260,11 @@ def user_get_detail_me_service(db, current_user):
         # pipeline are added next to them.
         org = db.organizations.find_one({"_id": org_id}) if org_id else None
         json_str["org"] = org_summary(org)
+        if json_str.get("role") != "superadmin" and org_id is not None:
+            # the pages filter "my stations" by this list: the organization's enabled stations
+            from services.org_service import org_station_ids
+
+            json_str["stations"] = org_station_ids(db, org_id)
         json_str.update(account_summary(db, org))
         return get_response(True, "get user detail success", json_str)
 
