@@ -5,6 +5,7 @@ import { isNavActive } from '@src/utils/nav'
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
+import { SynerraLink } from '../synerra-link'
 import { ThemeToggle } from '../theme-toggle'
 import { AdminMenu } from './admin-menu'
 import { CreditPill } from './credit-pill'
@@ -46,6 +47,7 @@ const filteredMenus = computed(() => menusFor(profile.value?.role).filter((menu)
       <div class="ml-auto flex items-center gap-1">
         <LatestEventChip class="mr-2 max-2xl:hidden" />
         <CreditPill class="mr-1 max-sm:hidden" />
+        <SynerraLink compact class="mr-1" />
         <ThemeToggle />
         <AdminMenu />
       </div>

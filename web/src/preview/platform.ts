@@ -66,21 +66,26 @@ interface Knobs {
   degraded: boolean
   /** signed in with a temporary password: every page redirects to /config/account until it is changed */
   mustchange: boolean
+  /** Synerra link and weather card: station (default), nowcast, none (nothing near), error, off (not configured) */
+  synerra: 'station' | 'nowcast' | 'none' | 'error' | 'off'
 }
 const readKnobs = (): Knobs => {
   const saved = JSON.parse(sessionStorage.getItem(KNOB_KEY) ?? '{}')
   const q = new URLSearchParams(location.search)
-  for (const key of ['role', 'plan', 'credits', 'degraded', 'mustchange']) if (q.has(key)) saved[key] = q.get(key)
+  for (const key of ['role', 'plan', 'credits', 'degraded', 'mustchange', 'synerra']) if (q.has(key)) saved[key] = q.get(key)
   sessionStorage.setItem(KNOB_KEY, JSON.stringify(saved))
   return {
     role: (['superadmin', 'org_admin', 'operator', 'viewer'].includes(saved.role) ? saved.role : 'org_admin') as Role,
     plan: ['free', 'basic', 'pro', 'institusi'].includes(saved.plan) ? saved.plan : 'basic',
     credits: saved.credits === undefined || saved.credits === '' ? null : Number(saved.credits),
     degraded: saved.degraded === '1' || saved.degraded === 'true',
-    mustchange: saved.mustchange === '1' || saved.mustchange === 'true'
+    mustchange: saved.mustchange === '1' || saved.mustchange === 'true',
+    synerra: ['station', 'nowcast', 'none', 'error', 'off'].includes(saved.synerra) ? saved.synerra : 'station'
   }
 }
 export const knobs = readKnobs()
+
+const SYNERRA_URL = 'https://synerra.preview.local'
 
 // ------------------------------------------------------------------ pricing (mirrors PricingService)
 
@@ -462,6 +467,9 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
   ['post', /^\/auth\/accept-invite$/, ({ body }) => body?.token ? [200, { status: true, message: 'Akun dibuat. Silakan masuk.' }] : fail(400, 'INVITE_INVALID', 'Undangan tidak valid.')],
   ['post', /^\/auth\/verify-email$/, () => [200, { status: true, message: 'Email terverifikasi.' }]],
   ['post', /^\/auth\/signup$/, () => [200, { status: true, message: 'Organisasi dibuat. Cek email untuk verifikasi.' }]],
+
+  // ---- partner platform (Synerra)
+  ['get', /^\/platform\/config$/, () => ok({ synerra_url: knobs.synerra === 'off' ? null : SYNERRA_URL })],
 
   // ---- organization
   ['get', /^\/org\/members$/, () => ok(state.members)],
