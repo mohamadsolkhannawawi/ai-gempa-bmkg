@@ -1,0 +1,245 @@
+{
+  "rtserve.earthscope.org:18000": [
+    {
+      "net": "PS",
+      "sta": "JAY",
+      "select": "BHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "BNE",
+        "BNN",
+        "BNZ"
+      ]
+    },
+    {
+      "net": "MS",
+      "sta": "KAPK",
+      "select": "HNZ",
+      "channels": [
+        "EHE",
+        "EHN",
+        "EHZ",
+        "HNE",
+        "HNN",
+        "HNZ"
+      ]
+    },
+    {
+      "net": "MS",
+      "sta": "BESC",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "EHE",
+        "EHN",
+        "EHZ",
+        "HHE",
+        "HHN",
+        "HHZ",
+        "HNE",
+        "HNN",
+        "HNZ"
+      ]
+    },
+    {
+      "net": "II",
+      "sta": "KAPI",
+      "select": "BHZ",
+      "channels": [
+        "BH1",
+        "BH2",
+        "BHZ",
+        "EN1",
+        "EN2",
+        "ENZ"
+      ]
+    },
+    {
+      "net": "MS",
+      "sta": "UBIN",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "MS",
+      "sta": "NTU",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "EHE",
+        "EHN",
+        "EHZ",
+        "HHE",
+        "HHN",
+        "HHZ",
+        "HNE",
+        "HNN",
+        "HNZ"
+      ]
+    },
+    {
+      "net": "IU",
+      "sta": "DAV",
+      "select": "BHZ",
+      "channels": [
+        "BH1",
+        "BH2",
+        "BHZ"
+      ]
+    },
+    {
+      "net": "AU",
+      "sta": "XMI",
+      "select": "BHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ"
+      ]
+    },
+    {
+      "net": "TM",
+      "sta": "SKLT",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "AU",
+      "sta": "DRS",
+      "select": "BHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "BNZ"
+      ]
+    },
+    {
+      "net": "AU",
+      "sta": "DPH",
+      "select": "BHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "BNZ"
+      ]
+    },
+    {
+      "net": "AU",
+      "sta": "KDU",
+      "select": "BHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ"
+      ]
+    },
+    {
+      "net": "AU",
+      "sta": "MTN",
+      "select": "BHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ"
+      ]
+    },
+    {
+      "net": "TM",
+      "sta": "SRIT",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUNHS",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "TM",
+      "sta": "SURA",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "AU",
+      "sta": "COEN",
+      "select": "BHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "BNZ"
+      ]
+    },
+    {
+      "net": "IN",
+      "sta": "PBA",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "AU",
+      "sta": "DERBY",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    }
+  ],
+  "auspass.edu.au:18000": [
+    {
+      "net": "S1",
+      "sta": "AUDHS",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    }
+  ]
+}

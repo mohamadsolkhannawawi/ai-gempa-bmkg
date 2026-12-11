@@ -1,0 +1,623 @@
+[
+  {
+    "net": "PS",
+    "sta": "JAY",
+    "lat": -2.5147,
+    "lon": 140.703,
+    "dist_deg": 0.02,
+    "nearest": "Jayapura",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "BNE",
+      "BNN",
+      "BNZ"
+    ],
+    "age_s": 53.1,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 3,
+      "error": null,
+      "rate": 20.0,
+      "latency_median_s": 18.2
+    },
+    "country_code": "ID",
+    "country_name": "Indonesia"
+  },
+  {
+    "net": "MS",
+    "sta": "KAPK",
+    "lat": 1.2967,
+    "lon": 103.888298,
+    "dist_deg": 0.28,
+    "nearest": "Batam",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HNZ",
+    "channels": [
+      "EHE",
+      "EHN",
+      "EHZ",
+      "HNE",
+      "HNN",
+      "HNZ"
+    ],
+    "age_s": 20.0,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 102,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 1.0
+    },
+    "country_code": "SG",
+    "country_name": "Singapore"
+  },
+  {
+    "net": "MS",
+    "sta": "BESC",
+    "lat": 1.3421,
+    "lon": 103.8513,
+    "dist_deg": 0.34,
+    "nearest": "Batam",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "EHE",
+      "EHN",
+      "EHZ",
+      "HHE",
+      "HHN",
+      "HHZ",
+      "HNE",
+      "HNN",
+      "HNZ"
+    ],
+    "age_s": 21.3,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 20,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 0.8
+    },
+    "country_code": "SG",
+    "country_name": "Singapore"
+  },
+  {
+    "net": "II",
+    "sta": "KAPI",
+    "lat": -5.0142,
+    "lon": 119.7517,
+    "dist_deg": 0.35,
+    "nearest": "Makassar",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BH1",
+      "BH2",
+      "BHZ",
+      "EN1",
+      "EN2",
+      "ENZ"
+    ],
+    "age_s": 25.5,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 18,
+      "error": null,
+      "rate": 40.0,
+      "latency_median_s": 13.1
+    },
+    "country_code": "ID",
+    "country_name": "Indonesia"
+  },
+  {
+    "net": "MS",
+    "sta": "UBIN",
+    "lat": 1.4179,
+    "lon": 103.953796,
+    "dist_deg": 0.38,
+    "nearest": "Batam",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "HHE",
+      "HHN",
+      "HHZ"
+    ],
+    "age_s": 20.0,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 21,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 1.2
+    },
+    "country_code": "SG",
+    "country_name": "Singapore"
+  },
+  {
+    "net": "MS",
+    "sta": "NTU",
+    "lat": 1.3537,
+    "lon": 103.685097,
+    "dist_deg": 0.46,
+    "nearest": "Batam",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "EHE",
+      "EHN",
+      "EHZ",
+      "HHE",
+      "HHN",
+      "HHZ",
+      "HNE",
+      "HNN",
+      "HNZ"
+    ],
+    "age_s": 20.0,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 26,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 0.8
+    },
+    "country_code": "SG",
+    "country_name": "Singapore"
+  },
+  {
+    "net": "IU",
+    "sta": "DAV",
+    "lat": 7.0697,
+    "lon": 125.5791,
+    "dist_deg": 1.79,
+    "nearest": "Miangas",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BH1",
+      "BH2",
+      "BHZ"
+    ],
+    "age_s": 25.7,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 33,
+      "error": null,
+      "rate": 40.0,
+      "latency_median_s": 5.3
+    },
+    "country_code": "PH",
+    "country_name": "Philippines"
+  },
+  {
+    "net": "AU",
+    "sta": "XMI",
+    "lat": -10.4501,
+    "lon": 105.6884,
+    "dist_deg": 4.02,
+    "nearest": "Bandung",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ"
+    ],
+    "age_s": 25.7,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 8,
+      "error": null,
+      "rate": 40.0,
+      "latency_median_s": 2.7
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  },
+  {
+    "net": "TM",
+    "sta": "SKLT",
+    "lat": 7.175815,
+    "lon": 100.615686,
+    "dist_deg": 4.08,
+    "nearest": "Medan",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "HHE",
+      "HHN",
+      "HHZ"
+    ],
+    "age_s": 21.1,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 60,
+      "error": null,
+      "rate": 200.0,
+      "latency_median_s": 1.8
+    },
+    "country_code": "TH",
+    "country_name": "Thailand"
+  },
+  {
+    "net": "AU",
+    "sta": "DRS",
+    "lat": -12.4313,
+    "lon": 130.899307,
+    "dist_deg": 4.47,
+    "nearest": "Saumlaki",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "BNZ"
+    ],
+    "age_s": 21.5,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 8,
+      "error": null,
+      "rate": 40.0,
+      "latency_median_s": 1.8
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  },
+  {
+    "net": "S1",
+    "sta": "AUDHS",
+    "lat": -12.44,
+    "lon": 130.833,
+    "dist_deg": 4.48,
+    "nearest": "Saumlaki",
+    "server": "auspass.edu.au:18000",
+    "servers": [
+      "auspass.edu.au:18000",
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "HHE",
+      "HHN",
+      "HHZ"
+    ],
+    "age_s": 25.5,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 42,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 3.3
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  },
+  {
+    "net": "AU",
+    "sta": "DPH",
+    "lat": -12.4667,
+    "lon": 130.8423,
+    "dist_deg": 4.51,
+    "nearest": "Saumlaki",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "BNZ"
+    ],
+    "age_s": 21.4,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 12,
+      "error": null,
+      "rate": 40.0,
+      "latency_median_s": 1.8
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  },
+  {
+    "net": "AU",
+    "sta": "KDU",
+    "lat": -12.6869,
+    "lon": 132.472702,
+    "dist_deg": 4.85,
+    "nearest": "Saumlaki",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ"
+    ],
+    "age_s": 23.4,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 9,
+      "error": null,
+      "rate": 40.0,
+      "latency_median_s": 2.4
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  },
+  {
+    "net": "AU",
+    "sta": "MTN",
+    "lat": -12.8436,
+    "lon": 131.132706,
+    "dist_deg": 4.87,
+    "nearest": "Saumlaki",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ"
+    ],
+    "age_s": 21.2,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 8,
+      "error": null,
+      "rate": 40.0,
+      "latency_median_s": 2.3
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  },
+  {
+    "net": "TM",
+    "sta": "SRIT",
+    "lat": 8.59549,
+    "lon": 99.601994,
+    "dist_deg": 5.04,
+    "nearest": "Sabang",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "HHE",
+      "HHN",
+      "HHZ"
+    ],
+    "age_s": 23.8,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 32,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 3.0
+    },
+    "country_code": "TH",
+    "country_name": "Thailand"
+  },
+  {
+    "net": "S1",
+    "sta": "AUNHS",
+    "lat": -12.1874,
+    "lon": 136.7832,
+    "dist_deg": 5.13,
+    "nearest": "Merauke",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "auspass.edu.au:18000",
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "HHE",
+      "HHN",
+      "HHZ"
+    ],
+    "age_s": 19.9,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 22,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 0.9
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  },
+  {
+    "net": "TM",
+    "sta": "SURA",
+    "lat": 9.16634,
+    "lon": 99.629509,
+    "dist_deg": 5.38,
+    "nearest": "Sabang",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "HHE",
+      "HHN",
+      "HHZ"
+    ],
+    "age_s": 22.8,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 44,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 3.6
+    },
+    "country_code": "TH",
+    "country_name": "Thailand"
+  },
+  {
+    "net": "AU",
+    "sta": "COEN",
+    "lat": -13.9574,
+    "lon": 143.174896,
+    "dist_deg": 6.11,
+    "nearest": "Merauke",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "BHZ",
+    "channels": [
+      "BHE",
+      "BHN",
+      "BHZ",
+      "BNZ"
+    ],
+    "age_s": 24.3,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 9,
+      "error": null,
+      "rate": 40.0,
+      "latency_median_s": 2.1
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  },
+  {
+    "net": "IN",
+    "sta": "PBA",
+    "lat": 11.655733,
+    "lon": 92.743919,
+    "dist_deg": 6.3,
+    "nearest": "Sabang",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "HHE",
+      "HHN",
+      "HHZ"
+    ],
+    "age_s": 20.8,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 21,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 3.8
+    },
+    "country_code": "IN",
+    "country_name": "India"
+  },
+  {
+    "net": "AU",
+    "sta": "DERBY",
+    "lat": -17.314443,
+    "lon": 123.648882,
+    "dist_deg": 6.41,
+    "nearest": "Rote",
+    "server": "rtserve.earthscope.org:18000",
+    "servers": [
+      "rtserve.earthscope.org:18000"
+    ],
+    "selector": "HHZ",
+    "channels": [
+      "HHE",
+      "HHN",
+      "HHZ"
+    ],
+    "age_s": 23.1,
+    "fdsn": "EARTHSCOPE",
+    "verified": {
+      "ok": true,
+      "packets": 29,
+      "error": null,
+      "rate": 100.0,
+      "latency_median_s": 2.4
+    },
+    "country_code": "AU",
+    "country_name": "Australia"
+  }
+]

@@ -1,0 +1,98 @@
+{
+  "steps": [
+    {
+      "margin_deg": 1.0,
+      "count": 6,
+      "new": [
+        "PS.JAY",
+        "MS.KAPK",
+        "MS.BESC",
+        "II.KAPI",
+        "MS.UBIN",
+        "MS.NTU"
+      ]
+    },
+    {
+      "margin_deg": 2.0,
+      "count": 7,
+      "new": [
+        "IU.DAV"
+      ]
+    },
+    {
+      "margin_deg": 3.0,
+      "count": 7,
+      "new": []
+    },
+    {
+      "margin_deg": 4.0,
+      "count": 7,
+      "new": []
+    },
+    {
+      "margin_deg": 5.0,
+      "count": 14,
+      "new": [
+        "AU.XMI",
+        "TM.SKLT",
+        "AU.DRS",
+        "S1.AUDHS",
+        "AU.DPH",
+        "AU.KDU",
+        "AU.MTN"
+      ]
+    },
+    {
+      "margin_deg": 6.0,
+      "count": 17,
+      "new": [
+        "TM.SRIT",
+        "S1.AUNHS",
+        "TM.SURA"
+      ]
+    },
+    {
+      "margin_deg": 7.0,
+      "count": 29,
+      "new": [
+        "AU.COEN",
+        "IN.PBA",
+        "AU.DERBY",
+        "AU.KIM09",
+        "S1.AUKAT",
+        "AU.KIM08",
+        "AU.MANU",
+        "AU.KIM10",
+        "GE.PMG",
+        "IU.PMG",
+        "AU.BMEBF",
+        "AU.KIM07"
+      ]
+    }
+  ],
+  "fdsn": {
+    "EARTHSCOPE": {
+      "http": 200,
+      "stations": 943
+    },
+    "GFZ": {
+      "http": 200,
+      "stations": 38
+    },
+    "AUSPASS": {
+      "http": 200,
+      "stations": 125
+    }
+  },
+  "inventory_errors": {
+    "rtserve.resif.fr:18000": "TimeoutError: timed out"
+  },
+  "per_country": {
+    "Australia (AU)": 9,
+    "Singapore (SG)": 4,
+    "Thailand (TH)": 3,
+    "Indonesia (ID)": 2,
+    "Philippines (PH)": 1,
+    "India (IN)": 1
+  }
+}
