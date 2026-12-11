@@ -79,7 +79,9 @@ def main():
         if path.name in ("steps.txt",):
             continue
         for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-            match = re.match(r"^(PASS|FAIL|INFO) (.+)$", line.strip())
+            # run_perf.sh reports a crossed k6 threshold as "FAILED: <test>"
+            line = re.sub(r"^FAILED: ", "FAIL ", line.strip())
+            match = re.match(r"^(PASS|FAIL|INFO) (.+)$", line)
             if match:
                 checks.append((path.stem, match.group(1), match.group(2)))
     tests = junit(folder)

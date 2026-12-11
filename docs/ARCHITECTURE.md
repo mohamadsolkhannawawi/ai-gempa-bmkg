@@ -60,7 +60,7 @@ Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Pengecuali
 | Service | Folder | Fungsi |
 |---|---|---|
 | `web` | `web/` | Dashboard. nginx menyajikan build dan memproksi semua path backend (satu origin). |
-| `api` | `services/api/` | REST API (`controller_api_app.py`, `API_WORKERS` proses uvicorn, default 2); seed admin & stasiun saat start (`entrypoint.sh`, sekali sebelum worker jalan). Worker tidak berbagi memori: cache per proses (JWKS OIDC, `tier-profiles.json`) aman diduplikasi. |
+| `api` | `services/api/` | REST API (`controller_api_app.py`, `API_WORKERS` proses uvicorn, default 8); seed admin & stasiun saat start (`entrypoint.sh`, sekali sebelum worker jalan). Worker tidak berbagi memori: cache per proses (JWKS OIDC, `tier-profiles.json`) aman diduplikasi. |
 | `ws-general` | `services/api/` | WebSocket event, pick, arrival pick, cluster (`controller_web_socket.py`, `module_websockets/kafka_stream.py`). Satu consumer Kafka per klien, topic dari `.env`, tanpa `group_id` (broadcast); consumer dihentikan begitu klien putus. Access log mati karena URL membawa `?token=`. |
 | `backup` | — | Profil `backup`: `mongodump --gzip` harian + mirror `/archive` ke `BACKUP_PATH` (`scripts/backup.sh`). |
 | `ws-waveform` | `services/api/` | Socket.IO waveform live dari Redis (`controller_web_socket_redis.py`). |
