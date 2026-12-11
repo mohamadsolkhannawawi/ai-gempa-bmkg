@@ -109,7 +109,7 @@ def upload(file: UploadFile = File(...), user: dict = Depends(require_role(*WRIT
 
 
 @router.post("/estimate")
-async def estimate(body: dict = Body(...), user: dict = Depends(require_role(*WRITE_ROLES))):
+def estimate(body: dict = Body(...), user: dict = Depends(require_role(*WRITE_ROLES))):
     db = get_db()
     org_id = _org(user)
     source_type, inputs, hours, compile_inputs = _prepare(db, user, body)
@@ -122,7 +122,7 @@ async def estimate(body: dict = Body(...), user: dict = Depends(require_role(*WR
 
 
 @router.post("")
-async def create_runs(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*WRITE_ROLES))):
+def create_runs(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*WRITE_ROLES))):
     """One run, or two with the same input for compare mode (FR-W2). Credits are reserved now."""
     db = get_db()
     org_id = _org(user)
@@ -190,7 +190,7 @@ def _load(db, user, run_id):
 
 
 @router.get("")
-async def list_runs(compare_group: str | None = None, page: int = 1, user: dict = Depends(require_role(*WRITE_ROLES))):
+def list_runs(compare_group: str | None = None, page: int = 1, user: dict = Depends(require_role(*WRITE_ROLES))):
     query = {"org_id": _org(user)}
     if compare_group:
         query["compare_group_id"] = compare_group
@@ -199,12 +199,12 @@ async def list_runs(compare_group: str | None = None, page: int = 1, user: dict 
 
 
 @router.get("/{run_id}")
-async def get_run(run_id: str, user: dict = Depends(require_role(*WRITE_ROLES))):
+def get_run(run_id: str, user: dict = Depends(require_role(*WRITE_ROLES))):
     return get_response(True, "ok", _run_view(_load(get_db(), user, run_id)))
 
 
 @router.get("/{run_id}/results")
-async def run_results(run_id: str, user: dict = Depends(require_role(*WRITE_ROLES))):
+def run_results(run_id: str, user: dict = Depends(require_role(*WRITE_ROLES))):
     db = get_db()
     run = _load(db, user, run_id)
     out = {}
@@ -226,14 +226,14 @@ async def run_results(run_id: str, user: dict = Depends(require_role(*WRITE_ROLE
 
 
 @router.get("/{run_id}/waveform")
-async def run_waveform_route(run_id: str, station: str = None, user: dict = Depends(require_role(*WRITE_ROLES))):
+def run_waveform_route(run_id: str, station: str = None, user: dict = Depends(require_role(*WRITE_ROLES))):
     """The run's input waveform, reduced for drawing (DESIGN §4.5)."""
     run = _load(get_db(), user, run_id)
     return get_response(True, "ok", run_waveform(run["run_id"], station))
 
 
 @router.delete("/{run_id}")
-async def delete_run(request: Request, run_id: str, user: dict = Depends(require_role(*WRITE_ROLES))):
+def delete_run(request: Request, run_id: str, user: dict = Depends(require_role(*WRITE_ROLES))):
     db = get_db()
     run = _load(db, user, run_id)
     if user.get("role") == "operator" and run["created_by"] != user["_id"]:

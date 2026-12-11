@@ -87,7 +87,7 @@ def _assignable(actor, role):
 
 
 @router.get("/members")
-async def list_members(org_id: str | None = None, user: dict = Depends(require_role(*ADMIN_ROLES))):
+def list_members(org_id: str | None = None, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     members = db.user.find({"org_id": _target_org(user, org_id)}).sort("username", 1)
     return get_response(True, "ok", [_member(m) for m in members])
@@ -103,7 +103,7 @@ def _load_member(db, user, member_id):
 
 
 @router.put("/members/{member_id}")
-async def update_member(request: Request, member_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+def update_member(request: Request, member_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     member = _load_member(db, user, member_id)
     update = {}
@@ -132,7 +132,7 @@ async def update_member(request: Request, member_id: str, body: dict = Body(...)
 
 
 @router.delete("/members/{member_id}")
-async def deactivate_member(request: Request, member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
+def deactivate_member(request: Request, member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     """Members are deactivated, not deleted, so their past corrections keep an author."""
     db = get_db()
     member = _load_member(db, user, member_id)
@@ -147,7 +147,7 @@ async def deactivate_member(request: Request, member_id: str, user: dict = Depen
 
 
 @router.post("/members/{member_id}/reset-password")
-async def reset_member_password(request: Request, member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
+def reset_member_password(request: Request, member_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     member = _load_member(db, user, member_id)
     if member.get("idp_sub"):
@@ -164,7 +164,7 @@ async def reset_member_password(request: Request, member_id: str, user: dict = D
 
 
 @router.get("/invites")
-async def list_invites(org_id: str | None = None, user: dict = Depends(require_role(*ADMIN_ROLES))):
+def list_invites(org_id: str | None = None, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     now = _now()
     invites = db.invites.find({"org_id": _target_org(user, org_id), "accepted_at": None}).sort("created_at", -1)
@@ -185,7 +185,7 @@ async def list_invites(org_id: str | None = None, user: dict = Depends(require_r
 
 
 @router.post("/invites")
-async def create_invite(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+def create_invite(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     target = str(body.get("email_or_username", "")).strip()
     role = body.get("role", "operator")
@@ -246,7 +246,7 @@ def _invite_keycloak(db, actor, org_id, email, role):
 
 
 @router.delete("/invites/{invite_id}")
-async def revoke_invite(request: Request, invite_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
+def revoke_invite(request: Request, invite_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     query = {"_id": _oid(invite_id), "accepted_at": None}
     if user.get("role") != "superadmin":
@@ -260,7 +260,7 @@ async def revoke_invite(request: Request, invite_id: str, user: dict = Depends(r
 
 
 @public_router.post("/accept-invite", dependencies=[Depends(local_auth_only)])
-async def accept_invite(request: Request, body: dict = Body(...)):
+def accept_invite(request: Request, body: dict = Body(...)):
     db = get_db()
     invite = db.invites.find_one({"token_hash": _hash(str(body.get("token", "")))})
     if invite is None or invite.get("accepted_at") or _aware(invite["expires_at"]) < _now():
@@ -294,7 +294,7 @@ async def accept_invite(request: Request, body: dict = Body(...)):
 
 
 @router.get("/settings")
-async def get_settings(user: dict = Depends(get_current_user)):
+def get_settings(user: dict = Depends(get_current_user)):
     org = get_db().organizations.find_one({"_id": _target_org(user)})
     if org is None:
         raise not_found("Organisasi tidak ditemukan")
@@ -302,7 +302,7 @@ async def get_settings(user: dict = Depends(get_current_user)):
 
 
 @router.put("/settings")
-async def update_settings(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+def update_settings(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     org_id = _target_org(user, body.get("org_id"))
     update = {}
@@ -338,7 +338,7 @@ async def update_settings(request: Request, body: dict = Body(...), user: dict =
 
 
 @public_router.post("/signup", dependencies=[Depends(local_auth_only)])
-async def signup(request: Request, body: dict = Body(...)):
+def signup(request: Request, body: dict = Body(...)):
     if os.getenv("ALLOW_SELF_SIGNUP", "false").lower() != "true":
         raise not_found()
     db = get_db()
@@ -382,7 +382,7 @@ async def signup(request: Request, body: dict = Body(...)):
 
 
 @public_router.post("/verify-email", dependencies=[Depends(local_auth_only)])
-async def verify_email(body: dict = Body(...)):
+def verify_email(body: dict = Body(...)):
     db = get_db()
     user = db.user.find_one({"verify_token_hash": _hash(str(body.get("token", "")))})
     if user is None or _aware(user.get("verify_expires_at")) < _now():

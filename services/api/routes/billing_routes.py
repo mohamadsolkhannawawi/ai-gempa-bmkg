@@ -58,18 +58,18 @@ def _invoice(doc):
 
 
 @router.get("/summary")
-async def summary(user: dict = Depends(get_current_user)):
+def summary(user: dict = Depends(get_current_user)):
     return get_response(True, "ok", billing_service.org_account_summary(get_db(), _org_id(user)))
 
 
 @router.get("/plans")
-async def plans(user: dict = Depends(get_current_user)):
+def plans(user: dict = Depends(get_current_user)):
     rows = get_db().plans.find({"active": True, "plan_id": {"$ne": "topup"}}).sort("sort", 1)
     return get_response(True, "ok", [billing_service.public_plan(p) for p in rows])
 
 
 @router.get("/usage")
-async def usage(days: int = 30, user: dict = Depends(get_current_user)):
+def usage(days: int = 30, user: dict = Depends(get_current_user)):
     """Daily credit usage split into live and Workbench."""
     days = max(1, min(days, 90))
     since = datetime.now(timezone.utc) - timedelta(days=days)
@@ -85,7 +85,7 @@ async def usage(days: int = 30, user: dict = Depends(get_current_user)):
 
 
 @router.post("/quote")
-async def quote(body: dict = Body(...), user: dict = Depends(require_role("org_admin"))):
+def quote(body: dict = Body(...), user: dict = Depends(require_role("org_admin"))):
     try:
         q = billing_service.create_quote(get_db(), _org_id(user), body.get("plan_id"), body.get("topup_credits"))
     except ValueError as err:
@@ -96,7 +96,7 @@ async def quote(body: dict = Body(...), user: dict = Depends(require_role("org_a
 
 
 @router.post("/checkout")
-async def checkout(request: Request, body: dict = Body(...), user: dict = Depends(require_role("org_admin"))):
+def checkout(request: Request, body: dict = Body(...), user: dict = Depends(require_role("org_admin"))):
     db = get_db()
     try:
         invoice = billing_service.checkout(db, _org_id(user), body.get("quote_id"), user["_id"])
@@ -109,14 +109,14 @@ async def checkout(request: Request, body: dict = Body(...), user: dict = Depend
 
 
 @router.get("/invoices")
-async def invoices(user: dict = Depends(require_role(*ADMIN_ROLES))):
+def invoices(user: dict = Depends(require_role(*ADMIN_ROLES))):
     query = {} if user.get("role") == "superadmin" else {"org_id": _org_id(user)}
     rows = get_db().invoices.find(query).sort("created_at", -1).limit(200)
     return get_response(True, "ok", [_invoice(i) for i in rows])
 
 
 @router.post("/invoices/{invoice_id}/mark")
-async def mark_invoice(request: Request, invoice_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+def mark_invoice(request: Request, invoice_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     db = get_db()
     oid = _oid(invoice_id)
     org_id = (db.invoices.find_one({"_id": oid}, {"org_id": 1}) or {}).get("org_id")
@@ -131,7 +131,7 @@ async def mark_invoice(request: Request, invoice_id: str, body: dict = Body(...)
 
 
 @router.get("/notifications")
-async def notifications(user: dict = Depends(get_current_user)):
+def notifications(user: dict = Depends(get_current_user)):
     """Credit notifications of the current period (80%, exhausted, fallback on/off) not yet read by this user."""
     db = get_db()
     org_id = _org_id(user)
@@ -140,14 +140,14 @@ async def notifications(user: dict = Depends(get_current_user)):
 
 
 @router.post("/notifications/{notification_id}/read")
-async def read_notification(notification_id: str, user: dict = Depends(get_current_user)):
+def read_notification(notification_id: str, user: dict = Depends(get_current_user)):
     get_db().notifications.update_one({"_id": _oid(notification_id), "org_id": _org_id(user)},
                                       {"$addToSet": {"read_by": user["_id"]}})
     return get_response(True, "ok", None)
 
 
 @router.post("/webhook/{provider}", dependencies=[Depends(get_current_user)])
-async def webhook(provider: str):
+def webhook(provider: str):
     """Reserved for a payment gateway (PRD §9: not active yet)."""
     raise ApiError(501, "NOT_IMPLEMENTED", "Payment gateway belum aktif")
 
@@ -156,7 +156,7 @@ async def webhook(provider: str):
 
 
 @admin_router.get("/orgs")
-async def list_orgs(user: dict = Depends(require_role("superadmin"))):
+def list_orgs(user: dict = Depends(require_role("superadmin"))):
     db = get_db()
     out = []
     for org in db.organizations.find().sort("created_at", -1):
@@ -167,7 +167,7 @@ async def list_orgs(user: dict = Depends(require_role("superadmin"))):
 
 
 @admin_router.post("/orgs")
-async def add_org(request: Request, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+def add_org(request: Request, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     name = str(body.get("name", "")).strip()
     if not 2 <= len(name) <= 120:
         raise validation("Nama organisasi 2-120 karakter")
@@ -177,7 +177,7 @@ async def add_org(request: Request, body: dict = Body(...), user: dict = Depends
 
 
 @admin_router.put("/orgs/{org_id}")
-async def update_org(request: Request, org_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+def update_org(request: Request, org_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     """Freeze/unfreeze an organization, or assign a contract plan without an invoice."""
     db = get_db()
     oid = _oid(org_id)
@@ -204,13 +204,13 @@ async def update_org(request: Request, org_id: str, body: dict = Body(...), user
 
 
 @admin_router.get("/plans")
-async def admin_plans(user: dict = Depends(require_role("superadmin"))):
+def admin_plans(user: dict = Depends(require_role("superadmin"))):
     rows = get_db().plans.find().sort("sort", 1)
     return get_response(True, "ok", [{k: v for k, v in p.items() if k != "_id"} for p in rows])
 
 
 @admin_router.put("/plans/{plan_id}")
-async def admin_update_plan(request: Request, plan_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+def admin_update_plan(request: Request, plan_id: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     update = {}
     for key in ("price_idr", "monthly_credits", "station_quota", "price_idr_per_10k"):
         if key in body:
@@ -238,13 +238,13 @@ async def admin_update_plan(request: Request, plan_id: str, body: dict = Body(..
 
 
 @admin_router.get("/catalog")
-async def admin_catalog(user: dict = Depends(require_role("superadmin"))):
+def admin_catalog(user: dict = Depends(require_role("superadmin"))):
     rows = get_db().pricing_catalog.find().sort([("stage", 1), ("tier", 1)])
     return get_response(True, "ok", [{k: v for k, v in r.items() if k != "_id"} for r in rows])
 
 
 @admin_router.put("/catalog/{stage}/{tier}")
-async def admin_update_catalog(request: Request, stage: str, tier: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+def admin_update_catalog(request: Request, stage: str, tier: str, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     """Weight or status change bumps the catalog version, which invalidates open quotes."""
     db = get_db()
     if stage not in profiles()["stages"] or tier not in tiers():
@@ -271,14 +271,14 @@ async def admin_update_catalog(request: Request, stage: str, tier: str, body: di
 
 
 @admin_router.get("/alerts")
-async def admin_alerts(resolved: bool = False, user: dict = Depends(require_role("superadmin"))):
+def admin_alerts(resolved: bool = False, user: dict = Depends(require_role("superadmin"))):
     """Compliance mismatches and ledger anomalies found by the jobs service."""
     rows = get_db().alerts.find({"resolved": resolved}).sort("at", -1).limit(200)
     return get_response(True, "ok", [{k: (str(v) if isinstance(v, ObjectId) else v) for k, v in r.items()} for r in rows])
 
 
 @admin_router.put("/alerts/{alert_id}")
-async def resolve_alert(request: Request, alert_id: str, user: dict = Depends(require_role("superadmin"))):
+def resolve_alert(request: Request, alert_id: str, user: dict = Depends(require_role("superadmin"))):
     db = get_db()
     db.alerts.update_one({"_id": _oid(alert_id)}, {"$set": {"resolved": True, "resolved_by": user["_id"]}})
     audit.record(db, request, user, "admin.alert_resolve", "alert", alert_id)
@@ -286,13 +286,13 @@ async def resolve_alert(request: Request, alert_id: str, user: dict = Depends(re
 
 
 @admin_router.get("/models")
-async def admin_models(user: dict = Depends(require_role("superadmin"))):
+def admin_models(user: dict = Depends(require_role("superadmin"))):
     rows = get_db().model_registry.find().sort("released_at", -1)
     return get_response(True, "ok", [{**{k: v for k, v in r.items() if k != "_id"}, "_id": str(r["_id"])} for r in rows])
 
 
 @admin_router.post("/models")
-async def admin_add_model(request: Request, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
+def admin_add_model(request: Request, body: dict = Body(...), user: dict = Depends(require_role("superadmin"))):
     """Register a model card (DESIGN §5.3). Promotion to `available` happens on the catalog row."""
     if body.get("stage") not in profiles()["stages"] or body.get("tier") not in tiers():
         raise validation("stage/tier tidak dikenal")
@@ -323,7 +323,7 @@ def _audit_item(doc) -> dict:
 
 
 @admin_router.get("/audit")
-async def audit_log(limit: int = 50, before: str | None = None, action: str | None = None,
+def audit_log(limit: int = 50, before: str | None = None, action: str | None = None,
                     user: dict = Depends(require_role(*ADMIN_ROLES))):
     """Newest first. superadmin sees every organization, org_admin only their own."""
     query = {} if user.get("role") == "superadmin" else {"org_id": _org_id(user)}
@@ -341,7 +341,7 @@ async def audit_log(limit: int = 50, before: str | None = None, action: str | No
 
 
 @admin_router.get("/audit/verify")
-async def audit_verify(user: dict = Depends(require_role("superadmin"))):
+def audit_verify(user: dict = Depends(require_role("superadmin"))):
     """Recompute the whole hash chain (utils.audit.verify_chain). The chain spans every
     organization, so only superadmin may check it."""
     db = get_db()

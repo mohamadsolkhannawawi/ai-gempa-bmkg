@@ -93,7 +93,7 @@ def _clean(body) -> dict:
 
 
 @router.get("/catalog")
-async def catalog(q: str | None = None, network: str | None = None, page: int = 1, limit: int = 50,
+def catalog(q: str | None = None, network: str | None = None, page: int = 1, limit: int = 50,
                   user: dict = Depends(get_current_user)):
     db = get_db()
     query = _visible(user)
@@ -116,7 +116,7 @@ async def catalog(q: str | None = None, network: str | None = None, page: int = 
 
 
 @router.get("/org")
-async def org_stations(user: dict = Depends(get_current_user)):
+def org_stations(user: dict = Depends(get_current_user)):
     db = get_db()
     links = list(db.org_stations.find({"org_id": user.get("org_id")}))
     stations = {s["_id"]: s for s in db.station.find({"_id": {"$in": [l["station_id"] for l in links]}})}
@@ -173,7 +173,7 @@ def _enable(db, org_id, station_id):
 
 
 @router.put("/org/{station_id}")
-async def set_org_station(request: Request, station_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+def set_org_station(request: Request, station_id: str, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     sid = _oid(station_id, "station_id")
     station = db.station.find_one({"_id": sid, **_visible(user)})
@@ -194,7 +194,7 @@ async def set_org_station(request: Request, station_id: str, body: dict = Body(.
 
 
 @router.post("")
-async def create_station(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+def create_station(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     """org_admin adds a station owned by the organization; superadmin adds to the shared catalog."""
     db = get_db()
     try:
@@ -224,7 +224,7 @@ def _editable(db, user, station_id):
 
 
 @router.put("/{station_id}")
-async def update_station(request: Request, station_id: str, body: dict = Body(...),
+def update_station(request: Request, station_id: str, body: dict = Body(...),
                          user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     station = _editable(db, user, station_id)
@@ -239,7 +239,7 @@ async def update_station(request: Request, station_id: str, body: dict = Body(..
 
 
 @router.delete("/{station_id}")
-async def delete_station(request: Request, station_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
+def delete_station(request: Request, station_id: str, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     station = _editable(db, user, station_id)
     db.station.delete_one({"_id": station["_id"]})
@@ -373,7 +373,7 @@ def import_preview(body: dict = Body(...), user: dict = Depends(require_role(*AD
 
 
 @router.post("/import/commit")
-async def import_commit(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+def import_commit(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     """Save the valid rows of a preview. They are enabled for the organization while quota allows."""
     db = get_db()
     preview = db.station_imports.find_one({"preview_id": body.get("preview_id"), "created_by": user["_id"]})

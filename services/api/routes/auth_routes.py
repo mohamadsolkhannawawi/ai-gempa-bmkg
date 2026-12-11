@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
 
 @router.get("/config")
-async def auth_config():
+def auth_config():
     """Public: lets the SPA pick the login flow at runtime."""
     if auth.AUTH_PROVIDER != "oidc":
         signup = os.getenv("ALLOW_SELF_SIGNUP", "false").lower() == "true"
@@ -23,6 +23,6 @@ async def auth_config():
 
 
 @router.get("/check", status_code=204)
-async def auth_check(user: dict = Depends(auth.get_current_user)):
+def auth_check(user: dict = Depends(auth.get_current_user)):
     """nginx `auth_request` target for /record-api/: 204 when the bearer token is valid."""
     return Response(status_code=204, headers={"X-User-Role": user.get("role") or ""})

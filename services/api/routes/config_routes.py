@@ -65,7 +65,7 @@ async def config_create(
 
 
 @router.get("/getbyname")
-async def config_get_by_name(
+def config_get_by_name(
         request: Request,
         current_user: dict = Depends(get_current_user)
         # db: Session = Depends(get_database_session),
@@ -82,7 +82,7 @@ async def config_get_by_name(
     return response
 
 @router.get("/getall")
-async def config_get_all(
+def config_get_all(
         current_user: dict = Depends(get_current_user)
         # db: Session = Depends(get_database_session),
     ):

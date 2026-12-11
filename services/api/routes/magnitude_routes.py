@@ -47,7 +47,7 @@ router = APIRouter(
 
 
 @router.get("/getdetail")
-async def magnitude_get_by_detail(
+def magnitude_get_by_detail(
         request: Request,
         current_user: dict = Depends(get_current_user)
         # db: Session = Depends(get_database_session),
@@ -64,7 +64,7 @@ async def magnitude_get_by_detail(
     return response
 
 @router.get("/getall")
-async def magnitude_get_all(
+def magnitude_get_all(
         current_user: dict = Depends(get_current_user)
         # db: Session = Depends(get_database_session),
     ):

@@ -48,7 +48,7 @@ router = APIRouter(prefix="/api/v1/origin", route_class=AuditedRoute)
 
 
 @router.get("/getdetail")
-async def origin_get_by_detail(
+def origin_get_by_detail(
         request: Request,
         current_user: dict = Depends(get_current_user)
         # db: Session = Depends(get_database_session),

@@ -52,7 +52,7 @@ def _model_cards(db):
 
 
 @router.get("/catalog")
-async def catalog(user: dict = Depends(get_current_user)):
+def catalog(user: dict = Depends(get_current_user)):
     db = get_db()
     pricing = PricingService(db)
     cards = _model_cards(db)
@@ -91,7 +91,7 @@ async def catalog(user: dict = Depends(get_current_user)):
 
 
 @router.get("/profile")
-async def profile(user: dict = Depends(get_current_user)):
+def profile(user: dict = Depends(get_current_user)):
     db = get_db()
     return get_response(True, "ok", profile_summary(ensure_default_profile(db, _org_id(user), PricingService(db))))
 
@@ -104,7 +104,7 @@ def _spec_from(body):
 
 
 @router.post("/compile")
-async def compile_pipeline(body: dict = Body(...), user: dict = Depends(get_current_user)):
+def compile_pipeline(body: dict = Body(...), user: dict = Depends(get_current_user)):
     db = get_db()
     context = body.get("context", "live")
     if context not in ("live", "workbench"):
@@ -148,13 +148,13 @@ def _estimate(db, org_id, spec, station_count=None):
 
 
 @router.post("/estimate")
-async def estimate(body: dict = Body(...), user: dict = Depends(get_current_user)):
+def estimate(body: dict = Body(...), user: dict = Depends(get_current_user)):
     db = get_db()
     return get_response(True, "ok", _estimate(db, _org_id(user), _spec_from(body), body.get("station_count")))
 
 
 @router.post("/apply")
-async def apply(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
+def apply(request: Request, body: dict = Body(...), user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     org_id = _org_id(user)
     pricing = PricingService(db)
@@ -184,7 +184,7 @@ async def apply(request: Request, body: dict = Body(...), user: dict = Depends(r
 
 
 @router.post("/revert-default")
-async def revert_default(request: Request, user: dict = Depends(require_role(*ADMIN_ROLES))):
+def revert_default(request: Request, user: dict = Depends(require_role(*ADMIN_ROLES))):
     db = get_db()
     org_id = _org_id(user)
     pricing = PricingService(db)
