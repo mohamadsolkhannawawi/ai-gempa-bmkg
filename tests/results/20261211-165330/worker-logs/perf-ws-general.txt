@@ -1,0 +1,234 @@
+ws-general-1  | INFO:     Started server process [17]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [24]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [33]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [32]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [16]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [14]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [22]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [13]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [21]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [15]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [25]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [37]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [36]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [27]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [31]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [34]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [35]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [39]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [40]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     172.26.0.23:42732 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42712 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42728 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42678 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42760 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42686 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42842 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42926 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42752 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42920 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42746 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43060 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43132 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42960 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43180 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43196 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42816 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42988 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43116 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43086 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43228 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43146 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43028 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42694 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42762 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42982 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42768 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42938 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42884 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43078 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43106 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43048 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43234 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43206 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43250 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42794 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43256 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42866 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43066 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43184 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43268 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43278 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43304 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43274 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43336 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43092 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42786 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42870 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42886 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43300 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43290 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42922 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43324 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43376 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43368 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43358 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43350 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42908 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43362 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43416 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43378 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43318 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43438 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43440 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43406 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43390 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43444 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43460 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43480 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43446 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43360 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43464 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43426 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43498 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43490 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42700 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43442 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43152 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43000 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43034 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42932 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42664 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42722 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43220 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42948 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | INFO:     172.26.0.23:42856 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42770 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42818 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43020 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42804 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42880 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43064 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43080 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42968 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | INFO:     172.26.0.23:42758 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | INFO:     172.26.0.23:43164 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42810 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:42850 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43114 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:43012 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: AutoReconnect mongodb:27017: connection closed (configured timeouts: connectTimeoutMS: 20000.0ms)
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0b98693d14590e4744, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cf1a1de8e77db2162, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cf1a1de8e77db2161, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0ceb9069387cd3f7c4, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0b98693d14590e4746, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cda0a6eb9fe0e4f0d, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0ceb9069387cd3f7c5, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cf1a1de8e77db2163, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c15511475fab0983b, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c334d79de9efb9546, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c66f376e402d89f8c, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c334d79de9efb9547, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c66f376e402d89f8d, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cb822dd14a0a1e162, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cb822dd14a0a1e15e, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cb822dd14a0a1e161, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cb822dd14a0a1e163, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cb822dd14a0a1e160, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cb822dd14a0a1e15f, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c3ffbb905bcdab40f, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c3ffbb905bcdab410, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c0b10be6794b65556, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c024e4cd6a5e216e4, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c0b10be6794b65555, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c024e4cd6a5e216e3, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0ca78a9e1a56e41bcc, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c68838ee8be2d1499, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0ca78a9e1a56e41bcd, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c68838ee8be2d149a, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c6cd49eb90b0f58b9, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cd985105758601250, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0cd98510575860124f, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c6cd49eb90b0f58bb, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
+ws-general-1  | WARNING:  websocket auth rejected: ServerSelectionTimeoutError mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms), Timeout: 30s, Topology Description: <TopologyDescription id: 6b1c2c0c6cd49eb90b0f58ba, topology_type: Unknown, servers: [<ServerDescription ('mongodb', 27017) server_type: Unknown, rtt: None, error=AutoReconnect('mongodb:27017: connection closed (configured timeouts: socketTimeoutMS: 20000.0ms, connectTimeoutMS: 20000.0ms)')>]>
