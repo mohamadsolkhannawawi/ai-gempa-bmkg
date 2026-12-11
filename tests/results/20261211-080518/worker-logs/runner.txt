@@ -1,0 +1,17 @@
+runner-1  | /usr/local/lib/python3.10/site-packages/obspy/io/mseed/core.py:770: UserWarning: The encoding specified in trace.stats.mseed.encoding does not match the dtype of the data.
+runner-1  | A suitable encoding will be chosen.
+runner-1  |   warnings.warn(msg, UserWarning)
+runner-1  | [runner] consumer offset check failed: 'KafkaAdminClient' object has no attribute 'list_consumer_group_offsets'
+runner-1  | [runner] run_8f265dda68e4ff2b done
+runner-1  | [runner] consumer offset check failed: 'KafkaAdminClient' object has no attribute 'list_consumer_group_offsets'
+runner-1  | [runner] run_a614bca259c1e59b done
+runner-1  | [runner] consumer offset check failed: 'KafkaAdminClient' object has no attribute 'list_consumer_group_offsets'
+runner-1  | [runner] run_70447d5bdb851033 done
+runner-1  | [runner] consumer offset check failed: 'KafkaAdminClient' object has no attribute 'list_consumer_group_offsets'
+runner-1  | [runner] run_5b86949f65fc35a6 done
+runner-1  | [runner] consumer offset check failed: 'KafkaAdminClient' object has no attribute 'list_consumer_group_offsets'
+runner-1  | [runner] run_0b0f86180b9834bd done
+runner-1  | Traceback (most recent call last):
+runner-1  |   File "/app/runner.py", line 360, in process
+runner-1  |     raise ValueError("no waveform data for the requested stations and time")
+runner-1  | ValueError: no waveform data for the requested stations and time
