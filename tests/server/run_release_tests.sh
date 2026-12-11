@@ -6,7 +6,8 @@
 #   sh tests/server/run_release_tests.sh restore perf    # backup restore test + k6 load test
 #   sh tests/server/run_release_tests.sh info http       # any subset, in the order given
 #
-# Steps: info unit http e2e restore perf. Every step runs even if an earlier one fails.
+# Steps: info unit http e2e restore perf sso. `sso` starts and removes its own isolated stack
+# (tests/server/sso/compose.sso.yaml); it does not touch the running seisra containers. Every step runs even if an earlier one fails.
 # Results go to tests/results/<UTC time>/ (tracked by git, so they can be committed):
 #   steps.txt           step, exit code, seconds
 #   <step>.txt          full output of the step
@@ -14,7 +15,7 @@
 #   perf/               k6 summary exports (perf step)
 #   summary.md          PASS/FAIL per check and the totals, read this first
 # Values of secrets in .env (passwords, keys, tokens) and any Bearer/JWT token are replaced
-# by [DISENSOR] in every file before the run ends. Nothing is restarted or rebuilt here.
+# by [DISENSOR] in every file before the run ends. Nothing in the seisra stack is restarted or rebuilt here.
 set -u
 [ -f .env ] || { echo ".env missing: run this from the Seisra repo root on the server"; exit 1; }
 [ -f compose.yaml ] || { echo "compose.yaml missing: run this from the repo root"; exit 1; }
@@ -124,13 +125,24 @@ restore() {
   fi
 }
 
-perf() { PERF_OUT="$OUT/perf" sh tests/perf/run_perf.sh; }
+sso() { OUT="$OUT" sh tests/server/sso/run_sso.sh; }
+
+perf() {
+  since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  PERF_OUT="$OUT/perf" sh tests/perf/run_perf.sh
+  code=$?
+  mkdir -p "$OUT/worker-logs"
+  for svc in api ws-general nginx; do
+    docker compose logs --no-color --since "$since" "$svc" 2>&1 | grep -v ' 200 \| 101 ' | tail -n 3000 > "$OUT/worker-logs/perf-$svc.txt"
+  done
+  return $code
+}
 
 for s in $STEPS; do
   case "$s" in
     info|unit|restore) step "$s" "$s" ;;
-    http|e2e|perf) wait_api && step "$s" "$s" ;;
-    *) echo "unknown step: $s (use info unit http e2e restore perf)" ;;
+    http|e2e|perf|sso) wait_api && step "$s" "$s" ;;
+    *) echo "unknown step: $s (use info unit http e2e restore perf sso)" ;;
   esac
 done
 
