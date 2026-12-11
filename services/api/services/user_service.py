@@ -95,8 +95,13 @@ def user_login_service(db, username, password, request=None):
         audit.record(db, request, user_data, "auth.login", "user", user_data["_id"], "failure", {"reason": "email_not_verified"})
         raise ApiError(403, "EMAIL_NOT_VERIFIED", "Email belum diverifikasi")
     db.login_attempts.delete_one({"_id": username})
+    return issue_login(db, request, user_data)
+
+
+def issue_login(db, request, user_data, detail=None):
+    """Record a successful sign-in and return the app's own access token (password and SSO)."""
     db.user.update_one({"_id": user_data["_id"]}, {"$set": {"last_login_at": datetime.now(timezone.utc)}})
-    audit.record(db, request, user_data, "auth.login", "user", user_data["_id"])
+    audit.record(db, request, user_data, "auth.login", "user", user_data["_id"], detail=detail)
 
     org_id = user_data.get("org_id")
     access_token = create_access_token(
