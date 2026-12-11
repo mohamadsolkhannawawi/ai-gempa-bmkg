@@ -1,0 +1,39 @@
+## Backup now (scripts/backup.sh, profile backup)
+ Container seisra-mongodb-1  Running
+[backup] /backups/mongo/sispro-tews-20261211T084633Z.archive.gz (132K)
+[backup] archive mirrored (335M)
+[backup] done 20261211T084633Z
+
+## Restore test (scripts/restore_test.sh)
+ Container seisra-mongodb-1  Running
+Restore test: /backups/mongo/sispro-tews-20261211T084633Z.archive.gz -> sispro-tews_restore_test
+| Koleksi | Sumber | Restore | Hasil |
+|---|---|---|---|
+| analysis_runs | 38 | 38 | PASS |
+| arrival | 1604 | 1604 | PASS |
+| audit_log | 73 | 73 | PASS |
+| cluster | 58 | 58 | PASS |
+| counters | 1 | 1 | PASS |
+| credit_ledger | 142 | 142 | PASS |
+| event | 55 | 55 | PASS |
+| invites | 0 | 0 | PASS |
+| invoices | 7 | 7 | PASS |
+| login_attempts | 1 | 1 | PASS |
+| magnitude | 55 | 55 | PASS |
+| notifications | 28 | 28 | PASS |
+| org_stations | 53 | 53 | PASS |
+| organizations | 17 | 17 | PASS |
+| pick | 1282 | 1281 | WARN |
+| pipeline_lanes | 1 | 1 | PASS |
+| pipeline_profiles | 17 | 17 | PASS |
+| plans | 5 | 5 | PASS |
+| pricing_catalog | 16 | 16 | PASS |
+| quotes | 8 | 8 | PASS |
+| station | 56 | 56 | PASS |
+| subscription_events | 71 | 71 | PASS |
+| subscriptions | 17 | 17 | PASS |
+| uploads | 9 | 9 | PASS |
+| user | 19 | 19 | PASS |
+
+Hasil: LULUS
+PASS SEC-8b restore test: every collection restored
