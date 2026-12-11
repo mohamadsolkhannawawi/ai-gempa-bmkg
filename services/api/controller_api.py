@@ -27,6 +27,7 @@ import routes.auth_routes
 import routes.billing_routes
 import routes.station_org_routes
 import routes.run_routes
+import routes.platform_routes
 
 from configuration.database import get_db
 from utils import audit
@@ -74,6 +75,7 @@ app.include_router(routes.billing_routes.router)
 app.include_router(routes.billing_routes.admin_router)
 app.include_router(routes.station_org_routes.router)  # after station_routes: legacy exact paths match first
 app.include_router(routes.run_routes.router)
+app.include_router(routes.platform_routes.router)
 
 
 
