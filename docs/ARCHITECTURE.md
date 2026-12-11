@@ -245,11 +245,20 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
   dari group `/orgs/<slug>`. User dicerminkan ke `user` (`idp`, `idp_sub`) saat request pertama,
   sehingga route, filter org, dan audit tidak berubah. Pengelolaan akun lewat
   `services/user_directory.py` (Admin REST API, service account `seisra-admin`).
+- **SSO di samping password (PRD D14):** `AUTH_PROVIDER=local` + `SSO_LOGIN=true`. Login page
+  menampilkan form password dan tombol "Masuk dengan SSO". Browser login ke Keycloak
+  (`keycloak-js`, Authorization Code + PKCE S256, client `seisra-web`), lalu saat kembali dan
+  sebelum aplikasi di-mount, access token Keycloak ditukar sekali di `POST /auth/sso/exchange`
+  (`services/sso_service.py`) dengan token HS256 aplikasi; token Keycloak dibuang. Verifikasi
+  memakai `auth/oidc.py` yang sama (realm dari `OIDC_ISSUER`, ditambah `azp`). Akun dicocokkan
+  lewat `preferred_username` (atau email) ke akun lokal yang aktif; role, org, dan user
+  management tetap di Seisra. Sesudahnya sesi sama persis dengan login password (REST, WS,
+  `auth_request`). Logout sesi SSO juga mengakhiri sesi Keycloak.
 - Frontend `src/auth/`: `local` = cookie dari form login; `oidc` = `keycloak-js`
   (Authorization Code + PKCE S256, token di memori, `updateToken` sebelum request). Satu
   `getAccessToken()` dipakai REST, WebSocket, dan Socket.IO.
 - nginx menambah header keamanan (CSP tanpa inline script, `X-Frame-Options`,
-  `Referrer-Policy`, `nosniff`) dan rate limit `/api/v1/user/login`. IP klien diambil dari
+  `Referrer-Policy`, `nosniff`) dan rate limit `/api/v1/user/login` serta `/api/v1/auth/sso/exchange`. IP klien diambil dari
   `X-Forwarded-For` hanya bila peer berasal dari jaringan privat (reverse proxy), lalu
   diteruskan ke API sebagai satu alamat (`X-Forwarded-For $remote_addr`), sehingga rate limit
   dan audit tidak bisa dikelabui header palsu dari luar.

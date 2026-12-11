@@ -343,7 +343,8 @@ Contoh `compile`:
 
 | Method & path | Role | Fungsi |
 |---|---|---|
-| `GET /auth/config` | **publik** | `{provider: local, allow_signup}` atau `{provider: oidc, issuer, client_id, scopes}`; frontend memilih alur login saat runtime (PRD D11) |
+| `GET /auth/config` | **publik** | `{provider: local, allow_signup}` atau `{provider: oidc, issuer, client_id, scopes}`; frontend memilih alur login saat runtime (PRD D11). Mode `local` dengan `SSO_LOGIN=true` menambah `sso: {issuer, client_id}` (PRD D14) |
+| `POST /auth/sso/exchange` | **publik**, mode `local` + `SSO_LOGIN=true` | `{access_token}` (access token Keycloak dari client `seisra-web`) → respons sama dengan `/user/login`. Token diverifikasi RS256 lewat JWKS realm `OIDC_ISSUER` (`iss`, `aud` = `OIDC_AUDIENCE`, `exp`, `azp` = `OIDC_CLIENT_ID`). `preferred_username` (atau email) dicocokkan tanpa membedakan huruf besar/kecil dengan satu akun lokal; akun tidak pernah dibuat di sini dan role/org tetap dari Seisra. Gagal: 404 `SSO_DISABLED`, 400 `VALIDATION_ERROR`, 401 `SSO_TOKEN_INVALID`, 403 `SSO_NO_ACCOUNT`, 403 `ACCOUNT_DISABLED`, 403 `EMAIL_NOT_VERIFIED`, 503 `SSO_UNAVAILABLE`. Tidak memakai penghitung kunci login password. Audit `auth.login` dengan `detail.method = sso` (gagal: `reason` `no_account`, `disabled`, `email_not_verified`, `invalid_token`). nginx: rate limit sama dengan `/user/login` |
 | `GET /auth/check` | token | 204 bila token valid; target nginx `auth_request` untuk `/record-api/` |
 | `POST /user/login` | **publik**, mode `local` | JSON → `access_token`. Gagal: 401 `INVALID_CREDENTIALS` (user tidak ada atau password salah, pesan sama), 403 `ACCOUNT_DISABLED`, 403 `EMAIL_NOT_VERIFIED`. Penghitung gagal per username: gagal ke-3 dan ke-4 menambahkan sisa percobaan ke pesan; gagal ke-5 → 403 `ACCOUNT_LOCKED` selama 15 menit (juga untuk username yang tidak ada). Sukses mereset penghitung dan mengisi `last_login_at`. nginx: maks. 10/menit per IP (429) |
 | `GET /user/me` | semua | Lihat contoh di bawah |
@@ -487,11 +488,11 @@ Error tanpa kode khusus (mis. dari auth) memakai status HTTP sebagai `code` (`40
 | HTTP | Kode |
 |---|---|
 | 400 | `VALIDATION_ERROR`, kode compile §4.1 |
-| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` |
-| 403 | `FORBIDDEN`, `ORG_FROZEN`, `ACCOUNT_DISABLED`, `EMAIL_NOT_VERIFIED`, `NO_ROLE`, `NO_ORG`, `ACCOUNT_LOCKED`, `SELF_APPROVAL` |
+| 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `SSO_TOKEN_INVALID` |
+| 403 | `FORBIDDEN`, `ORG_FROZEN`, `ACCOUNT_DISABLED`, `EMAIL_NOT_VERIFIED`, `NO_ROLE`, `NO_ORG`, `ACCOUNT_LOCKED`, `SELF_APPROVAL`, `SSO_NO_ACCOUNT` |
 | 402 | `CREDITS_EXHAUSTED` |
-| 404 | `NOT_FOUND`, `AUTH_PROVIDER_OIDC` |
-| 503 | `DIRECTORY_UNAVAILABLE` (service account Keycloak belum diatur), `SYNERRA_UNAVAILABLE` (integrasi cuaca belum diatur atau Synerra tidak menjawab) |
+| 404 | `NOT_FOUND`, `AUTH_PROVIDER_OIDC`, `SSO_DISABLED` |
+| 503 | `DIRECTORY_UNAVAILABLE` (service account Keycloak belum diatur), `SSO_UNAVAILABLE` (Keycloak tidak dapat dihubungi saat verifikasi token SSO), `SYNERRA_UNAVAILABLE` (integrasi cuaca belum diatur atau Synerra tidak menjawab) |
 | 409 | `STATION_QUOTA_EXCEEDED`, `QUOTE_EXPIRED`, `CATALOG_CHANGED`, `DUPLICATE`, `LANES_FULL`, `RUN_ACTIVE` |
 | 413 | `UPLOAD_TOO_LARGE` |
 | 500 | `INTERNAL_ERROR` (pesan generik; detail hanya di log server) |

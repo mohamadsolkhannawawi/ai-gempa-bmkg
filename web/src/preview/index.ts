@@ -12,13 +12,24 @@ export const installPreview = () => {
   axios.defaults.adapter = previewAdapter
   api.defaults.adapter = previewAdapter
 
-  // initAuth reads /auth/config with a bare fetch: answer it here (local login, sign-up open).
+  // initAuth reads /auth/config with a bare fetch: answer it here (local login, sign-up open,
+  // SSO next to the form; ?sso=0 hides the SSO button, remembered per tab).
+  const ssoKnob = new URLSearchParams(location.search).get('sso')
+  if (ssoKnob !== null) sessionStorage.setItem('preview-sso', ssoKnob)
+  const sso =
+    sessionStorage.getItem('preview-sso') === '0'
+      ? undefined
+      : { issuer: 'https://sso.example.org/realms/multihazard', client_id: 'seisra-web' }
   const realFetch = window.fetch.bind(window)
   window.fetch = (input, init) =>
     String(input instanceof Request ? input.url : input).endsWith('/auth/config')
       ? Promise.resolve(
           new Response(
-            JSON.stringify({ status: true, message: 'ok (preview)', data: { provider: 'local', allow_signup: true } }),
+            JSON.stringify({
+              status: true,
+              message: 'ok (preview)',
+              data: { provider: 'local', allow_signup: true, sso }
+            }),
             { headers: { 'Content-Type': 'application/json' } }
           )
         )

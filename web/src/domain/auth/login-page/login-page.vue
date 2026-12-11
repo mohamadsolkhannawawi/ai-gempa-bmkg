@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { isOidc, login as oidcLogin, setLocalToken, signupAllowed } from '@src/auth'
+import { isOidc, login as oidcLogin, setLocalToken, signupAllowed, ssoClientConfig } from '@src/auth'
+import { startSso, takeSsoError } from '@src/auth/sso'
 import { SynerraLink } from '@src/components/synerra-link'
 import { ThemeToggle } from '@src/components/theme-toggle'
 import { IDLE_FLAG } from '@src/hooks/use-idle-logout'
@@ -7,7 +8,7 @@ import { LoginResponse } from '@src/types/auth'
 import api from '@src/utils/api'
 import { useMutation } from '@tanstack/vue-query'
 import { AxiosError } from 'axios'
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { toast } from 'vue3-toastify'
 
 import { LoginForm, LoginSchema } from '../login-form'
@@ -28,6 +29,15 @@ try {
   }
 } catch {
   // storage unavailable
+}
+
+// SSO next to the password form (PRD D14); a refused SSO sign-in leaves its reason here.
+const ssoOffered = !isOidc() && ssoClientConfig() !== null
+const ssoError = ref(takeSsoError())
+const ssoStarting = ref(false)
+const signInWithSso = () => {
+  ssoStarting.value = true
+  void startSso()
 }
 
 const onLoginSuccess = (data: LoginResponse) => {
@@ -71,7 +81,24 @@ const { isPending, mutate: login } = useMutation({
 
         <div class="app-card p-6 sm:p-8">
           <button v-if="isOidc()" class="btn btn-primary w-full" @click="oidcLogin()">Masuk dengan SSO</button>
-          <LoginForm v-else :is-loading="isPending" @submit="login" />
+          <template v-else>
+            <LoginForm :is-loading="isPending" @submit="login" />
+            <template v-if="ssoOffered">
+              <div class="divider my-5 text-xs text-base-content/50">atau</div>
+              <div v-if="ssoError" role="alert" class="alert alert-error mb-3 py-2 text-sm">{{ ssoError }}</div>
+              <button
+                type="button"
+                class="btn btn-outline w-full"
+                :disabled="ssoStarting || isPending"
+                @click="signInWithSso">
+                <span v-if="ssoStarting" class="loading loading-spinner loading-sm" />
+                Masuk dengan SSO
+              </button>
+              <p class="mt-2 text-xs text-base-content/60">
+                Satu akun untuk Synerra dan Seisra. Username SSO harus sama dengan akun Seisra Anda.
+              </p>
+            </template>
+          </template>
         </div>
 
         <p v-if="signupAllowed()" class="mt-6 text-center text-sm text-base-content/70">

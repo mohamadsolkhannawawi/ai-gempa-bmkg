@@ -61,6 +61,7 @@ import { createApp } from 'vue'
 
 import App from './App.vue'
 import { initAuth } from './auth'
+import { finishSsoSignIn } from './auth/sso'
 import { useTheme } from './hooks/use-theme'
 import { IS_PREVIEW } from './preview/flag'
 import router from './routes'
@@ -140,5 +141,8 @@ app.use(VueQueryPlugin, {
 app.use(router)
 
 // Preview answers /auth/config itself (local provider), so initAuth runs in both modes.
-const boot = (IS_PREVIEW ? import('./preview').then((m) => m.installPreview()) : Promise.resolve()).then(initAuth)
+// A sign-in returning from Keycloak (SSO next to password login) is finished before mounting.
+const boot = (IS_PREVIEW ? import('./preview').then((m) => m.installPreview()) : Promise.resolve())
+  .then(initAuth)
+  .then(finishSsoSignIn)
 boot.then(() => app.mount('#app'))
