@@ -95,6 +95,28 @@
       ]
     },
     {
+      "clientId": "synerra-web",
+      "name": "Synerra weather platform (login only)",
+      "publicClient": false,
+      "secret": "${SYNERRA_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "redirectUris": [
+        "${SYNERRA_WEB_URL}/api/governance/sso/callback"
+      ],
+      "webOrigins": [
+        "${SYNERRA_WEB_URL}"
+      ],
+      "rootUrl": "${SYNERRA_WEB_URL}",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${SYNERRA_WEB_URL}/*"
+      }
+    },
+    {
       "clientId": "seisra-api",
       "name": "Seisra API (audience and roles only)",
       "publicClient": false,

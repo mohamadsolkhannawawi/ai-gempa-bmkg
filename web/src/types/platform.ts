@@ -392,3 +392,51 @@ export interface AlertItem {
   at: string
   [key: string]: unknown
 }
+
+// ---- partner platform (Synerra, DESIGN §4.9)
+export interface PlatformConfig {
+  /** Synerra base URL; null hides the link and the weather card */
+  synerra_url: string | null
+}
+
+export interface WeatherObservation {
+  time?: string | null
+  temperature?: number | null
+  humidity?: number | null
+  wind_speed?: number | null
+  wind_direction?: number | null
+  rainfall_last_hour?: number | null
+}
+
+/** One forecast hour; only the outputs Synerra's active models produce are present. */
+export interface WeatherForecastHour {
+  lead_hour?: number
+  interval_start?: string | null
+  interval_end?: string | null
+  rainfall?: number | null
+  /** fraction 0–1 */
+  rain_probability?: number | null
+  temperature?: number | null
+}
+
+export interface WeatherStation {
+  id: string
+  name: string
+  distance_km: number
+  observation: WeatherObservation | null
+  forecast_status?: string | null
+  forecast?: WeatherForecastHour[] | null
+}
+
+export interface WeatherNowcast {
+  slot: string
+  items: { lead_minutes: number; rain_mm_h: number }[]
+}
+
+/** GET /weather/near: Synerra's weather around a point; each part null when absent there. */
+export interface WeatherNear {
+  query: { lat: number; lon: number } | null
+  station: WeatherStation | null
+  nowcast: WeatherNowcast | null
+  url: string | null
+}
