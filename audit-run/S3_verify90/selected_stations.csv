@@ -1,0 +1,21 @@
+net,sta,lat,lon,dist_deg,nearest_anchor,server,selector,channels,age_s,packets,latency_median_s,country_code,country_name
+S1,AUDHS,-12.44,130.833,4.48,Saumlaki,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,33.8,49,4.0,AU,Australia
+S1,AUNHS,-12.1874,136.7832,5.13,Merauke,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,27.9,25,0.1,AU,Australia
+S1,AUKAT,-14.4624,132.2829,6.55,Saumlaki,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,29.3,44,4.0,AU,Australia
+S1,AUBRM,-17.9565,122.2321,7.03,Rote,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,31.9,48,4.0,AU,Australia
+M8,BC25,-19.8727,125.1179,9.19,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,36.4,19,7.0,AU,Australia
+S1,AUCSH,-16.9159,145.7682,9.92,Merauke,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,32.2,48,4.9,AU,Australia
+M8,BG25,-20.1954,126.9881,10.07,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,36.5,17,5.5,AU,Australia
+M8,BG31,-22.7541,127.0171,12.46,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,34.0,15,4.0,AU,Australia
+S1,AUAYR,-19.5774,147.4088,13.0,Merauke,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,32.7,45,5.1,AU,Australia
+M8,AQ33,-23.9423,119.1238,13.47,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,33.2,14,4.6,AU,Australia
+GE,NPW,19.7785,96.1376,13.91,Sabang,geofon.gfz.de:18000,HHZ,BHE BHN BHZ BNE BNN BNZ HHE HHN HHZ HNE HNN HNZ,100.7,29,72.5,MM,Myanmar
+GE,HALK,6.0877,80.6806,14.56,Sabang,geofon.gfz.de:18000,BHZ,BHE BHN BHZ SHE SHN SHZ,52.6,3,13.1,LK,Sri Lanka
+M8,AY37,-26.0033,122.9955,15.05,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,32.3,14,5.3,AU,Australia
+S1,AUALC,-23.6899,133.8835,15.9,Saumlaki,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,27.6,46,0.1,AU,Australia
+M8,AM37,-25.9866,116.9921,16.02,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,35.6,15,5.8,AU,Australia
+S1,AUCAR,-24.8851,113.6586,16.3,Denpasar,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,29.6,46,4.1,AU,Australia
+M8,AY41,-27.9822,122.9615,17.03,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,32.7,16,5.9,AU,Australia
+M8,AU41,-28.0108,120.9861,17.15,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,32.0,14,5.2,AU,Australia
+M8,MUKOZ,-26.7575,114.6094,17.61,Rote,auspass.edu.au:18000,HHZ,HHE HHN HHZ,31.3,15,2.8,AU,Australia
+S1,AUAPY,-26.2844,132.1353,17.66,Rote,auspass.edu.au:18000,HHZ,BHE BHN BHZ HHE HHN HHZ,32.4,27,3.3,AU,Australia

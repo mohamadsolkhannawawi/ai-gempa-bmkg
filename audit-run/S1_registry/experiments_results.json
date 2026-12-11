@@ -1,0 +1,273 @@
+{
+  "meta": {
+    "timestamp_utc": "2026-10-08T15:27:09+00:00",
+    "public_ip": "114.12.12.176",
+    "python": "3.11.16",
+    "experiments": [
+      "e1"
+    ]
+  },
+  "e1_registry": {
+    "centers": {
+      "AusPass": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://auspass.edu.au/fdsnws/station/1/"
+        ]
+      },
+      "BGR": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://eida.bgr.de/fdsnws/station/1/"
+        ]
+      },
+      "BGS": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://eida.bgs.ac.uk/fdsnws/station/1/"
+        ]
+      },
+      "CATAC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": []
+      },
+      "EMSC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": []
+      },
+      "EPOSFR": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://seisdata.epos-france.fr/fdsnws/station/1/"
+        ]
+      },
+      "ETH": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://eida.ethz.ch/fdsnws/station/1/"
+        ]
+      },
+      "EarthScope": {
+        "http": 200,
+        "seedlink": [
+          "rtserve.earthscope.org:18000"
+        ],
+        "fdsnws_station": [
+          "http://service.earthscope.org/fdsnws/station/1"
+        ]
+      },
+      "GEOFON": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://geofon.gfz.de/fdsnws/station/1/"
+        ]
+      },
+      "GEOSHAKE": {
+        "http": 200,
+        "seedlink": [
+          "seedlink.geoshake.org:18000"
+        ],
+        "fdsnws_station": [
+          "https://api.geoshake.org/fdsnws/station/1/"
+        ]
+      },
+      "GeoNet": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://service.geonet.org.nz/fdsnws/station/1/"
+        ]
+      },
+      "ICGC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://ws.icgc.cat/fdsnws/station/1/"
+        ]
+      },
+      "IESDMC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "http://batsws.earth.sinica.edu.tw/fdsnws/station/1/"
+        ]
+      },
+      "IGN": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": []
+      },
+      "INGV": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://webservices.ingv.it/fdsnws/station/1/"
+        ]
+      },
+      "IPGP": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "http://ws.ipgp.fr/fdsnws/station/1/"
+        ]
+      },
+      "ISC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": []
+      },
+      "KAGSR": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "http://sdis.emsd.ru/fdsnws/station/1/"
+        ]
+      },
+      "KIT": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "http://ws.gpi.kit.edu/fdsnws/station/1"
+        ]
+      },
+      "KOERI": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://eida.koeri.boun.edu.tr/fdsnws/station/1/"
+        ]
+      },
+      "LMU": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://erde.geophysik.uni-muenchen.de/fdsnws/station/1/"
+        ]
+      },
+      "NCEDC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://service.ncedc.org/fdsnws/station/1"
+        ]
+      },
+      "NIEP": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://eida-sc3.infp.ro/fdsnws/station/1/"
+        ]
+      },
+      "NOA": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://eida.gein.noa.gr/fdsnws/station/1/"
+        ]
+      },
+      "NRCAN": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://earthquakescanada.nrcan.gc.ca/fdsnws/station/1/"
+        ]
+      },
+      "ODC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://www.orfeus-eu.org/fdsnws/station/1/"
+        ]
+      },
+      "OSDC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "http://osdc.obslab.cn/fdsnws/station/1/"
+        ]
+      },
+      "RASPISHAKE": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://data.raspberryshake.org/fdsnws/station/1/"
+        ]
+      },
+      "RSBR": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "http://rsbr.iag.usp.br/fdsnws/station/1/"
+        ]
+      },
+      "SCEDC": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://service.scedc.caltech.edu/fdsnws/station/1/"
+        ]
+      },
+      "UIB-NORSAR": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "https://eida.geo.uib.no/fdsnws/station/1/"
+        ]
+      },
+      "USGS": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": []
+      },
+      "USP": {
+        "http": 200,
+        "seedlink": [],
+        "fdsnws_station": [
+          "http://seisrequest.iag.usp.br/fdsnws/station/1"
+        ]
+      }
+    },
+    "seedlink_servers": [
+      "rtserve.earthscope.org:18000",
+      "seedlink.geoshake.org:18000"
+    ],
+    "fdsn_station": {
+      "AusPass": "https://auspass.edu.au/fdsnws/station/1/query",
+      "BGR": "https://eida.bgr.de/fdsnws/station/1/query",
+      "BGS": "https://eida.bgs.ac.uk/fdsnws/station/1/query",
+      "EPOSFR": "https://seisdata.epos-france.fr/fdsnws/station/1/query",
+      "ETH": "https://eida.ethz.ch/fdsnws/station/1/query",
+      "EarthScope": "http://service.earthscope.org/fdsnws/station/1/query",
+      "GEOFON": "https://geofon.gfz.de/fdsnws/station/1/query",
+      "GEOSHAKE": "https://api.geoshake.org/fdsnws/station/1/query",
+      "GeoNet": "https://service.geonet.org.nz/fdsnws/station/1/query",
+      "ICGC": "https://ws.icgc.cat/fdsnws/station/1/query",
+      "IESDMC": "http://batsws.earth.sinica.edu.tw/fdsnws/station/1/query",
+      "INGV": "https://webservices.ingv.it/fdsnws/station/1/query",
+      "IPGP": "http://ws.ipgp.fr/fdsnws/station/1/query",
+      "KAGSR": "http://sdis.emsd.ru/fdsnws/station/1/query",
+      "KIT": "http://ws.gpi.kit.edu/fdsnws/station/1/query",
+      "KOERI": "https://eida.koeri.boun.edu.tr/fdsnws/station/1/query",
+      "LMU": "https://erde.geophysik.uni-muenchen.de/fdsnws/station/1/query",
+      "NCEDC": "https://service.ncedc.org/fdsnws/station/1/query",
+      "NIEP": "https://eida-sc3.infp.ro/fdsnws/station/1/query",
+      "NOA": "https://eida.gein.noa.gr/fdsnws/station/1/query",
+      "NRCAN": "https://earthquakescanada.nrcan.gc.ca/fdsnws/station/1/query",
+      "ODC": "https://www.orfeus-eu.org/fdsnws/station/1/query",
+      "OSDC": "http://osdc.obslab.cn/fdsnws/station/1/query",
+      "RASPISHAKE": "https://data.raspberryshake.org/fdsnws/station/1/query",
+      "RSBR": "http://rsbr.iag.usp.br/fdsnws/station/1/query",
+      "SCEDC": "https://service.scedc.caltech.edu/fdsnws/station/1/query",
+      "UIB-NORSAR": "https://eida.geo.uib.no/fdsnws/station/1/query",
+      "USP": "http://seisrequest.iag.usp.br/fdsnws/station/1/query"
+    }
+  }
+}

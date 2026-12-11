@@ -1,0 +1,245 @@
+{
+  "auspass.edu.au:18000": [
+    {
+      "net": "S1",
+      "sta": "AUDHS",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUNHS",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUKAT",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUBRM",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "BC25",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUCSH",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "BG25",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "BG31",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUAYR",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "AQ33",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "AY37",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUALC",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "AM37",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUCAR",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "AY41",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "AU41",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "M8",
+      "sta": "MUKOZ",
+      "select": "HHZ",
+      "channels": [
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    },
+    {
+      "net": "S1",
+      "sta": "AUAPY",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "HHE",
+        "HHN",
+        "HHZ"
+      ]
+    }
+  ],
+  "geofon.gfz.de:18000": [
+    {
+      "net": "GE",
+      "sta": "NPW",
+      "select": "HHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "BNE",
+        "BNN",
+        "BNZ",
+        "HHE",
+        "HHN",
+        "HHZ",
+        "HNE",
+        "HNN",
+        "HNZ"
+      ]
+    },
+    {
+      "net": "GE",
+      "sta": "HALK",
+      "select": "BHZ",
+      "channels": [
+        "BHE",
+        "BHN",
+        "BHZ",
+        "SHE",
+        "SHN",
+        "SHZ"
+      ]
+    }
+  ]
+}

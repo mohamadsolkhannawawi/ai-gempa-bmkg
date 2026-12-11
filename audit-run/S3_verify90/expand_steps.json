@@ -1,0 +1,150 @@
+{
+  "steps": [
+    {
+      "margin_deg": 1.0,
+      "count": 0,
+      "new": []
+    },
+    {
+      "margin_deg": 2.0,
+      "count": 0,
+      "new": []
+    },
+    {
+      "margin_deg": 3.0,
+      "count": 0,
+      "new": []
+    },
+    {
+      "margin_deg": 4.0,
+      "count": 0,
+      "new": []
+    },
+    {
+      "margin_deg": 5.0,
+      "count": 1,
+      "new": [
+        "S1.AUDHS"
+      ]
+    },
+    {
+      "margin_deg": 6.0,
+      "count": 2,
+      "new": [
+        "S1.AUNHS"
+      ]
+    },
+    {
+      "margin_deg": 7.0,
+      "count": 4,
+      "new": [
+        "S1.AUKAT",
+        "GE.PMG"
+      ]
+    },
+    {
+      "margin_deg": 8.0,
+      "count": 5,
+      "new": [
+        "S1.AUBRM"
+      ]
+    },
+    {
+      "margin_deg": 9.0,
+      "count": 5,
+      "new": []
+    },
+    {
+      "margin_deg": 10.0,
+      "count": 7,
+      "new": [
+        "M8.BC25",
+        "S1.AUCSH"
+      ]
+    },
+    {
+      "margin_deg": 11.0,
+      "count": 8,
+      "new": [
+        "M8.BG25"
+      ]
+    },
+    {
+      "margin_deg": 12.0,
+      "count": 8,
+      "new": []
+    },
+    {
+      "margin_deg": 13.0,
+      "count": 10,
+      "new": [
+        "M8.BG31",
+        "S1.AUAYR"
+      ]
+    },
+    {
+      "margin_deg": 14.0,
+      "count": 12,
+      "new": [
+        "M8.AQ33",
+        "GE.NPW"
+      ]
+    },
+    {
+      "margin_deg": 15.0,
+      "count": 13,
+      "new": [
+        "GE.HALK"
+      ]
+    },
+    {
+      "margin_deg": 16.0,
+      "count": 15,
+      "new": [
+        "M8.AY37",
+        "S1.AUALC"
+      ]
+    },
+    {
+      "margin_deg": 17.0,
+      "count": 17,
+      "new": [
+        "M8.AM37",
+        "S1.AUCAR"
+      ]
+    },
+    {
+      "margin_deg": 18.0,
+      "count": 22,
+      "new": [
+        "M8.AY41",
+        "M8.AU41",
+        "M8.MUKOZ",
+        "S1.AUAPY",
+        "S1.AUNRC"
+      ]
+    }
+  ],
+  "fdsn": {
+    "EARTHSCOPE": {
+      "http": 200,
+      "stations": 943
+    },
+    "GFZ": {
+      "http": 200,
+      "stations": 38
+    },
+    "AUSPASS": {
+      "http": 200,
+      "stations": 125
+    }
+  },
+  "inventory_errors": {
+    "rtserve.resif.fr:18000": "TimeoutError: timed out"
+  },
+  "per_country": {
+    "Australia (AU)": 18,
+    "Myanmar (MM)": 1,
+    "Sri Lanka (LK)": 1
+  }
+}

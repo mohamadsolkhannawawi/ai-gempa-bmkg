@@ -1,0 +1,140 @@
+================================================================================
+LAPORAN INSIDEN: Docker Service Failure
+================================================================================
+Server          : riset-01 (152.118.31.54)
+Dilaporkan oleh : bmkg
+Tanggal Laporan : 21 November 2026
+================================================================================
+
+
+RINGKASAN EKSEKUTIF
+-------------------
+Layanan web pada server 152.118.31.54 tidak dapat diakses melalui browser sejak
+Jumat, 20 November 2026 pukul 14:03 WIB. Penyebab utama adalah Docker daemon
+(dockerd) gagal start setelah server reboot, sehingga seluruh container aplikasi
+mati dan tidak ada port web yang aktif.
+
+
+TIMELINE KEJADIAN
+-----------------
+Jum, 20 Nov 2026 - 14:00:49  Server reboot (kernel: 6.8.0-1042-ibm)
+Jum, 20 Nov 2026 - 14:02:00  /var/run/docker.sock terbentuk tapi kosong
+Jum, 20 Nov 2026 - 14:03:38  dockerd crash — status=1/FAILURE
+Jum, 20 Nov 2026 - 14:03+    Semua container mati, port web tidak ada yang listen
+Sab, 21 Nov 2026 - 09:01:00  User bmkg login, masalah ditemukan
+Sab, 21 Nov 2026 - 09:25+    Investigasi dilakukan, root cause ditemukan
+
+Total downtime hingga laporan: ±19 jam
+
+
+BUKTI LOG
+---------
+
+1. Riwayat reboot server (last reboot):
+   reboot   system boot  6.8.0-1042-ibm   Fri Nov 20 14:00   still running
+
+2. Status Docker daemon (systemctl status docker):
+   Active: failed (Result: exit-code) since Fri 2026-11-20 14:03:38 WIB; 19h ago
+   Process: 8908 ExecStart=/usr/bin/dockerd ... (code=exited, status=1/FAILURE)
+   TriggeredBy: x docker.socket
+
+3. Tidak ada port web yang listen (ss -tlnp):
+   Perintah: ss -tlnp | grep -E ':(80|443|3000|8080|8000)'
+   Hasil: tidak ada output — semua port web mati
+
+4. Docker socket tidak ada (ls -la /var/run/docker.sock):
+   total 0
+   drwxr-xr-x  2 root root   40 Nov 20 14:02 .   <- hanya direktori kosong
+
+5. Konfirmasi status:
+   systemctl is-active docker  --> failed
+   ps aux | grep dockerd       --> tidak ada proses dockerd berjalan
+
+
+ROOT CAUSE
+----------
+File konfigurasi /etc/docker/daemon.json mengatur NVIDIA sebagai default runtime:
+
+   "default-runtime": "nvidia",
+   "runtimes": {
+       "nvidia": {
+           "path": "/usr/bin/nvidia-container-runtime"
+       }
+   }
+
+Setelah reboot, nvidia-container-runtime atau NVIDIA driver tidak berhasil load
+lebih dulu sebelum dockerd mencoba start. Akibatnya dockerd crash 3 menit setelah
+reboot (14:00 reboot → 14:03 crash).
+
+
+DAMPAK
+------
+Komponen                                        Status
+-----------------------------------------------+----------
+Web 152.118.31.54                               MATI (ERR_CONNECTION_TIMED_OUT)
+Container gempa-dind-wrapper                    MATI
+Layanan AI-TEWS, sispro-tews, dll (di container) MATI
+SSH ke server                                   NORMAL
+Akses CLI user bmkg                             NORMAL
+
+
+TINDAKAN YANG DIPERLUKAN (untuk Admin)
+--------------------------------------
+
+Prioritas segera:
+
+   # 1. Cek NVIDIA driver
+   nvidia-smi
+
+   # 2. Jika driver OK, start docker
+   sudo systemctl start docker
+
+   # 3. Jika driver bermasalah, sementara nonaktifkan nvidia runtime dulu
+   sudo nano /etc/docker/daemon.json
+   # ubah: "default-runtime": "nvidia"  -->  "default-runtime": "runc"
+   sudo systemctl start docker
+
+Setelah docker jalan (dijalankan oleh user bmkg):
+
+   cd ~/GEMPA/ai-gempa-bmkg
+   docker compose -f docker-compose.wrapper.yml up -d
+   docker ps
+
+Pencegahan agar tidak terulang:
+
+   # Tambahkan ordering di systemd agar docker tunggu nvidia load dulu
+   # (edit docker.service untuk: After=nvidia-persistenced.service)
+   # Dikerjakan oleh admin.
+
+
+RIWAYAT REBOOT SERVER (Referensi)
+----------------------------------
+Nov 20 2026  14:00  --> reboot (menyebabkan insiden ini)
+Sep 21 2026  14:05  --> reboot normal (uptime 59 hari)
+Aug  7 2026  16:14  --> reboot normal (uptime 104 hari)
+Jul 18 2026  16:39  --> reboot normal (uptime 19 hari)
+May 23 2026  10:12  --> reboot normal (uptime 76 hari)
+
+Catatan: Pola reboot sebelumnya normal (uptime puluhan hingga ratusan hari).
+Insiden ini baru pertama kali menyebabkan Docker gagal start, kemungkinan karena
+update NVIDIA driver atau kernel saat reboot kali ini.
+
+
+REKOMENDASI JANGKA PANJANG
+---------------------------
+1. Tambahkan monitoring — pasang alert jika dockerd mati (via Prometheus yang
+   sudah berjalan di port 9100).
+
+2. Fix systemd dependency — docker.service harus menunggu NVIDIA driver ready
+   sebelum start (After=nvidia-persistenced.service).
+
+3. Beri akses sudo terbatas ke user bmkg khusus untuk:
+   systemctl start/stop/restart docker
+
+4. Dokumentasikan runbook — prosedur recovery jika docker mati setelah reboot.
+
+
+================================================================================
+Laporan dibuat berdasarkan investigasi CLI tanpa akses sudo.
+Tanggal: 21 November 2026
+================================================================================
