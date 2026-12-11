@@ -67,7 +67,7 @@
             "fails": 4477,
             "passes": 0,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -87,7 +87,7 @@
             "passes": 0,
             "fails": 25284,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -95,7 +95,7 @@
             "passes": 0,
             "fails": 4477,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -171,7 +171,7 @@
             "passes": 0,
             "fails": 4477,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -179,7 +179,7 @@
             "fails": 4477,
             "passes": 0,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -195,7 +195,7 @@
             "passes": 0,
             "fails": 4477,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -207,14 +207,14 @@
             "p(95)": 1.0802082,
             "max": 9.285858,
             "thresholds": {
-                "p(95)<300": [DISENSOR]
+                "p(95)<300": false
             }
         },
         "http_req_failed{name:user/me}": {
             "passes": 0,
             "fails": 4477,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -243,7 +243,7 @@
         }
     },
     "setup_data": {
-        "token": "[DISENSOR]"
+        "token": "false"
     },
     "root_group": {
         "name": "",

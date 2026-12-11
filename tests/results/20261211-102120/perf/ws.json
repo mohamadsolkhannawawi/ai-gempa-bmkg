@@ -12,7 +12,7 @@
             "passes": 100,
             "fails": 0,
             "thresholds": {
-                "rate>0.99": [DISENSOR]
+                "rate>0.99": false
             },
             "value": 1
         },
@@ -123,14 +123,14 @@
             "min": 7.43288,
             "med": 24.0667575,
             "thresholds": {
-                "p(95)<1000": [DISENSOR]
+                "p(95)<1000": false
             }
         },
         "ws_closes{code:4401}": {
             "count": 0,
             "rate": 0,
             "thresholds": {
-                "count==0": [DISENSOR]
+                "count==0": false
             }
         },
         "iteration_duration": {
@@ -156,7 +156,7 @@
         }
     },
     "setup_data": {
-        "token": "[DISENSOR]"
+        "token": "false"
     },
     "root_group": {
         "path": "",

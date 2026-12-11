@@ -20,7 +20,7 @@
             "passes": 0,
             "fails": 5584,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -28,7 +28,7 @@
             "passes": 0,
             "fails": 5584,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -36,7 +36,7 @@
             "passes": 0,
             "fails": 5584,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -60,7 +60,7 @@
             "passes": 0,
             "fails": 31890,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -76,14 +76,14 @@
             "max": 4.843622,
             "avg": 0.7080618291547279,
             "thresholds": {
-                "p(95)<300": [DISENSOR]
+                "p(95)<300": false
             }
         },
         "http_req_failed{name:pipeline/catalog}": {
             "passes": 0,
             "fails": 5584,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -132,7 +132,7 @@
             "passes": 0,
             "fails": 5584,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -151,7 +151,7 @@
             "fails": 5584,
             "passes": 0,
             "thresholds": {
-                "rate<0.01": [DISENSOR]
+                "rate<0.01": false
             },
             "value": 0
         },
@@ -243,7 +243,7 @@
         }
     },
     "setup_data": {
-        "token": "[DISENSOR]"
+        "token": "false"
     },
     "root_group": {
         "name": "",
