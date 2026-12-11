@@ -27,7 +27,7 @@ def get_gempa_terkini_service(db, format):
     
 
     # # gmt7_time = gmt7_time.strftime("%Y-%m-%d %H:%M:%S %Z")
-    if format == 'json':
+    if format != 'xml':  # JSON is the default for a missing or unknown format
         custom_response = {
             "Infogempa":{
                 "gempa":gempa_list

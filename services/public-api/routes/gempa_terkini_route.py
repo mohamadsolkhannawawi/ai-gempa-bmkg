@@ -43,7 +43,7 @@ async def arrival_get_by_detail(
 ):
     req_info = request.query_params
 
-    format = req_info["format"]
+    format = req_info.get("format", "json")
 
     response = get_gempa_terkini_service(db, format)
 

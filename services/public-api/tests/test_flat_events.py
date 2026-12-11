@@ -43,3 +43,12 @@ def test_empty_db_gives_no_data_instead_of_error():
     db = mongomock.MongoClient().db
     assert get_auto_gempa_service(db, "json")["status"] is False
     assert get_gempa_terkini_service(db, "json") == {"Infogempa": {"gempa": []}}
+
+
+def test_missing_or_unknown_format_falls_back_to_json():
+    db = mongomock.MongoClient().db
+    flat_event(db, "one", datetime(2026, 12, 2), [("Mw", 5.4)])
+
+    for fmt in (None, "", "csv"):
+        assert get_auto_gempa_service(db, fmt)["Infogempa"]["gempa"]["Magnitude"] == "5.4"
+        assert len(get_gempa_terkini_service(db, fmt)["Infogempa"]["gempa"]) == 1

@@ -15,7 +15,7 @@ def get_auto_gempa_service(db, format):
     gmt7_time_str = gmt7_time.strftime("%Y-%m-%d %H:%M:%S")
 
     # gmt7_time = gmt7_time.strftime("%Y-%m-%d %H:%M:%S %Z")
-    if format == 'json':
+    if format != 'xml':  # JSON is the default for a missing or unknown format
         custom_response = {
             "Infogempa":{
                 "gempa":{
