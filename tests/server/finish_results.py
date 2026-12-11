@@ -24,7 +24,9 @@ def secrets(env_path):
             continue
         key, value = line.split("=", 1)
         value = value.strip().strip("'\"")
-        if SECRET_KEY.search(key) and len(value) >= 4:
+        # booleans, numbers and short words are settings, not secrets; masking them corrupts JSON results
+        trivial = value.lower() in ("true", "false", "none", "null", "yes", "no") or value.replace(".", "").isdigit()
+        if SECRET_KEY.search(key) and len(value) >= 6 and not trivial:
             values.add(value)
     return sorted(values, key=len, reverse=True)
 

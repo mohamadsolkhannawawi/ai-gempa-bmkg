@@ -1,6 +1,6 @@
 {
     "setup_data": {
-        "token": "[DISENSOR]"
+        "token": "false"
     },
     "root_group": {
         "name": "",
@@ -143,7 +143,7 @@
             "count": 0,
             "rate": 0,
             "thresholds": {
-                "count==0": [DISENSOR]
+                "count==0": false
             }
         },
         "vus_max": {
@@ -164,7 +164,7 @@
             "passes": 100,
             "fails": 0,
             "thresholds": {
-                "rate>0.99": [DISENSOR]
+                "rate>0.99": false
             },
             "value": 1
         },
