@@ -276,7 +276,7 @@
         }
     },
     "setup_data": {
-        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsInVzZXJfaWQiOiI2YjEzNWZjNjRmNDU0MDg4NGNhNGNjZjMiLCJvcmdfaWQiOiI2YjEzNWZjZGUwMzE1ZjkwM2IwMGJhMjAiLCJyb2xlIjoic3VwZXJhZG1pbiIsImV4cCI6MTc5NzA5NjI2OX0.qjOUuFYBDviAzqqU5YKM-W8drBLS1tecTpN9yA1ZQTM"
+        "token": "[DISENSOR]"
     },
     "root_group": {
         "path": "",

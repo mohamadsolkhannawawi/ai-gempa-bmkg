@@ -1,0 +1,12 @@
+starting the SSO test stack (project seisra-sso) ...
+ Container seisra-sso-mail-sso-1  Running
+ Container seisra-sso-kc-sso-1  Recreate
+ Container seisra-sso-kc-sso-1  Recreated
+ Container seisra-sso-api-sso-1  Recreate
+ Container seisra-sso-api-sso-1  Recreated
+ Container seisra-sso-kc-sso-1  Starting
+ Container seisra-sso-kc-sso-1  Started
+ Container seisra-sso-api-sso-1  Starting
+Error response from daemon: No such container: c899c149c7402782a089ee00d067bf32eb854694427ed8d910566035d1f125bd
+service "api-sso" is not running
+SSO test stack removed
