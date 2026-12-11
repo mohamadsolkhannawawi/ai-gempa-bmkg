@@ -1,6 +1,6 @@
 export const HOMEPAGE_MENUS = [
   {
-    label: 'Events',
+    label: 'Gempa',
     icon: 'la-dot-circle',
     url: '/eq-view',
     live: true,
@@ -8,7 +8,7 @@ export const HOMEPAGE_MENUS = [
     description: 'Pantau gempa terbaru secara langsung atau telusuri riwayat kejadian.'
   },
   {
-    label: 'Stations',
+    label: 'Stasiun',
     icon: 'ri-base-station-line',
     url: '/station-view',
     live: true,
@@ -32,11 +32,11 @@ export const HOMEPAGE_MENUS = [
     image: '/screenshots/origin-locator-view.webp'
   },
   {
-    label: 'Config',
+    label: 'Pengaturan',
     icon: 'md-settings',
-    url: '/config/user',
+    url: '/config/plan',
     live: false,
-    description: 'Kelola pengguna, stasiun, dan pipeline AI pendeteksi gempa.',
+    description: 'Kelola plan, anggota, stasiun, dan pipeline AI pendeteksi gempa.',
     image: '/screenshots/config-view.webp'
   }
 ]
