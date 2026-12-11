@@ -1,0 +1,40 @@
+runner-1  | [runner] run_9dca00bc99437091 done
+runner-1  | [runner] run_804bd6e828c55902 done
+runner-1  | [runner] run_bf7694047d3e72be done
+runner-1  | [runner] run_e9c2729c0fd18f5d done
+runner-1  | [runner] run_2e3fc469d4923015 done
+runner-1  | [runner] run_eea3444b3c0cc655 done
+runner-1  | [runner] run_3f7d54b8ee39f34a done
+runner-1  | [runner] run_dbc15e5ae8ce528b done
+runner-1  | [runner] run_006711da285113cf done
+runner-1  | [runner] run_ef5a40d199cf8f3b done
+runner-1  | [runner] run_8c14978d1b2fb262 done
+runner-1  | [runner] run_0cd7f04bfb88d152 done
+runner-1  | [runner] run_155247481c1034e7 done
+runner-1  | [runner] run_fcb571d4b89ed279 done
+runner-1  | [runner] run_faf6e74d3e9eb2d7 done
+runner-1  | [runner] run_32b37e2dd28e0a7f done
+runner-1  | [runner] run_23cb3427da106164 done
+runner-1  | [runner] run_95f8af29214d0161 done
+runner-1  | [runner] run_564bc8a716185cb7 done
+runner-1  | [runner] run_e48170c9df856a56 done
+runner-1  | [runner] run_c2cd053940089a1e done
+runner-1  | [runner] run_96a2175939afa25d done
+runner-1  | [runner] run_d01ffdacb4eb60fe done
+runner-1  | [runner] run_bb2984f0ae71b3d5 done
+runner-1  | [runner] run_d3641218cd5d301b done
+runner-1  | [runner] run_17a6b6f9ed916153 done
+runner-1  | [runner] run_7e68dd64b37e2e5f done
+runner-1  | [runner] run_57279cf002fc646a done
+runner-1  | /usr/local/lib/python3.10/site-packages/obspy/io/mseed/core.py:770: UserWarning: The encoding specified in trace.stats.mseed.encoding does not match the dtype of the data.
+runner-1  | A suitable encoding will be chosen.
+runner-1  |   warnings.warn(msg, UserWarning)
+runner-1  | [runner] run_06371e71d0dfe277 done
+runner-1  | Traceback (most recent call last):
+runner-1  |   File "/app/runner.py", line 391, in process
+runner-1  |     raise ValueError("no waveform data for the requested stations and time")
+runner-1  | ValueError: no waveform data for the requested stations and time
+runner-1  | [runner] run_fdac5df6b2f40b1e done
+runner-1  | [runner] run_14bc623c08e94c15 done
+runner-1  | [runner] run_8b037d578250560e done
+runner-1  | [runner] run_0c75fe0f194a279c done
