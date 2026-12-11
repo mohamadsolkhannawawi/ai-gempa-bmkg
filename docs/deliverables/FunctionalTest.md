@@ -213,7 +213,7 @@ Acuan: FSD Kebutuhan Fungsional no. 6 Pemantauan Live dan no. 10 Fallback Kredit
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-LIVE-01 | Memantau Beranda, Stasiun, dan Trace dengan stasiun live aktif | Waveform stasiun live diterima dan status stasiun Online | PENDING | Tidak dapat diuji |
+| FT-LIVE-01 | Memantau Beranda, Stasiun, dan Trace dengan stasiun live aktif | Waveform stasiun live diterima dan status stasiun Online | Stasiun yang diaktifkan organisasi uji berstatus Online di /station/org (waveform SeedLink dalam masa berlaku 30 menit); e2e server riset-01, 11 Desember 2026 | Lulus |
 | FT-LIVE-02 | Kredit habis lalu top-up | Live turun ke tier low bertanda fallback; top-up memulihkan pipeline | Organisasi berjalan di jalur fallback lalu pulih setelah top-up di server riset-01 (e2e dan pytest) | Lulus |
 
 ## 5.9 Keamanan Fungsional (SEC)
