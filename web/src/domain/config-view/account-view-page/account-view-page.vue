@@ -47,10 +47,10 @@ async function save() {
 
 <template>
   <ConfigLayout>
-    <div class="app-page max-w-2xl">
-      <PageHeader title="Akun" />
+    <div class="app-page ml-0 max-w-2xl">
+      <PageHeader title="Akun" description="Profil akun Anda dan penggantian password." />
       <section class="app-card mb-6 p-5">
-        <dl class="app-dl">
+        <dl class="app-dl app-dl-start">
           <div class="contents">
             <dt>Username</dt>
             <dd>{{ profile?.username }}</dd>

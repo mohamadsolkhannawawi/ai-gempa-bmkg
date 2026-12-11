@@ -92,6 +92,7 @@ VIEWER_POST_ALLOWED = {
 
 async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)):
     user = user_from_token(token)
+    request.state.user = user  # read by utils.audit.AuditedRoute and the 403 audit in controller_api
     # viewer is read-only everywhere (DESIGN §2.2)
     if (
         user.get("role") == "viewer"
@@ -104,7 +105,6 @@ async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)
         org = get_db()["organizations"].find_one({"_id": user["org_id"]}, {"status": 1})
         if org and org.get("status") == "frozen":
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="ORG_FROZEN")
-    request.state.user = user  # read by utils.audit.AuditedRoute
     return user
 
 

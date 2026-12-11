@@ -262,7 +262,8 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
   dipanggil route untuk login, password, undangan, anggota, stasiun, pipeline, billing, admin,
   dan hapus run. Entri berantai hash (`seq` unik, `prev_hash`, `hash`), tidak pernah diubah atau
   dihapus; gagal menulis hanya dicatat di log server, request tetap jalan. Dibaca lewat
-  `GET /admin/audit` (org_admin: org sendiri).
+  `GET /admin/audit` (org_admin: org sendiri); setiap respons 403 dicatat sebagai `access.denied`;
+  superadmin memeriksa rantai lewat `GET /admin/audit/verify`.
 
 ### 4.8 Kredit, meter & job
 

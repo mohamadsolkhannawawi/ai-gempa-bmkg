@@ -11,7 +11,7 @@ K6_USER=$(env_value INITIAL_ADMIN_USERNAME); K6_PASS=$(env_value INITIAL_ADMIN_P
 BASE_URL="http://localhost:$(env_value WEB_PORT || true)"
 [ "$BASE_URL" = "http://localhost:" ] && BASE_URL="http://localhost:8080"
 GROUP=$(env_value p_pick_consumer_group); GROUP=${GROUP:-seisra-p-pick-consumer}
-OUT="tests/perf/results/$(date -u +%Y%m%d-%H%M%S)"
+OUT="${PERF_OUT:-tests/perf/results/$(date -u +%Y%m%d-%H%M%S)}"
 mkdir -p "$OUT"
 k6() { docker run --rm --network host --user "$(id -u):$(id -g)" -e K6_USER -e K6_PASS -e BASE_URL="$BASE_URL" \
   -v "$PWD/tests/perf:/scripts:ro" -v "$PWD/$OUT:/out" grafana/k6:0.54.0 run --quiet "$@"; }

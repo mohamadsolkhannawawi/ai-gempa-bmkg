@@ -14,6 +14,19 @@ sh tests/server/run_server_tests.sh e2e      # hanya end-to-end, stack sudah ber
 > menyalakan seluruh stack di folder ini. Pastikan tidak ada stack lain yang memakai port yang
 > sama (`WEB_PORT` di `.env`).
 
+## Uji rilis untuk dokumen (hasil disimpan ke repo)
+
+```sh
+sh tests/server/run_release_tests.sh                 # info, unit, http, e2e
+sh tests/server/run_release_tests.sh restore perf    # uji pemulihan backup dan uji beban k6
+git add tests/results && git commit -m "test: release run" && git push
+```
+
+Hasil masuk ke `tests/results/<waktu UTC>/` (`summary.md`, log per langkah, JUnit XML, hasil k6).
+Nilai rahasia dari `.env` dan token disensor otomatis sebelum skrip selesai. Skrip ini tidak
+me-restart atau membangun ulang container; langkah `e2e` membuat organisasi uji berawalan `e2e-`
+dan menonaktifkan lagi stasiun yang ia aktifkan.
+
 ## Yang diuji
 
 | Bagian | Isi | Rencana |
