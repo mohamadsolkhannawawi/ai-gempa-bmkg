@@ -280,6 +280,20 @@ Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
 
 ---
 
+## F8 — Integrasi Synerra (PRD D13)
+
+Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integration.md` §2.1.
+
+- [x] **F8.1 Feed publik `/feed/autogempa` dan `/feed/gempaterkini`** (nginx `web` → `public-api`, GET saja, rate limit) dan `format` bawaan `json`.
+  - Selesai jika: `nginx -t` lulus; pytest public-api untuk `format` kosong/tidak dikenal.
+- [x] **F8.2 `GET /platform/config` (publik) dan `GET /weather/near` (login, diteruskan dari Synerra).**
+  - Selesai jika: pytest config, validasi koordinat, 503 `SYNERRA_UNAVAILABLE`, tautan hanya ke `SYNERRA_URL`; route publik terdaftar di `test_route_auth.py`.
+- [x] **F8.3 Tautan "Cuaca · Synerra"** di navbar, login, dan halaman publik + kartu cuaca di detail kejadian; mock preview `?synerra=`.
+  - Selesai jika: typecheck, lint (tanpa error baru), build lulus; cek visual light/dark/ponsel di preview.
+- [x] **F8.4 Client `synerra-web` di realm uji** + variabel `SYNERRA_*` di `.env.example` dan service `keycloak`.
+- [ ] **F8.5 Uji bersama Synerra** di compose: login SSO dua arah, kartu gempa di Synerra, kartu cuaca di Seisra.
+  - Selesai jika: kedua aplikasi berjalan dengan `SYNERRA_URL` dan URL Seisra di Synerra terisi, satu sesi Keycloak dipakai di keduanya.
+
 ## Risiko teknis
 
 | Risiko | Mitigasi | Fase |
@@ -333,3 +347,4 @@ Item bertanda **(persetujuan)** menunggu persetujuan pengguna (PLAN_RILIS §9).
 | 2026-12-05 | F7.E2–E6 | FSD selesai (UAM, use case, ERD, alur, matriks keterlacakan). User manual, uji fungsional, security, dan performa sudah ditulis dan dibangun. Screenshot diambil otomatis dari mode pratinjau (`scripts/capture_docs.py`). Masih terbuka: E3 screenshot dari server rilis; E4 9 kasus menunggu `tests/server/http_checks.sh` dan uji Keycloak; E5 ZAP, Trivy, gitleaks, dan pip-audit `services/api`, runner, seedlink, `ai/*`; E6 hasil `tests/perf/run_perf.sh`. Temuan security yang perlu perbaikan kode: `public-api` tanpa auth dan ikut mengembalikan data sandbox, `str(exc)` dikirim ke klien, CORS `*` dengan credentials. |
 | 2026-12-06 | F7.A6 (kode), F7.C | Perbaikan dari evaluasi dokumen: Association mempertahankan pick tidak berurutan, satu cluster per gempa, grid search high/extra_high (`8838a35`; replay offline `ai/tests/replay_association.py`: medium 127/127, high 111/127, extra_high 117/127); daftar event LocMag, admin awal tidak di-reset saat restart, wajib ganti password, kunci login, aturan dan riwayat password, invoice atomik + `SELF_APPROVAL` + nomor berurutan, pesan error generik, CORS, port fdsn-api/public-api ditutup, layanan backup (`c50e1f5`, `9b1179d`); audit log untuk semua penulisan data dengan nilai lama/baru, logout idle saat browser dibuka ulang (`3e27435`, `e6b61a4`); `eval` dan Flask debug dihapus (`efbd145`). pytest total 200 lulus. A6 tetap terbuka sampai e2e server lulus. |
 | 2026-12-06 | F7.E3–E6 | Dokumen difinalkan terhadap kode `efbd145`: uji fungsional 63 kasus (53 Lulus, 0 Gagal, 10 Tidak dapat diuji), security 60 butir (42 Y, 17 S, 1 T), FSD + NFR + keterlacakan, BRD, rencana uji performa. Pemeriksaan UI pratinjau `tests/ui/ui_check.py` 7/7. Masih terbuka (server riset-01): `run_server_tests.sh e2e`, `tests/perf/run_perf.sh`, `http_checks.sh`, `restore_test.sh`, ZAP/Trivy/gitleaks/pip-audit, uji Keycloak; E3 screenshot dari server rilis. |
+| 2026-12-11 | F8.1–F8.4 | Integrasi Synerra di branch lokal `integration/synerra` (belum di-push). `public-api` membalas JSON bila `format` kosong atau tidak dikenal (sebelumnya `KeyError` → 500). nginx membuka `/feed/autogempa` dan `/feed/gempaterkini` read-only (GET, 60/menit per IP). API: `GET /platform/config` (publik) dan `GET /weather/near` yang meneruskan `GET <SYNERRA_URL>/api/weather/near` dari server (timeout 5 s, 400 `VALIDATION_ERROR`, 503 `SYNERRA_UNAVAILABLE`, `url` hanya ke `SYNERRA_URL`). Frontend: `SynerraLink`, `EventWeather`, mock preview `?synerra=station\|nowcast\|none\|error\|off`. Realm uji ditambah client confidential `synerra-web`. pytest API 148, public-api 6; typecheck, lint (0 error), build lulus; cek visual preview light/dark/ponsel. F8.5 menunggu Synerra sisi lain siap. |

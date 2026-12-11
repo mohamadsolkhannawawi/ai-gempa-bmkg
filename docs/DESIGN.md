@@ -491,12 +491,51 @@ Error tanpa kode khusus (mis. dari auth) memakai status HTTP sebagai `code` (`40
 | 403 | `FORBIDDEN`, `ORG_FROZEN`, `ACCOUNT_DISABLED`, `EMAIL_NOT_VERIFIED`, `NO_ROLE`, `NO_ORG`, `ACCOUNT_LOCKED`, `SELF_APPROVAL` |
 | 402 | `CREDITS_EXHAUSTED` |
 | 404 | `NOT_FOUND`, `AUTH_PROVIDER_OIDC` |
-| 503 | `DIRECTORY_UNAVAILABLE` (service account Keycloak belum diatur) |
+| 503 | `DIRECTORY_UNAVAILABLE` (service account Keycloak belum diatur), `SYNERRA_UNAVAILABLE` (integrasi cuaca belum diatur atau Synerra tidak menjawab) |
 | 409 | `STATION_QUOTA_EXCEEDED`, `QUOTE_EXPIRED`, `CATALOG_CHANGED`, `DUPLICATE`, `LANES_FULL`, `RUN_ACTIVE` |
 | 413 | `UPLOAD_TOO_LARGE` |
 | 500 | `INTERNAL_ERROR` (pesan generik; detail hanya di log server) |
 
 Exception handler global diperbaiki agar mengembalikan status HTTP yang sebenarnya.
+
+### 4.9 Platform mitra (Synerra)
+
+Synerra adalah platform cuaca dan nowcast hujan dari tim yang sama (PRD D13). Seisra hanya
+membaca endpoint publik Synerra dari sisi server; alamatnya diatur `SYNERRA_URL` di `.env`.
+
+| Method | Path | Auth | Data |
+|---|---|---|---|
+| GET | `/api/v1/platform/config` | publik | `{synerra_url}`; `null` bila `SYNERRA_URL` kosong. Dipakai tautan "Cuaca · Synerra" |
+| GET | `/api/v1/weather/near?lat=&lon=` | login | Cuaca di sekitar titik, diteruskan dari Synerra `GET /api/weather/near` (timeout 5 s) |
+
+`/weather/near` mengembalikan bentuk kontrak Synerra, hanya field berikut:
+
+```json
+{
+  "query": {"lat": 1.4, "lon": 124.9},
+  "station": {"id": "manado", "name": "Manado", "distance_km": 42.6,
+              "observation": {"time": "…", "temperature": 27.4, "humidity": 84, "wind_speed": 2.1,
+                              "wind_direction": 230, "rainfall_last_hour": 1.2},
+              "forecast_status": "available",
+              "forecast": [{"lead_hour": 1, "interval_start": "…", "interval_end": "…",
+                            "rainfall": 0.8, "rain_probability": 0.62, "temperature": 27.1}]},
+  "nowcast": {"slot": "…", "items": [{"lead_minutes": 30, "rain_mm_h": 6.8}]},
+  "url": "https://<synerra>/…"
+}
+```
+
+- `station` `null` bila stasiun Synerra terdekat lebih dari 300 km; `nowcast` `null` di luar
+  cakupan grid nowcast (Jabodetabek). `forecast` paling banyak 6 jam; tiap jam hanya memuat
+  keluaran model aktif Synerra.
+- `url` hanya diteruskan bila mengarah ke `SYNERRA_URL`; selain itu diganti halaman depan Synerra.
+- `lat` di luar −90…90, `lon` di luar −180…180, atau bukan angka: 400 `VALIDATION_ERROR`.
+  `SYNERRA_URL` kosong, Synerra tidak menjawab, atau balasannya bukan objek JSON:
+  503 `SYNERRA_UNAVAILABLE`.
+
+Feed publik untuk platform mitra (tanpa auth, GET saja, dibatasi 60 permintaan/menit per IP,
+lewat nginx `web`): `GET /feed/autogempa` (kejadian live terbaru) dan `GET /feed/gempaterkini`
+(kejadian live M ≥ 5). Format `json` (bawaan bila `format` kosong atau tidak dikenal) atau
+`xml`; hasil Workbench tidak pernah ikut.
 
 ## 5. Spesifikasi tier
 
@@ -766,5 +805,19 @@ Perubahan per halaman (status F5.9):
 - `mock-adapter.ts` memasang rute `platform.ts` sebelum rute lama; mock `/pipeline/config`
   lama dihapus. Dev server mode preview mengizinkan `../shared` lewat `server.fs.allow`.
 - Query pengalih (diingat per tab di `sessionStorage`): `?role=viewer|operator|org_admin|superadmin`,
-  `plan=free|basic|pro|institusi`, `credits=<sisa kredit, mis. 0>`, `degraded=1`.
+  `plan=free|basic|pro|institusi`, `credits=<sisa kredit, mis. 0>`, `degraded=1`,
+  `synerra=station|nowcast|none|error|off` (kartu cuaca dan tautan Synerra, §6.8).
 - Build produksi tidak boleh memuat kode preview. CI memeriksa `preview-admin` tidak ada di `dist`.
+
+### 6.8 Integrasi Synerra
+
+- Tautan **Cuaca · Synerra** (ikon `ri-cloudy-line`, tab yang sama) tampil di navbar (label
+  disembunyikan di bawah `lg`), halaman login, dan halaman publik, hanya bila
+  `/platform/config` memberi `synerra_url`.
+- Detail kejadian di `/eq-view` memuat bagian **Cuaca di sekitar lokasi** setelah badge tier:
+  stasiun terdekat (nama, jarak dari episenter, suhu, kelembapan, hujan 1 jam terakhir,
+  kecepatan angin, waktu observasi), prakiraan per jam (maks. 6 chip), nowcast hujan di
+  episenter (chip per lead time), dan tautan "Buka di Synerra". Nilai yang tidak dikirim
+  Synerra tidak ditampilkan.
+- Keduanya kosong: "Tidak ada data cuaca di sekitar lokasi ini." Gagal: "Data cuaca belum dapat
+  diambil." Bagian ini tidak dirender bila integrasi tidak diatur.
