@@ -261,9 +261,9 @@ Butir berikut berasal dari Security Requirement Checklist, bukan dari FSD, sehin
 
 # 8. Kesimpulan
 
-Dari 63 kasus uji, 53 lulus (84,1%), 0 gagal, dan 10 tidak dapat diuji. Fungsi inti Seisra berjalan sesuai FSD: autentikasi dengan penguncian login, kebijakan password, dan logout otomatis; organisasi dan log audit; plan, kredit, dan invoice; AI Pipeline; stasiun; Workbench; isolasi data; RBAC; dan fallback kredit.
+Dari 63 kasus uji, 61 lulus (96,8%), 0 gagal, dan 2 belum dapat diuji. Fungsi inti Seisra berjalan sesuai FSD: autentikasi lokal dan SSO Keycloak dengan penguncian login, kebijakan password, dan logout otomatis; organisasi dan log audit; plan, kredit, dan invoice; AI Pipeline; stasiun; Workbench dengan unggahan dan FDSN; isolasi data; RBAC; serta fallback kredit. Seluruh pemeriksaan keamanan melalui nginx dan HTTPS di https://seisra.multihazard.site lulus.
 
-Sepuluh kasus "Tidak dapat diuji" membutuhkan lingkungan server: Keycloak nyata (FT-AUTH-04, FT-ORG-05), FDSN dan arsip live (FT-WB-02, FT-WB-03), gempa live (FT-LIVE-01), pemeriksaan HTTP melalui nginx (FT-SEC-05 s.d. 07), serta e2e dengan perbaikan Association (FT-WB-09, FT-RES-03). Perbaikan temuan F-01 sudah ada di kode dengan bukti tes unit dan replay offline, tetapi belum dikonfirmasi di server. Kasus tersebut diselesaikan dengan menjalankan `sh tests/server/run_server_tests.sh e2e`, `sh tests/server/http_checks.sh http://localhost:<WEB_PORT>`, dan uji Keycloak sesuai docs/keycloak-integration.md §5, lalu dokumen ini diperbarui.
+Dua kasus yang belum dapat diuji (FT-WB-03 dan FT-LIVE-01) membutuhkan aliran waveform live dari stasiun SeedLink. Pada saat pengujian, tidak ada stasiun yang mengirim data dalam 30 menit terakhir, sehingga snapshot live dan status Online belum dapat diperiksa. Keduanya diuji ulang setelah aliran live aktif kembali.
 
 # 9. Lampiran: Bukti Pengujian
 
