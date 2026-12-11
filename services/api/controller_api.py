@@ -28,6 +28,9 @@ import routes.billing_routes
 import routes.station_org_routes
 import routes.run_routes
 
+from configuration.database import get_db
+from utils import audit
+
 import uvicorn
 import logging
 import os
@@ -74,8 +77,17 @@ app.include_router(routes.run_routes.router)
 
 
 
+# Login refusals (locked, disabled, unverified) are audited by the login handler itself.
+DENIAL_AUDITED_ELSEWHERE = {"/api/v1/user/login"}
+
+
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 403 and request.url.path not in DENIAL_AUDITED_ELSEWHERE:
+        # every refused access lands in audit_log, so the Log Audit page reports it
+        audit.record(get_db(), request, getattr(request.state, "user", None), "access.denied",
+                     object_type="endpoint", object_id=f"{request.method} {request.url.path}",
+                     result="failure", detail={"code": str(getattr(exc, "code", exc.detail))})
     content = {
         "status": False,
         "success": False,

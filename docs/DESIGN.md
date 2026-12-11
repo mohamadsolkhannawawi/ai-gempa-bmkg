@@ -85,7 +85,7 @@ Route baru:
 | `/config/organization` | Profil org, batas kredit per run, stasiun prioritas fallback | org_admin | org_admin |
 | `/config/billing` | Invoice | org_admin, superadmin | superadmin (tandai lunas) |
 | `/config/billing/print/:id` | Invoice siap cetak (label "Rahasia", waktu dan nama pencetak) | org_admin, superadmin | — |
-| `/config/audit` | Log audit (`GET /admin/audit`); org_admin hanya organisasinya | org_admin, superadmin | — |
+| `/config/audit` | Log audit (`GET /admin/audit`); org_admin hanya organisasinya; superadmin juga melihat status integritas rantai hash (`GET /admin/audit/verify`); label kerahasiaan dan periode di bawah tabel | org_admin, superadmin | — |
 | `/config/account` | Profil pribadi, ganti password; dibuka paksa selama `must_change_password` | semua | diri sendiri |
 | `/admin/catalog` | Plan, bobot tier, status & model card | superadmin | superadmin |
 | `/workbench` | Data Workbench | operator+ | operator+ |
@@ -245,6 +245,9 @@ Penulisan lewat router lama (`/user`, `/station`, `/event`, `/mapview`, `/arriva
 `data.write` dengan `detail.method` dan `detail.path`, tanpa isi request
 (`utils.audit.AuditedRoute`). Aksi pengubah (`station.update`, `org.member_update`, `org.settings_update`,
 `admin.org_update`, `admin.plan_update`) menyimpan nilai lama dan baru di `detail.changed`.
+Setiap respons 403 (kecuali login, yang mencatat dirinya sendiri) dicatat sebagai `access.denied`
+dengan `object_type: "endpoint"`, `object_id: "<METHOD> <path>"`, `result: "failure"`, dan
+`detail.code` (handler 403 di `controller_api.py`).
 
 **Aturan nilai:**
 - Uang = integer Rupiah. Kredit = integer **mili-kredit** (1 kredit = 1000); API
@@ -365,6 +368,7 @@ lalu ke cermin lokal. Token tanpa role Seisra → 403 `NO_ROLE`; tanpa group org
 | `GET/POST /admin/models` | superadmin | Model card (§5.3) |
 | `GET /admin/alerts`, `PUT /admin/alerts/{id}` | superadmin | Temuan audit kepatuhan & ledger |
 | `GET /admin/audit?limit=50&before=<iso>&action=<str>` | superadmin (semua org), org_admin (org sendiri) | Audit log terbaru dulu. `limit` 1–200. `data` = `{items: [{_id, seq, at, actor_id, actor_username, org_id, action, object_type, object_id, ip, result, detail, prev_hash, hash}], next_before}`; `next_before` = `at` item terakhir bila halaman penuh, selain itu `null`. `before` bukan ISO 8601 → 400 |
+| `GET /admin/audit/verify` | superadmin | Hitung ulang seluruh rantai hash `audit_log` (`verify_chain`). `data` = `{intact, broken_seq, entries, checked_at}`; `broken_seq` = `seq` entri pertama yang rusak, atau `null` |
 
 Contoh `GET /user/me`. Field user tetap di level atas, sehingga frontend lama tidak rusak.
 `org`, `plan`, `credits`, dan `pipeline` ditambahkan di sebelahnya; isi `plan`/`credits`/`pipeline`

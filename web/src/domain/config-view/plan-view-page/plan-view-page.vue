@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { checkout, createQuote, getPlans, getUsage } from '@src/api-service/platform'
 import { PageHeader } from '@src/components/page-header'
+import { ReportLabel } from '@src/components/report-label'
 import { UsageChart } from '@src/components/usage-chart'
 import useGetProfile from '@src/hooks/use-get-profile'
 import { Plan, Quote, TIER_LABEL, UsagePoint } from '@src/types/platform'
@@ -24,6 +25,9 @@ const busy = ref(false)
 const isAdmin = computed(() => profile.value?.role === 'org_admin')
 const credits = computed(() => profile.value?.credits)
 const plan = computed(() => profile.value?.plan)
+const usagePeriod = computed(() =>
+  usage.value.length ? `${fmtDate(usage.value[0].date)} s.d. ${fmtDate(usage.value[usage.value.length - 1].date)}` : '—')
+const shownAt = fmtDate(new Date().toISOString(), true)
 const quoteDialog = ref<HTMLDialogElement | null>(null)
 const topupDialog = ref<HTMLDialogElement | null>(null)
 
@@ -136,6 +140,11 @@ async function confirmQuote() {
       <section class="app-card p-5">
         <h2 class="app-section-title mb-3">Pemakaian 30 hari terakhir</h2>
         <UsageChart :points="usage" />
+        <ReportLabel
+          class="mt-3"
+          :audience="`anggota ${profile?.org?.name ?? 'organisasi'}`"
+          :period="usagePeriod"
+          :produced-at="shownAt" />
       </section>
     </div>
 

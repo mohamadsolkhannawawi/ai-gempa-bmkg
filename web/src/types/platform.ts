@@ -221,6 +221,13 @@ export interface AuditEntry {
   hash: string
 }
 
+export interface AuditChainCheck {
+  intact: boolean
+  broken_seq: number | null
+  entries: number
+  checked_at: string
+}
+
 export interface UsagePoint {
   date: string
   live: number
