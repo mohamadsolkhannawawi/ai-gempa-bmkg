@@ -82,7 +82,7 @@ async def station_add(request: Request, current_user: dict = Depends(get_current
 
 
 @router.get("/getdetail")
-async def station_get_by_detail(
+def station_get_by_detail(
     request: Request,
     current_user: dict = Depends(get_current_user),
     # db: Session = Depends(get_database_session),
@@ -97,7 +97,7 @@ async def station_get_by_detail(
 
 
 @router.delete("/delete")
-async def station_delete(
+def station_delete(
     request: Request,
     current_user: dict = Depends(get_current_user),
     # db: Session = Depends(get_database_session),
@@ -127,7 +127,7 @@ async def station_get_waveform_stats(
 
 
 @router.get("/getall")
-async def station_get_all(
+def station_get_all(
     request: Request,
     current_user: dict = Depends(get_current_user),
 ):
@@ -148,7 +148,7 @@ async def station_get_all(
 
 
 @router.get("/getallbystatus")
-async def station_get_all_by_status(
+def station_get_all_by_status(
     request: Request,
     current_user: dict = Depends(get_current_user),
     # db: Session = Depends(get_database_session),

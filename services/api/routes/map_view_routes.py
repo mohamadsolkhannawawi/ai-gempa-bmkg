@@ -45,7 +45,7 @@ router = APIRouter(prefix="/api/v1/mapview", route_class=AuditedRoute)
 
 ################################## GET ALL SERVER ##################################
 @router.post("/add")
-async def map_view_add(
+def map_view_add(
 
         map_view_name: str = Form(), 
         map_view_type: str = Form(), 
@@ -72,7 +72,7 @@ async def map_view_add(
 
 
 @router.get("/getdetail")
-async def map_view_get_by_detail(
+def map_view_get_by_detail(
         request: Request,
         current_user: dict = Depends(get_current_user)
         # db: Session = Depends(get_database_session),
@@ -90,7 +90,7 @@ async def map_view_get_by_detail(
 
 
 @router.delete("/delete")
-async def map_view_delete(
+def map_view_delete(
         request: Request,
         current_user: dict = Depends(get_current_user)
         # db: Session = Depends(get_database_session),
@@ -107,7 +107,7 @@ async def map_view_delete(
     return response
 
 @router.get("/getall")
-async def map_view_get_all(
+def map_view_get_all(
         current_user: dict = Depends(get_current_user)
         # db: Session = Depends(get_database_session),
     ):
@@ -120,7 +120,7 @@ async def map_view_get_all(
 
 ################################## GET ALL SERVER ##################################
 @router.put("/update")
-async def map_view_update(
+def map_view_update(
         map_view_id: str = Form(), 
         map_view_name: str = Form(), 
         map_view_type: str = Form(), 

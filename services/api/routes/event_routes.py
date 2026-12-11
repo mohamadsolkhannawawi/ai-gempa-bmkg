@@ -50,7 +50,7 @@ router = APIRouter(prefix="/api/v1/event", route_class=AuditedRoute)
 
 
 @router.get("/getdetail")
-async def event_get_by_detail(
+def event_get_by_detail(
     request: Request,
     current_user: dict = Depends(get_current_user),
     # db: Session = Depends(get_database_session),
@@ -65,7 +65,7 @@ async def event_get_by_detail(
 
 
 @router.get("/getall")
-async def event_get_all(
+def event_get_all(
     request: Request,
     current_user: dict = Depends(get_current_user),
     # db: Session = Depends(get_database_session),
@@ -86,7 +86,7 @@ async def event_get_all(
 
 
 @router.get("/geteventarrivallist")
-async def event_arrival_list(
+def event_arrival_list(
     request: Request,
     current_user: dict = Depends(get_current_user),
     # db: Session = Depends(get_database_session),
@@ -122,7 +122,7 @@ async def event_arrival_list(
 
 
 @router.get("/getbybetweendate")
-async def event_get_between_date(
+def event_get_between_date(
     request: Request,
     current_user: dict = Depends(get_current_user),
     # db: Session = Depends(get_database_session),

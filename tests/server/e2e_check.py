@@ -126,12 +126,21 @@ def preset(tier):
     return spec(p_pick=tier, phase_arrival=tier, association=tier, locmag=tier)
 
 
-def wait_run(token, run_id, timeout=1800):
-    deadline = time.time() + timeout
-    while time.time() < deadline:
+def wait_run(token, run_id, timeout=1800, queue_cap=4 * 3600):
+    """Wait until the run is done or failed. The runner works through runs one at a time, so time
+    spent queued behind other runs does not count against `timeout`; it only counts once the run
+    is running (queue_cap bounds the whole wait)."""
+    start = time.time()
+    deadline = None
+    while time.time() - start < queue_cap:
         status, body = call("GET", f"/runs/{run_id}", token)
-        if body and body.get("data", {}).get("status") in ("done", "failed"):
+        state = (body or {}).get("data", {}).get("status") if isinstance(body, dict) else None
+        if state in ("done", "failed"):
             return body["data"]
+        if state != "queued" and deadline is None:
+            deadline = time.time() + timeout
+        if deadline is not None and time.time() > deadline:
+            break
         time.sleep(10)
     return {"status": "timeout"}
 
@@ -309,7 +318,7 @@ def distance_km(lat1, lon1, lat2, lon2):
     return 6371 * 2 * math.asin(math.sqrt(a))
 
 
-def other_sources(org_admin):
+def other_sources(org_admin, admin=None):
     """FT-WB-02 (FDSN range from GEOFON), FT-WB-03 (live snapshot) and FT-LIVE-01 (live stations online)."""
     station_ids, created, problems = [], [], []
     for code, lat, lon in PALU_STATIONS:
@@ -362,9 +371,18 @@ def other_sources(org_admin):
         call("PUT", f"/station/org/{sid}", org_admin, {"enabled": False})
 
     # Live: enable catalog stations, keep the ones the seedlink service reports online.
+    # Prefer stations the platform already sees online (superadmin view), so stations that only
+    # exist for FDSN (the GEOFON Palu set above) do not fill the 10 slots.
+    online_ids = set()
+    if admin:
+        _, live = call("GET", "/station/getallbystatus?station_status=online", admin)
+        online_ids = {s.get("_id") for s in ((live or {}).get("data") or []) if isinstance(s, dict)}
+    print(f"     platform stations online now: {len(online_ids)}")
     _, catalog = call("GET", "/station/catalog?limit=200", org_admin)
+    stations = (catalog or {}).get("data", {}).get("stations", [])
+    stations.sort(key=lambda st: st.get("_id") not in online_ids)
     enabled = []
-    for station in (catalog or {}).get("data", {}).get("stations", []):
+    for station in stations:
         if len(enabled) >= 10:
             break
         status, _ = call("PUT", f"/station/org/{station['_id']}", org_admin, {"enabled": True})
@@ -424,7 +442,7 @@ def main():
     credits_and_fallback(admin, org_a, org_a_admin)
     isolation(admin, org_a_admin, upload_id)
     if not args.skip_sources:
-        other_sources(org_a_admin)
+        other_sources(org_a_admin, admin)
     return finish()
 
 

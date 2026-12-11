@@ -90,7 +90,7 @@ VIEWER_POST_ALLOWED = {
 }
 
 
-async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)):
+def get_current_user(request: Request, token: str = Depends(oauth2_scheme)):
     user = user_from_token(token)
     request.state.user = user  # read by utils.audit.AuditedRoute and the 403 audit in controller_api
     # viewer is read-only everywhere (DESIGN §2.2)
@@ -111,7 +111,7 @@ async def get_current_user(request: Request, token: str = Depends(oauth2_scheme)
 def require_role(*roles):
     """Dependency that lets only the given roles through (403 otherwise)."""
 
-    async def role_guard(user: dict = Depends(get_current_user)):
+    def role_guard(user: dict = Depends(get_current_user)):
         if user.get("role") not in roles:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="FORBIDDEN")
         return user

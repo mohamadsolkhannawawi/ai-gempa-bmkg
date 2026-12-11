@@ -123,7 +123,7 @@ async def user_reset_password(
 
 
 @router.get("/me")
-async def user_get_detail(current_user: dict = Depends(get_current_user)):
+def user_get_detail(current_user: dict = Depends(get_current_user)):
 
     response = user_get_detail_me_service(db, current_user)
 
@@ -131,7 +131,7 @@ async def user_get_detail(current_user: dict = Depends(get_current_user)):
 
 
 @router.get("/getdetail")
-async def user_get_detail(
+def user_get_detail(
     request: Request, current_user: dict = Depends(get_current_user)
 ):
 
@@ -145,7 +145,7 @@ async def user_get_detail(
 
 
 @router.get("/getall")
-async def user_get_all(request: Request, current_user: dict = Depends(get_current_user)):
+def user_get_all(request: Request, current_user: dict = Depends(get_current_user)):
     if current_user.get("role") != "superadmin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="superadmin only")
     req_info = request.query_params
