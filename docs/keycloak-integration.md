@@ -3,7 +3,8 @@
 Panduan untuk tim yang mengelola Keycloak. Seisra sudah mendukung Keycloak sebagai sumber
 identitas, role, dan keanggotaan organisasi (PRD D11). Yang perlu disiapkan di sisi Keycloak
 adalah satu realm (atau client di realm yang ada) sesuai kontrak di bawah, lalu Seisra
-dijalankan dengan `AUTH_PROVIDER=oidc`.
+dijalankan dengan `AUTH_PROVIDER=oidc`. Bila Keycloak hanya dipakai untuk login dan akun
+tetap di Seisra, pakai mode hibrid (§3.1).
 
 ## 1. Alur
 
@@ -100,6 +101,35 @@ Seisra ditolak walau tokennya sah.
 
 User lokal lama dengan username yang sama dihubungkan otomatis ke akun Keycloak pada login
 pertama (Keycloak menjadi otoritas).
+
+### 3.1 Mode hibrid: SSO di samping password (PRD D14)
+
+Bila Keycloak hanya dipakai untuk login dan akun tetap dikelola di Seisra (arahan rapat 28 Nov
+dan 5 Des 2026), jalankan Seisra dengan `AUTH_PROVIDER=local` dan `SSO_LOGIN=true`. Halaman
+login menampilkan form password dan tombol "Masuk dengan SSO" sekaligus.
+
+| Variabel | Isi |
+|---|---|
+| `AUTH_PROVIDER` | `local` |
+| `SSO_LOGIN` | `true` |
+| `OIDC_ISSUER` | URL realm yang dilihat browser, misalnya Keycloak bersama `https://sso.multihazard.site/realms/multihazard`. Nama realm hanya diambil dari sini |
+| `OIDC_INTERNAL_URL` | URL realm yang dijangkau container API bila berbeda (kosong = issuer) |
+| `OIDC_AUDIENCE` | `seisra-api` |
+| `OIDC_CLIENT_ID` | `seisra-web` |
+
+Alur: browser login ke Keycloak dengan client `seisra-web` (public, PKCE S256), lalu access
+token-nya ditukar sekali di `POST /api/v1/auth/sso/exchange` dengan token Seisra biasa. API
+memeriksa tanda tangan RS256, `iss`, `aud` = `seisra-api`, `exp`, dan `azp` = `seisra-web`,
+lalu mencari akun Seisra aktif yang username-nya sama dengan `preferred_username` (tanpa
+membedakan huruf besar/kecil), atau bila tidak ada, yang email-nya sama dengan klaim `email`.
+Akun tidak dibuat otomatis: user Keycloak tanpa akun Seisra ditolak (403 `SSO_NO_ACCOUNT`).
+Role, organisasi, aktif/nonaktif, dan reset password tetap diatur di Seisra; role dan group di
+Keycloak tidak dibaca. Yang dibutuhkan di Keycloak hanya client `seisra-web` (§2.1) dengan
+audience mapper `seisra-api` (§2.2) dan redirect URI ke alamat Seisra.
+
+Login password tetap berjalan seperti biasa, termasuk penguncian setelah 5 kali gagal (login
+SSO tidak memakai penghitung itu). Logout dari sesi SSO juga mengakhiri sesi Keycloak; Keycloak
+dapat menampilkan halaman konfirmasi logout.
 
 ## 4. Lingkungan uji (compose)
 
