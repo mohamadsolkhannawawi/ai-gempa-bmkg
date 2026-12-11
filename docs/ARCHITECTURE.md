@@ -303,6 +303,21 @@ memberi kredit dua kali. Index unik `invoices.quote_id` dan `invoices.number`; n
 dari counter atomik (`counters`). Pembeli (org_admin, `created_by`) tidak bisa menandai
 invoicenya sendiri (`SELF_APPROVAL`).
 
+### 4.10 Integrasi Synerra
+
+Synerra (platform cuaca, repo `weather-ai-platform`) dan Seisra tetap dua aplikasi dan dua
+deployment terpisah (PRD D13). Hubungannya:
+
+| Arah | Jalur | Keterangan |
+|---|---|---|
+| Pengguna | Tautan "Cuaca · Synerra" di Seisra dan tautan ke Seisra di Synerra | `SYNERRA_URL` di Seisra; alamat Seisra diatur di Synerra |
+| Login | Realm Keycloak `seisra`, client `seisra-web` (public, PKCE) dan `synerra-web` (confidential) | Satu sesi Keycloak untuk dua aplikasi. Role dan user management tetap di masing-masing aplikasi; Synerra mencocokkan `preferred_username` dengan akun lokalnya |
+| Synerra → Seisra | `GET <seisra>/feed/autogempa?format=json` (nginx `web` → `public-api:8007`) | Kartu gempa terkini di dasbor Synerra; feed publik read-only, hanya kejadian live |
+| Seisra → Synerra | API `GET /api/v1/weather/near` → `GET <SYNERRA_URL>/api/weather/near` | Dipanggil dari server (`services/synerra_service.py`, timeout 5 s); browser tidak memanggil origin lain |
+
+Kedua aplikasi tidak berbagi database, Kafka, atau Redis. Bila Synerra mati, Seisra tetap
+berjalan; hanya kartu cuaca yang menampilkan pesan gagal.
+
 ## 5. Aturan integrasi
 
 | Area | Aturan |
@@ -318,7 +333,8 @@ invoicenya sendiri (`SELF_APPROVAL`).
 ## 6. Catatan deployment
 
 - Satu compose file, satu `.env`, satu port publik (`WEB_PORT`, default 8080). FDSN API dan
-  public API tidak berautentikasi, jadi hanya bisa diakses di jaringan internal Docker.
+  public API tidak berautentikasi, jadi hanya bisa diakses di jaringan internal Docker; dua
+  rute public API (`autogempa`, `gempaterkini`) dibuka read-only lewat `web` di `/feed/` (§4.10).
 - Server kampus `riset-01` adalah sistem bersama. Lihat [local-development.md](local-development.md)
   dan [AGENTS.md](../AGENTS.md).
 - Folder `./models` (isi di-gitignore kecuali `README.md`) berisi model terlatih per tier
