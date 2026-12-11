@@ -13,12 +13,12 @@ const initial = computed(() => profile.value?.username?.[0]?.toUpperCase() ?? '?
 
 <template>
   <div class="dropdown dropdown-end z-[9999]">
-    <button tabindex="0" class="btn btn-ghost btn-sm gap-2 px-1.5" aria-label="Menu akun">
+    <button tabindex="0" class="btn btn-ghost btn-sm flex-nowrap gap-2 whitespace-nowrap px-1.5" aria-label="Menu akun">
       <span
         class="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-content">
         {{ initial }}
       </span>
-      <span class="hidden text-left leading-tight lg:block">
+      <span class="hidden text-left leading-tight min-[1700px]:block">
         <span class="block text-sm font-semibold text-base-content">{{ profile?.username }}</span>
         <span class="block text-[11px] font-normal text-base-content/50">{{ roleLabel }}</span>
       </span>
