@@ -171,6 +171,6 @@
         }
     },
     "setup_data": {
-        "token": "[DISENSOR]"
+        "token": "false"
     }
 }

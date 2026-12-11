@@ -1,23 +1,49 @@
 {
   "bottleneck": [
-    ["Handler API memblokir proses saat membaca MongoDB", "Run 20261211-102120: median 22 ms tetapi p90 3 detik dan maksimum 22 detik pada semua endpoint API, sedangkan halaman web statis p95 1 ms", "Satu proses api hanya melayani satu permintaan pada satu waktu sehingga permintaan mengantre saat 50 pengguna"],
-    ["Runner Workbench memproses run satu per satu", "Durasi run p95 1.029 detik; run baru menunggu run sebelumnya selesai", "Run Workbench dapat menunggu lama saat banyak run diajukan bersamaan"],
-    ["Server dipakai bersama aplikasi lain", "Load average 1,8 sampai 3,7 sebelum uji karena layanan Kubernetes dan riset lain", "Hasil dapat bervariasi menurut beban aplikasi lain"]
+    [
+      "Handler API memblokir proses saat membaca MongoDB (sudah diperbaiki)",
+      "Run 20261211-102120: PT-02 p95 4.709 ms, median 22 ms. Setelah handler dijalankan di threadpool, run 20261211-153342: p95 3.288 ms",
+      "Permintaan mengantre saat 50 pengguna; diperbaiki sebelum pengukuran akhir"
+    ],
+    [
+      "Koneksi MongoDB dan Redis dibuka berulang (sudah diperbaiki)",
+      "Run 20261211-165330: 77 dari 100 WebSocket ditolak karena MongoDB menutup koneksi baru; /station/org membuka koneksi Redis per stasiun (p95 4.165 ms)",
+      "Satu koneksi bersama per proses dan satu panggilan Redis per permintaan; run 20261211-213926: PT-02 p95 80 ms, WebSocket 100/100"
+    ],
+    [
+      "Runner Workbench memproses run satu per satu",
+      "Durasi run Workbench p95 1.029 detik (45 run, 24 jam terakhir)",
+      "Run baru menunggu run sebelumnya selesai saat banyak run diajukan bersamaan"
+    ]
   ],
   "kesimpulan": [
-    "Tidak ada permintaan gagal pada seluruh pengujian (error rate 0%).",
-    "WebSocket: 100 dari 100 klien tersambung dengan p95 waktu koneksi 44 ms, memenuhi target 1 detik.",
-    "API dasbor 50 pengguna: p95 4.709 ms pada run sebelum perbaikan, belum memenuhi target 1.000 ms; perbaikan handler API sudah diterapkan dan diuji ulang."
+    "PT-01 (1 pengguna): p95 30 ms, 0% galat dari 1.770 request; memenuhi target 1.000 ms.",
+    "PT-02 (50 pengguna): p95 80 ms, throughput 230 permintaan/detik, 0% galat dari 69.006 request; memenuhi target p95 di bawah 1.000 ms dan galat di bawah 1%.",
+    "PT-03 (100 klien WebSocket): 100 dari 100 tersambung, p95 waktu koneksi 36 ms, tidak ada koneksi ditolak; memenuhi target 1 detik.",
+    "PT-04 dan PT-06: P-Pick p95 99 ms per jendela, Phase Arrival p95 3 ms, antrean consumer P-Pick 0 sebelum, selama, dan sesudah uji.",
+    "PT-05 Workbench: median 212 detik, dalam batas 900 detik; p95 1.029 detik melebihi batas karena mencakup waktu antre saat beberapa run diajukan bersamaan (rekomendasi 1)."
   ],
   "rekomendasi": [
-    ["1", "Jalankan handler API di threadpool (sudah diterapkan) dan ulangi PT-02", "Permintaan API dilayani paralel; p95 diperkirakan turun di bawah 1.000 ms"],
-    ["2", "Tambah indeks dan cache untuk endpoint yang paling lambat", "Waktu respons endpoint terberat berkurang"],
-    ["3", "Aktifkan HTTPS di reverse proxy saat publikasi", "Keamanan transport; menambah sedikit waktu jabat tangan TLS"]
+    [
+      "1",
+      "Jalankan beberapa runner Workbench secara paralel",
+      "Waktu tunggu run Workbench berkurang saat banyak run diajukan"
+    ],
+    [
+      "2",
+      "Pantau jumlah koneksi MongoDB dan latensi API di dashboard operasional",
+      "Penurunan performa terdeteksi sebelum dirasakan pengguna"
+    ],
+    [
+      "3",
+      "Ulangi PT-02 dan PT-03 setiap ada perubahan besar pada API atau WebSocket",
+      "Regresi performa tertangkap sebelum rilis"
+    ]
   ],
   "batasan": [
-    "Server riset-01 dipakai bersama aplikasi lain; beban mereka dapat memengaruhi hasil. Load average dicatat selama pengujian.",
-    "k6 berjalan di server yang sama sehingga jalur internet pengguna tidak ikut diukur.",
-    "Pengujian singkat (menit), belum mencakup uji ketahanan jangka panjang.",
-    "Latensi pipeline dihitung dari data live yang tersedia selama 24 jam terakhir."
+    "Server riset-01 dipakai bersama aplikasi lain; load average dicatat selama pengujian (0,99 sebelum uji, 4,69 setelah PT-02).",
+    "k6 berjalan di server yang sama sehingga jalur internet dan Cloudflare tidak ikut diukur.",
+    "Pengujian berdurasi menit, belum mencakup uji ketahanan jangka panjang.",
+    "Latensi Association dan LocMag live tidak terukur karena tidak ada event live dalam 24 jam terakhir; keduanya diukur pada run Workbench."
   ]
 }

@@ -194,7 +194,7 @@ Acuan: FSD Kebutuhan Fungsional no. 8 Workbench.
 | FT-WB-06 | Membuka hasil run | Hasil per fase dan waveform komponen Z tampil | Waveform Z tampil di server riset-01; hasil per fase dapat dibuka dan dihapus (e2e dan pytest) | Lulus |
 | FT-WB-07 | Membuka katalog live setelah run Workbench | Hasil Workbench tidak muncul di live | Hasil sandbox tidak tampil di katalog live (pytest) | Lulus |
 | FT-WB-08 | Mengunggah invalid.zip dan file 30 MB; mengunggah melebihi batas | File rusak ditolak; 30 MB diterima; melebihi batas ditolak | invalid.zip ditolak; 30 MB sampai ke API melalui nginx di server riset-01; melebihi batas HTTP 413 UPLOAD_TOO_LARGE (pytest dan nginx) | Lulus |
-| FT-WB-09 | Menjalankan lima konfigurasi pada file yang sama | Jumlah pick, fase S, kredit, dan field ketidakpastian berbeda per konfigurasi | PENDING | Tidak dapat diuji |
+| FT-WB-09 | Menjalankan lima konfigurasi pada file yang sama | Jumlah pick, fase S, kredit, dan field ketidakpastian berbeda per konfigurasi | Kelima run (Hemat, Standard, Presisi, Ekstra, Custom) selesai dengan tier execution_meta sesuai pilihan; Hemat tanpa fase S, Presisi 12 arrival; kredit 7,000 dan 7,346; Standard dan Ekstra menghasilkan event, Presisi mencatat alasan no_cluster (e2e server riset-01) | Lulus |
 
 ## 5.7 Hasil dan Transparansi (RES)
 
@@ -204,7 +204,7 @@ Acuan: FSD Kebutuhan Fungsional no. 9 Transparansi Hasil.
 |---|---|---|---|---|
 | FT-RES-01 | Memeriksa execution_meta hasil run tiap konfigurasi | Tier pada hasil sesuai konfigurasi; badge tier tampil | Tier pada hasil sesuai pipeline pada kelima run (e2e di server riset-01; Gambar 7) | Lulus |
 | FT-RES-02 | Run dengan fase dimatikan atau fase tanpa hasil | Penjelasan fase mati dan alasan hasil kosong tampil | Setiap fase memberi hasil atau alasan; konfigurasi tanpa fase lanjutan tidak menghasilkan arrival dan event (e2e dan pytest) | Lulus |
-| FT-RES-03 | Membandingkan field ketidakpastian per tier pada event | Field hanya ada bila dihitung, atau tercatat sebagai tidak tersedia | PENDING | Tidak dapat diuji |
+| FT-RES-03 | Membandingkan field ketidakpastian per tier pada event | Field hanya ada bila dihitung, atau tercatat sebagai tidak tersedia | Standard tanpa field ketidakpastian; Hemat kedalaman tetap; Ekstra memuat uncertainty_sec, elips galat, dan association_score; tahap tanpa hasil mencatat alasannya (e2e server riset-01) | Lulus |
 | FT-RES-04 | Membuka katalog Gempa dan detail event; event yang sudah dikoreksi; event organisasi lain | Event tampil dengan magnitudo; event terkoreksi tidak diulang; event organisasi lain tidak dapat dibuka | Daftar dan detail tampil; event terkoreksi disembunyikan; event lain HTTP 404 (pytest) | Lulus |
 
 ## 5.8 Data Live (LIVE)
