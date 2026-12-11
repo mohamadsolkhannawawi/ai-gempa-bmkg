@@ -87,6 +87,35 @@ export const knobs = readKnobs()
 
 const SYNERRA_URL = 'https://synerra.preview.local'
 
+/** GET /weather/near fixture: Manado station (observation + hourly forecast) or a nowcast point. */
+const weatherNear = (lat: number, lon: number) => {
+  const hour = 3_600_000
+  const now = Math.floor(Date.now() / hour) * hour
+  const station =
+    knobs.synerra === 'station'
+      ? {
+          id: 'manado',
+          name: 'Manado',
+          distance_km: 42.6,
+          observation: { time: iso(new Date(now)), temperature: 27.4, humidity: 84, wind_speed: 2.1, wind_direction: 230, rainfall_last_hour: 1.2 },
+          forecast_status: 'available',
+          forecast: [1, 2, 3, 4, 5, 6].map((h) => ({
+            lead_hour: h,
+            interval_start: iso(new Date(now + (h - 1) * hour)),
+            interval_end: iso(new Date(now + h * hour)),
+            rainfall: [0.8, 2.4, 1.1, 0.3, 0, 0][h - 1],
+            rain_probability: [0.62, 0.71, 0.48, 0.25, 0.12, 0.08][h - 1],
+            temperature: [27.1, 26.6, 26.2, 25.9, 25.7, 25.5][h - 1]
+          }))
+        }
+      : null
+  const nowcast =
+    knobs.synerra === 'nowcast'
+      ? { slot: iso(new Date(now)), items: [0, 30, 60, 90, 120, 180].map((m, i) => ({ lead_minutes: m, rain_mm_h: [4.2, 6.8, 3.1, 1.4, 0.6, 0][i] })) }
+      : null
+  return { query: { lat, lon }, station, nowcast, url: station ? `${SYNERRA_URL}/?station=manado` : `${SYNERRA_URL}/peta/` }
+}
+
 // ------------------------------------------------------------------ pricing (mirrors PricingService)
 
 type Spec = Record<Stage, { enabled: boolean; tier?: Tier }>
@@ -470,6 +499,11 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
 
   // ---- partner platform (Synerra)
   ['get', /^\/platform\/config$/, () => ok({ synerra_url: knobs.synerra === 'off' ? null : SYNERRA_URL })],
+  ['get', /^\/weather\/near$/, ({ params }) => {
+    if (knobs.synerra === 'off') return fail(503, 'SYNERRA_UNAVAILABLE', 'Integrasi cuaca Synerra belum dikonfigurasi')
+    if (knobs.synerra === 'error') return fail(503, 'SYNERRA_UNAVAILABLE', 'Data cuaca Synerra sedang tidak dapat diambil')
+    return ok(weatherNear(Number(params.lat), Number(params.lon)))
+  }],
 
   // ---- organization
   ['get', /^\/org\/members$/, () => ok(state.members)],

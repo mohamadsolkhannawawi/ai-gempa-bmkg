@@ -13,7 +13,7 @@ const url = computed(() => (data.value?.synerra_url ? `${data.value.synerra_url}
   <a
     v-if="url"
     :href="url"
-    class="app-nav-link"
+    class="app-nav-link whitespace-nowrap"
     title="Buka Synerra, platform prakiraan cuaca"
     aria-label="Cuaca · Synerra">
     <v-icon name="ri-cloudy-line" scale="0.95" />
