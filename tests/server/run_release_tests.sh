@@ -25,6 +25,8 @@ mkdir -p "$OUT"
 env_value() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | sed -e 's/^["'\'']//' -e 's/["'\'']$//'; }
 WEB_PORT=$(env_value WEB_PORT)
 BASE="http://localhost:${WEB_PORT:-8080}"
+# slow PyPI mirror on the campus network: longer timeout and retries for pip in test containers
+PIP_ENV="-e PIP_DEFAULT_TIMEOUT=120 -e PIP_RETRIES=10 -e PIP_DISABLE_PIP_VERSION_CHECK=1"
 
 step() {
   name=$1; shift
@@ -55,17 +57,19 @@ info() {
 unit() {
   fails=0
   echo "## API unit tests (Python 3.10, mongomock)"
-  docker run --rm -v "$ROOT":/src -w /src/services/api python:3.10-slim sh -c \
-    "pip install -q -r requirements-dev.txt && python -m pytest -q -p no:cacheprovider --junitxml=/src/$OUT/junit-api.xml" || fails=$((fails + 1))
+  # The api image already holds requirement.txt (obspy, pandas, ...); only the test tools are
+  # downloaded, so a slow PyPI mirror does not stop the step.
+  docker run --rm $PIP_ENV -v "$ROOT":/src -w /src/services/api --entrypoint sh seisra-api -c \
+    "pip install -q pytest mongomock httpx 'setuptools<70' && python -m pytest -q -p no:cacheprovider --junitxml=/src/$OUT/junit-api.xml" || fails=$((fails + 1))
   echo; echo "## AI worker unit tests (Kafka/Redis/Mongo/TensorFlow faked)"
-  docker run --rm -v "$ROOT":/src -w /src/ai python:3.10-slim sh -c \
+  docker run --rm $PIP_ENV -v "$ROOT":/src -w /src/ai python:3.10-slim sh -c \
     "pip install -q -r requirements-test.txt && python -m pytest -q -p no:cacheprovider --junitxml=/src/$OUT/junit-ai.xml" || fails=$((fails + 1))
   echo; echo "## Runner unit tests (Workbench)"
-  docker run --rm -v "$ROOT":/src -w /src python:3.10-slim sh -c \
+  docker run --rm $PIP_ENV -v "$ROOT":/src -w /src python:3.10-slim sh -c \
     "pip install -q -r services/runner/requirements.txt mongomock pytest && python -m pytest -q -p no:cacheprovider --junitxml=/src/$OUT/junit-runner.xml services/runner/tests" || fails=$((fails + 1))
   if [ -d services/public-api/tests ]; then
     echo; echo "## Public API unit tests"
-    docker run --rm -v "$ROOT":/src -w /src/services/public-api python:3.10-slim sh -c \
+    docker run --rm $PIP_ENV -v "$ROOT":/src -w /src/services/public-api python:3.10-slim sh -c \
       "pip install -q -r requirement.txt mongomock pytest && python -m pytest -q -p no:cacheprovider --junitxml=/src/$OUT/junit-public-api.xml" || fails=$((fails + 1))
   fi
   echo; echo "## Web type check and production build"
@@ -84,7 +88,15 @@ http() { sh tests/server/http_checks.sh "$BASE"; }
 e2e() {
   docker compose cp tests/server/e2e_check.py api:/app/e2e_check.py
   docker compose cp samples/palu-2018-mseed.zip api:/app/e2e_sample.zip
+  since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   docker compose exec -T api python3 /app/e2e_check.py
+  code=$?
+  # worker logs of this run window, for the evaluation of any FAIL
+  mkdir -p "$OUT/worker-logs"
+  for svc in p-pick p-pick-consumer phase-arrival association locmag runner; do
+    docker compose logs --no-color --since "$since" "$svc" 2>&1 | tail -n 4000 > "$OUT/worker-logs/$svc.txt"
+  done
+  return $code
 }
 
 restore() {
@@ -110,7 +122,7 @@ done
 if command -v python3 >/dev/null 2>&1; then
   python3 tests/server/finish_results.py "$OUT" .env
 else
-  docker run --rm -v "$ROOT":/src -w /src python:3.10-slim python tests/server/finish_results.py "$OUT" .env
+  docker run --rm $PIP_ENV -v "$ROOT":/src -w /src python:3.10-slim python tests/server/finish_results.py "$OUT" .env
 fi
 echo
 echo "Done. Read $OUT/summary.md, then commit the results:"

@@ -102,18 +102,40 @@ def load_stream(run) -> Stream:
             if not url:
                 continue
             stream += Client(url, timeout=30).get_waveforms(station["network"], station["code"], "*", "?H?", start, end)
-    else:  # snapshot: the last N minutes from the SDS archive written by the archiver
+    else:  # snapshot: the last N archived minutes from the SDS archive written by the archiver
         from obspy.clients.filesystem.sds import Client
 
         archive = Client(ARCHIVE)
+        minutes = int(inputs["minutes"])
         end = UTCDateTime()
-        start = end - 60 * int(inputs["minutes"])
         stream = Stream()
         for station in inputs["stations"]:
-            stream += archive.get_waveforms(station["network"], station["code"], "*", "?H?", start, end)
+            stream += archive.get_waveforms(station["network"], station["code"], "*", "?H?",
+                                            end - 60 * (minutes + SNAPSHOT_LOOKBACK_MIN), end)
+        window = snapshot_window(stream, minutes)
+        if window:
+            db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.window": window}})
     stream = Stream([t for t in stream if t.stats.channel.upper().startswith(CHANNEL_PREFIXES)])
     stream.merge(method=1, fill_value="interpolate")
     return stream
+
+
+# The archiver writes the SDS files every 15 minutes (services/archiver/crontab), so the newest
+# minutes are not on disk yet: a snapshot looks back this far and ends at the newest archived sample.
+SNAPSHOT_LOOKBACK_MIN = 30
+
+
+def snapshot_window(stream, minutes):
+    """Trim `stream` in place to the `minutes` before its newest sample; returns the window
+    ({start, end} ISO strings) or None for an empty stream."""
+    if len(stream) == 0:
+        return None
+    end = max(tr.stats.endtime for tr in stream)
+    start = end - 60 * minutes
+    stream.trim(start, end)
+    for trace in [tr for tr in stream if tr.stats.npts == 0]:
+        stream.remove(trace)
+    return {"start": str(start), "end": str(end)}
 
 
 def upsert_uploaded_stations(run):
