@@ -322,11 +322,20 @@ def result_counts(run_id):
     return {name: db[name].count_documents({"run_id": run_id}) for name in ("pick", "arrival", "cluster", "event")}
 
 
+def group_offsets(admin, group):
+    """{TopicPartition: OffsetAndMetadata} on kafka-python 2.x (list_consumer_group_offsets) and
+    3.x (list_group_offsets, keyed by group). Without it the run was marked done before the
+    slower tiers had finished, so their results were missing."""
+    if hasattr(admin, "list_consumer_group_offsets"):
+        return admin.list_consumer_group_offsets(group)
+    return admin.list_group_offsets(group)[group]
+
+
 def consumed(last) -> bool:
     """Has the P-Pick consumer group committed past the run's last waveform message on every partition?"""
     admin = KafkaAdminClient(bootstrap_servers=f"{os.getenv('kafka_host')}:{os.getenv('kafka_port')}")
     try:
-        offsets = admin.list_consumer_group_offsets(P_PICK_GROUP)
+        offsets = group_offsets(admin, P_PICK_GROUP)
     finally:
         admin.close()
     committed = {tp.partition: meta.offset for tp, meta in offsets.items() if tp.topic == WAVEFORM_TOPIC}
