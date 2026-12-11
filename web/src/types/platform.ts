@@ -408,9 +408,15 @@ export interface WeatherObservation {
   rainfall_last_hour?: number | null
 }
 
+/** One forecast hour; only the outputs Synerra's active models produce are present. */
 export interface WeatherForecastHour {
-  time?: string | null
-  [key: string]: unknown
+  lead_hour?: number
+  interval_start?: string | null
+  interval_end?: string | null
+  rainfall?: number | null
+  /** fraction 0–1 */
+  rain_probability?: number | null
+  temperature?: number | null
 }
 
 export interface WeatherStation {
