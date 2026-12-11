@@ -188,6 +188,9 @@ def differentiation(org_admin, upload_id):
         results[name] = body.get("data", {})
         counts = {k: len(v) for k, v in results[name].items()}
         print(f"     {name}: {counts}, credits {run.get('credits_charged')}")
+        progress = run.get("progress") or {}
+        print(f"     {name}: run {run_id}, traces {progress.get('traces')}, published {progress.get('published')}, "
+              f"empty {progress.get('empty')}, tier_status {run.get('tier_status')}")
 
     def docs(name, kind):
         return results.get(name, {}).get(kind, [])
@@ -308,14 +311,32 @@ def distance_km(lat1, lon1, lat2, lon2):
 
 def other_sources(org_admin):
     """FT-WB-02 (FDSN range from GEOFON), FT-WB-03 (live snapshot) and FT-LIVE-01 (live stations online)."""
-    station_ids = []
+    station_ids, created, problems = [], [], []
     for code, lat, lon in PALU_STATIONS:
-        status, body = call("POST", "/station", org_admin, {"network": "GE", "code": code, "name": f"GE.{code} (uji e2e)",
-                                                             "channel": ["BHZ", "BHN", "BHE"], "latitude": lat,
-                                                             "longitude": lon, "server_fdsn": "GFZ"})
-        if status == 200:
-            station_ids.append(body["data"]["_id"])
-    check("FT-WB-02 five GEOFON stations added for the organization", len(station_ids) == len(PALU_STATIONS), station_ids)
+        # Use the shared catalog station when it exists (the seeded catalog carries GE stations
+        # with server_fdsn GFZ); otherwise add it for the organization.
+        _, found = call("GET", f"/station/catalog?network=GE&q={code}&limit=50", org_admin)
+        match = [s for s in ((found or {}).get("data") or {}).get("stations", []) if s.get("code") == code]
+        if match:
+            sid = match[0]["_id"]
+            status, body = 200, None
+            if not match[0].get("server_fdsn") and match[0].get("owner_org_id"):
+                # added by the Palu upload (stations.csv): no FDSN server or channels yet
+                status, body = call("PUT", f"/station/{sid}", org_admin, {"server_fdsn": "GFZ", "channel": ["BHZ", "BHN", "BHE"]})
+            if status == 200:
+                status, body = call("PUT", f"/station/org/{sid}", org_admin, {"enabled": True})
+        else:
+            status, body = call("POST", "/station", org_admin, {"network": "GE", "code": code, "name": f"GE.{code} (uji e2e)",
+                                                                 "channel": ["BHZ", "BHN", "BHE"], "latitude": lat,
+                                                                 "longitude": lon, "server_fdsn": "GFZ"})
+            sid = (body or {}).get("data", {}).get("_id") if status == 200 else None
+            if sid:
+                created.append(sid)
+        if status == 200 and sid:
+            station_ids.append(sid)
+        else:
+            problems.append(f"GE.{code}: HTTP {status} {(body or {}).get('message')}")
+    check("FT-WB-02 five GEOFON stations added for the organization", len(station_ids) == len(PALU_STATIONS), problems)
     origin, lat0, lon0, mag0 = PALU_ORIGIN
     start, end = "2018-09-28T10:01:45Z", "2018-09-28T10:07:45Z"  # origin -60 s .. +300 s
     status, body = call("POST", "/runs", org_admin, {"source_type": "fdsn", "label": "e2e-fdsn-geofon",

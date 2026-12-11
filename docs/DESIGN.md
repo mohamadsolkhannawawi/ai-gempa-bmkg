@@ -432,7 +432,7 @@ Run gagal → kredit dikembalikan oleh job `settle_runs`. Run selesai → `credi
 | Pick eksternal | CSV `network,station,phase,time_utc[,uncertainty_s]` |
 | Cluster eksternal | CSV `cluster_id,network,station,phase,time_utc` |
 | FDSN | `{stations[], start, end, server: local\|station}` |
-| Snapshot | `{stations[], minutes}` (maks. 60) |
+| Snapshot | `{stations[], minutes}` (maks. 60). Diambil dari arsip SDS: archiver menulis setiap 15 menit, jadi jendela berakhir di sampel terbaru yang sudah diarsipkan (mundur sampai 30 menit) dan dicatat di `progress.window {start, end}` |
 
 Ekstraksi zip menolak path traversal dan symlink.
 
