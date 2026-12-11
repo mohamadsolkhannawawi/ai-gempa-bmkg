@@ -2,6 +2,7 @@
  * Login provider seam (PRD D11). `local`: the app's own token in a cookie, set by the login
  * form. `oidc`: Keycloak through keycloak-js (Authorization Code + PKCE S256, tokens kept in
  * memory and refreshed before they expire). The backend says which one via /auth/config.
+ * `local` may also offer SSO next to the form (PRD D14, `sso` in /auth/config): see ./sso.ts.
  */
 import Cookies from 'js-cookie'
 import type Keycloak from 'keycloak-js'
@@ -13,11 +14,21 @@ const MIN_VALIDITY_SEC = 30
 
 let keycloak: Keycloak | null = null
 let signupOpen = false
+let ssoClient: SsoClient | null = null
+
+/** Keycloak realm and client the login page signs in with (local mode with SSO, PRD D14). */
+export interface SsoClient {
+  issuer: string
+  client_id: string
+}
 
 export const isOidc = () => keycloak !== null
 
 /** Self sign-up is open (/auth/config `allow_signup`). */
 export const signupAllowed = () => signupOpen
+
+/** Local mode with "Masuk dengan SSO" next to the password form (/auth/config `sso`). */
+export const ssoClientConfig = (): SsoClient | null => ssoClient
 
 export const getAccessToken = (): string | undefined => (keycloak ? keycloak.token : Cookies.get(COOKIE))
 
@@ -44,10 +55,24 @@ export const freshToken = async () => {
 
 export const login = () => keycloak?.login()
 
+/** Set by ./sso.ts when the local session came from SSO, so logout also ends the Keycloak one. */
+export const SSO_SESSION_FLAG = 'seisra-sso-session'
+
 export const logout = () => {
   forgetActivity()
   if (keycloak) return keycloak.logout({ redirectUri: location.origin })
   Cookies.remove(COOKIE)
+  let viaSso = false
+  try {
+    viaSso = localStorage.getItem(SSO_SESSION_FLAG) === '1'
+    localStorage.removeItem(SSO_SESSION_FLAG)
+  } catch {
+    // storage unavailable
+  }
+  if (viaSso && ssoClient) {
+    void import('./sso').then((m) => m.endSsoSession())
+    return
+  }
   location.reload()
 }
 
@@ -59,7 +84,10 @@ export const initAuth = async () => {
   const response = await fetch(`${API_BASE_URL}/auth/config`).catch(() => null)
   const config = response?.ok ? (await response.json()).data : null
   signupOpen = config?.allow_signup === true
-  if (config?.provider !== 'oidc') return
+  if (config?.provider !== 'oidc') {
+    ssoClient = config?.sso?.issuer && config?.sso?.client_id ? config.sso : null
+    return
+  }
 
   const [url, realm] = String(config.issuer).split('/realms/')
   const { default: KeycloakClient } = await import('keycloak-js') // only oidc deployments load it
