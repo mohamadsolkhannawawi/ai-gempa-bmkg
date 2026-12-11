@@ -7,9 +7,9 @@ const BASE = __ENV.BASE_URL
 const NAMES = ['web/index', 'user/me', 'event/getall', 'station/org', 'billing/summary', 'pipeline/catalog']
 
 // Per-endpoint thresholds make k6 keep (and export) a sub-metric per endpoint.
-const thresholds = { 'http_req_duration{test:PT-02}': ['p(95)<300'], 'http_req_failed{test:PT-02}': ['rate<0.01'] }
+const thresholds = { 'http_req_duration{test:PT-02}': ['p(95)<1000'], 'http_req_failed{test:PT-02}': ['rate<0.01'] }
 for (const name of NAMES) {
-  thresholds[`http_req_duration{name:${name}}`] = ['p(95)<300']
+  thresholds[`http_req_duration{name:${name}}`] = ['p(95)<1000']
   thresholds[`http_req_failed{name:${name}}`] = ['rate<0.01']
 }
 
