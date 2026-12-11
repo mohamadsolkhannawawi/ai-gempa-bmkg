@@ -33,8 +33,8 @@ Panduan ini menjelaskan cara memakai Seisra untuk setiap peran pengguna: masuk k
 ## 1.4 Alur Kerja End-to-End
 
 1. org_admin masuk; organisasi baru otomatis mendapat plan Gratis dan pipeline Standard.
-2. Saat pertama masuk, jendela **Selamat datang di Seisra** memandu org_admin: klik **Aktifkan stasiun**, pilih stasiun (maksimal sesuai kuota plan), lalu **Buka dashboard**. Stasiun juga dapat diatur kapan saja di Pengaturan → Stasiun.
-3. Waveform stasiun aktif diproses pipeline live; hasil (pick, arrival, event) tampil di Beranda, Gempa, dan Trace beserta tier yang dipakai.
+2. Pada login pertama, org_admin klik **Aktifkan stasiun**, pilih stasiun sesuai kuota, lalu **Buka dashboard**.
+3. Pipeline live mengolah waveform stasiun aktif; hasilnya tampil di Beranda, Gempa, dan Trace.
 4. org_admin mengundang operator dan viewer di Pengaturan → Anggota.
 5. operator menganalisis data sendiri di Workbench dan membandingkan dua konfigurasi pipeline.
 6. Saat kredit menipis, org_admin melakukan top-up atau upgrade plan; superadmin menandai invoice lunas.
@@ -47,9 +47,9 @@ Panduan ini menjelaskan cara memakai Seisra untuk setiap peran pengguna: masuk k
 
 1. Buka **https://seisra.multihazard.site/** di peramban.
 2. Isi **Username** dan **Password**, lalu klik **Masuk**.
-3. Jika Seisra dipasang dengan SSO (Keycloak), halaman login hanya menampilkan tombol **Masuk dengan SSO**; klik tombol itu dan masuk di halaman Keycloak.
-4. Pesan kesalahan yang mungkin muncul: username/password salah, akun dinonaktifkan, atau email belum diverifikasi. Setelah 3 kali gagal, pesan menampilkan sisa percobaan; setelah 5 kali gagal akun dikunci sementara selama 15 menit.
-5. Jika Anda masuk dengan password sementara (akun superadmin awal atau setelah reset oleh admin), sistem langsung membuka halaman **Akun** dan halaman lain baru dapat dibuka setelah password diganti.
+3. Pada mode SSO, klik **Masuk dengan SSO** lalu masuk di halaman Keycloak.
+4. Mulai kegagalan ke-4 muncul sisa percobaan; kegagalan ke-5 mengunci akun 15 menit.
+5. Password sementara wajib diganti di halaman **Akun** sebelum membuka halaman lain.
 
 Organisasi baru dapat mendaftar sendiri lewat tautan **Daftar** di halaman login. Tautan ini hanya tampil bila administrator mengaktifkan pendaftaran mandiri. Setelah mendaftar, buka link verifikasi yang dikirim ke email sebelum login.
 
@@ -94,7 +94,7 @@ Pill kredit di navbar (layar desktop dan tablet) menampilkan plan dan sisa kredi
 ![Gambar 6. Katalog gempa](img/events-light.png)
 
 1. Buka menu **Gempa**.
-2. Pilih gempa di daftar untuk membuka detail: waktu asal, koordinat, kedalaman, magnitudo, dan chip tier tiap fase.
+2. Pilih gempa pada daftar untuk membuka detailnya.
 3. Baris ketidakpastian (galat horizontal, elips) hanya tampil bila tier yang dipakai benar-benar menghitungnya.
 
 ## 3.2 Stasiun
@@ -115,7 +115,7 @@ Trace menampilkan waveform live stasiun. Header menampilkan chip tier pipeline o
 
 1. Buka menu **Locator** dan pilih event.
 2. Tab **Lokasi** dan **Magnitudo** menampilkan hasil LocMag; tab **Koreksi fase** menampilkan pick per stasiun.
-3. operator dan admin dapat mengoreksi pick, klik **Simpan koreksi**, lalu konfirmasi penyimpanan ke event. Viewer hanya dapat melihat. Bila Phase Arrival dimatikan, halaman memberi catatan bahwa waktu P diambil dari P-Pick dan fase S tidak dihitung.
+3. Operator dan admin mengoreksi pick lalu klik **Simpan koreksi**; viewer hanya melihat.
 
 ## 3.5 Kredit Habis (Fallback)
 
@@ -135,7 +135,7 @@ Saat kredit habis, banner peringatan tampil di semua halaman. Pipeline live teta
 - **FDSN**: pilih stasiun, server FDSN, dan rentang waktu.
 - **Snapshot**: data stasiun live organisasi selama **Menit terakhir** (1–60 menit).
 3. Periksa ringkasan file: stasiun, kanal, durasi, dan jam-stasiun.
-4. Pilih **Konfigurasi A** (preset atau Custom). Centang **Bandingkan dengan konfigurasi B** untuk menjalankan konfigurasi kedua pada data yang sama.
+4. Pilih **Konfigurasi A**; centang **Bandingkan dengan konfigurasi B** bila perlu.
 5. Periksa estimasi kredit dan sisa saldo, isi label, lalu klik **Jalankan analisis**.
 6. Status run berubah dari antre, berjalan, sampai selesai. Buka run dari riwayat.
 
@@ -165,7 +165,7 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 
 1. Buka **Pengaturan → Plan & Kredit**.
 2. Lihat saldo, persentase terpakai, laju pemakaian, dan perkiraan tanggal habis.
-3. Untuk menambah kredit, klik **Top-up kredit**, pilih jumlah, klik **Lihat harga**, lalu **Buat invoice**. Untuk ganti plan, klik **Upgrade** atau **Pindah** pada kartu plan. Hanya org_admin yang dapat membuat invoice.
+3. Klik **Top-up kredit** atau **Upgrade**, lalu **Buat invoice** (khusus org_admin).
 4. Invoice berstatus Menunggu sampai superadmin menandainya lunas; kredit bertambah setelah lunas.
 
 1 kredit = 1 jam-stasiun dengan 1 fase di tier Low. Bobot per fase: Low 1, Medium 2, High 4, Extra High 7.
@@ -175,9 +175,9 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 ![Gambar 15. AI Pipeline](img/config-pipeline-light.png)
 
 1. Buka **Pengaturan → AI Pipeline** (hanya org_admin dan superadmin yang dapat mengubah).
-2. Mode **Default**: klik **Gunakan** pada preset **Hemat**, **Standard**, atau **Presisi**. Bobot kredit per jam-stasiun tampil di kartu.
+2. Mode **Default**: klik **Gunakan** pada preset **Hemat**, **Standard**, atau **Presisi**.
 3. Mode **Custom**: nyalakan/matikan fase dan pilih tier tiap fase. Tier di atas batas plan terkunci.
-4. Sistem memvalidasi dan menghitung ulang estimasi kredit setiap perubahan. Contoh aturan: P-Pick wajib di live; LocMag membutuhkan Association; Phase Arrival mati berarti LocMag memakai waktu P saja.
+4. Sistem memvalidasi susunan dan menghitung ulang estimasi kredit setiap perubahan.
 5. Pada mode Custom, klik **Validasi & terapkan**. Perubahan berlaku segera dan tercatat dalam riwayat.
 
 ![Gambar 16. AI Pipeline untuk viewer (hanya lihat)](img/config-pipeline-viewer-light.png)
@@ -190,7 +190,7 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 2. Tab **Katalog**: pilih stasiun dari peta atau tabel, lalu aktifkan.
 3. Tab **Stasiun org**: lihat status dan nyalakan/matikan stasiun.
 4. Tab **Import**: unggah CSV atau StationXML, periksa pratinjau (valid, duplikat, error), lalu klik **Simpan {n} stasiun**.
-5. Klik **+ Tambah stasiun**, isi formulir (tabel di bawah), klik **Tes koneksi** untuk memeriksa SeedLink/FDSN, lalu **Simpan**.
+5. Klik **+ Tambah stasiun**, isi formulir, klik **Tes koneksi**, lalu **Simpan**.
 
 | Isian | Keterangan |
 |---|---|
@@ -209,7 +209,7 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 ![Gambar 18. Anggota organisasi](img/config-user-light.png)
 
 1. Buka **Pengaturan → Anggota** (org_admin).
-2. Klik **+ Undang**, isi email atau username dan role, klik **Buat undangan**, lalu **Salin** link undangan (berlaku 72 jam). Penerima membuka link dan membuat password.
+2. Klik **+ Undang**, isi email dan role, lalu klik **Buat undangan**.
 3. Ubah role, nonaktifkan anggota, atau reset password. Password sementara tampil sekali dan wajib diganti saat login.
 4. Pada mode SSO (Keycloak), undangan dan reset password dikirim lewat email Keycloak.
 

@@ -12,6 +12,26 @@ from common import IMG, OUT, front_matter  # noqa: E402
 from docxfill import Body, fill_paragraphs, inline_tables, fill_table, open_template, set_picture, set_text, update_fields_on_open  # noqa: E402
 from mdsrc import Draft, plain  # noqa: E402
 
+# Short sub-feature names for the hierarchical feature table (1.1, 1.2, ... as in the Synerra FSD)
+FR_NAME = {
+    "FR-A1": "Login lokal", "FR-A7": "Penguncian login", "FR-A8": "Kebijakan password",
+    "FR-A9": "Wajib ganti password sementara", "FR-A10": "Logout otomatis saat idle", "FR-K1": "Login SSO Keycloak",
+    "FR-K2": "Verifikasi token Keycloak", "FR-K4": "Akun lokal nonaktif pada mode SSO",
+    "FR-A2": "Undangan anggota", "FR-A3": "Pendaftaran organisasi", "FR-A4": "Reset password oleh admin",
+    "FR-A5": "Isolasi data organisasi", "FR-A6": "Onboarding", "FR-K3": "Kelola anggota via Keycloak",
+    "FR-P1": "Ringkasan plan dan kredit", "FR-P6": "Indikator sisa kredit",
+    "FR-P5": "Permintaan plan dan top-up", "FR-P7": "Penomoran dan pelunasan", "FR-P8": "Invoice siap cetak",
+    "FR-P2": "Susunan pipeline", "FR-P3": "Validasi dan estimasi", "FR-P4": "Batas tier per plan",
+    "FR-L1": "Data real-time per organisasi",
+    "FR-S1": "Aktivasi dari katalog", "FR-S2": "Tambah stasiun manual", "FR-S3": "Impor stasiun", "FR-S4": "Status stasiun",
+    "FR-W1": "Sumber data", "FR-W2": "Konfigurasi dan bandingkan", "FR-W3": "Estimasi kredit",
+    "FR-W4": "Hasil per fase", "FR-W5": "Pemisahan dari data live", "FR-W6": "Validasi input",
+    "FR-R1": "Badge tier dan Preview", "FR-R2": "Fase yang dimatikan", "FR-R3": "Field yang tidak dihitung",
+    "FR-L2": "Fallback tier Low",
+    "FR-ADM1": "Kelola organisasi", "FR-ADM2": "Plan, tier, dan model card", "FR-ADM3": "Alert audit",
+    "FR-A11": "Log Audit berantai hash",
+}
+
 FEATURE_FR = {
     "Autentikasi": ["FR-A1", "FR-A7", "FR-A8", "FR-A9", "FR-A10", "FR-K1", "FR-K2", "FR-K4"],
     "Organisasi dan Anggota": ["FR-A2", "FR-A3", "FR-A4", "FR-A5", "FR-A6", "FR-K3"],
@@ -92,8 +112,9 @@ def build(out):
             fr[row[0]] = plain(row[1])
     feats = []
     for no, name, ket in md.tables("3.1 Fitur Sistem Aplikasi")[0][1:]:
-        lines = [plain(ket)] + [f"{i}: {fr[i]}" for i in FEATURE_FR[name]]
-        feats.append([no, name, "\n".join(lines)])
+        feats.append([no, name, plain(ket)])
+        for k, i in enumerate(FEATURE_FR[name], 1):
+            feats.append([f"{no}.{k}", FR_NAME[i], f"{fr[i]} ({i})"])
     fill_table(body.table_after("Fitur Sistem Aplikasi"), feats)
 
     # UAM
