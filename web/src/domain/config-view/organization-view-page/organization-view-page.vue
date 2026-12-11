@@ -59,7 +59,7 @@ async function save() {
 
 <template>
   <ConfigLayout>
-    <div class="app-page max-w-3xl">
+    <div class="app-page ml-0 max-w-3xl">
       <PageHeader title="Organisasi" description="Nama, batas biaya Workbench, dan stasiun prioritas saat kredit habis." />
       <section class="app-card space-y-4 p-5">
         <Input v-model="name" label="Nama organisasi" />

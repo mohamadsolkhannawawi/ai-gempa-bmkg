@@ -290,6 +290,15 @@ body {
     @apply min-w-0 truncate text-right font-medium tabular-nums text-base-content;
   }
 
+  /* Profile-style list on a wide card: values start next to their labels */
+  .app-dl-start {
+    @apply grid-cols-[8rem_minmax(0,1fr)];
+  }
+
+  .app-dl-start dd {
+    @apply text-left;
+  }
+
   /* Navigation link (top bar) */
   .app-nav-link {
     @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-base-content/70 transition-colors hover:bg-base-200 hover:text-base-content;
