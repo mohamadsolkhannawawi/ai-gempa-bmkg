@@ -186,3 +186,115 @@ seisra-ws-general-1 cpu=7.40% mem=1.433GiB / 125.7GiB
 seisra-ws-waveform-1 cpu=11.35% mem=4.436GiB / 125.7GiB
 
 ## PT-03 WebSocket 100 clients (k6)
+
+     ✓ first message status connected
+
+     checks.........................: 100.00% 100 out of 100
+     data_received..................: 80 kB   1.3 kB/s
+     data_sent......................: 50 kB   824 B/s
+     http_req_blocked...............: avg=311.58µs min=311.58µs med=311.58µs p(90)=311.58µs p(95)=311.58µs max=311.58µs
+     http_req_connecting............: avg=208.59µs min=208.59µs med=208.59µs p(90)=208.59µs p(95)=208.59µs max=208.59µs
+     http_req_duration..............: avg=25.28ms  min=25.28ms  med=25.28ms  p(90)=25.28ms  p(95)=25.28ms  max=25.28ms 
+       { expected_response:true }...: avg=25.28ms  min=25.28ms  med=25.28ms  p(90)=25.28ms  p(95)=25.28ms  max=25.28ms 
+     http_req_failed................: 0.00%   0 out of 1
+     http_req_receiving.............: avg=188.6µs  min=188.6µs  med=188.6µs  p(90)=188.6µs  p(95)=188.6µs  max=188.6µs 
+     http_req_sending...............: avg=72.79µs  min=72.79µs  med=72.79µs  p(90)=72.79µs  p(95)=72.79µs  max=72.79µs 
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       p(90)=0s       p(95)=0s       max=0s      
+     http_req_waiting...............: avg=25.02ms  min=25.02ms  med=25.02ms  p(90)=25.02ms  p(95)=25.02ms  max=25.02ms 
+     http_reqs......................: 1       0.016645/s
+     iteration_duration.............: avg=1m0s     min=1m0s     med=1m0s     p(90)=1m0s     p(95)=1m0s     max=1m0s    
+     iterations.....................: 100     1.664534/s
+     vus............................: 100     min=100        max=100
+     vus_max........................: 100     min=100        max=100
+     ws_closes......................: 100     1.664534/s
+     ✓ { code:4401 }................: 0       0/s
+   ✓ ws_connected...................: 100.00% 100 out of 100
+   ✓ ws_connecting..................: avg=20.8ms   min=6.08ms   med=17.37ms  p(90)=31.34ms  p(95)=38.35ms  max=45.39ms 
+     ws_msgs_received...............: 100     1.664534/s
+     ws_session_duration............: avg=1m0s     min=1m0s     med=1m0s     p(90)=1m0s     p(95)=1m0s     max=1m0s    
+     ws_sessions....................: 100     1.664534/s
+
+
+## PT-04/PT-05 Pipeline latency and Workbench duration
+Live results since 2026-12-10 17:31 UTC (24 h)
+
+| Tahap | n | p50 | p95 | maks |
+|---|---|---|---|---|
+| p_pick | 916 | 37 ms | 99 ms | 136 ms |
+| phase_arrival | 1385 | 0 ms | 3 ms | 84 ms |
+| association | 0 | – | – | – |
+| locmag | 0 | – | – | – |
+| end-to-end origin -> event (live) | 0 | – | – | – |
+| baseline (event lama) | 0 | – | – | – |
+| durasi run Workbench | 45 | 212 s | 1029 s | 1029 s |
+
+Pick live per jam: 38.2
+
+### Sampel: akhir (17:31:48Z)
+p-pick consumer lag total: 0 over 4 partitions
+loadavg: 2.56 5.74 4.95 2/4270 216101
+k8s_calico-node_calico-node-qgs22_kube-system_e4e9e5fa-7349-48c1-9f63-d3ef0029c3e2_34 cpu=3.52% mem=86.07MiB / 476.8MiB
+k8s_kube-proxy_kube-proxy-kwqpx_kube-system_9ff69d50-18a2-42bd-8318-a76a77c81748_27 cpu=0.02% mem=17.63MiB / 125.7GiB
+k8s_nginx-proxy_nginx-proxy-riset-01_kube-system_af7d95c8abacb332896a6ef113d30d0d_32 cpu=0.11% mem=17.7MiB / 125.7GiB
+k8s_node-cache_nodelocaldns-qg5s2_kube-system_e1118f77-f53d-4091-9dbe-d3cf2d4ffa53_6 cpu=2.17% mem=8.227MiB / 170MiB
+k8s_POD_calico-node-qgs22_kube-system_e4e9e5fa-7349-48c1-9f63-d3ef0029c3e2_32 cpu=0.00% mem=448KiB / 125.7GiB
+k8s_POD_gpu-feature-discovery-njbz5_node-feature-discovery_76c3d16b-4e83-40fd-b078-7c7c195ee2cb_6 cpu=0.00% mem=552KiB / 125.7GiB
+k8s_POD_kube-proxy-kwqpx_kube-system_9ff69d50-18a2-42bd-8318-a76a77c81748_27 cpu=0.00% mem=440KiB / 125.7GiB
+k8s_POD_nfd-worker-pwspc_node-feature-discovery_19b289cc-170d-4299-8065-6a9437b2452f_5 cpu=0.00% mem=372KiB / 125.7GiB
+k8s_POD_nginx-proxy-riset-01_kube-system_af7d95c8abacb332896a6ef113d30d0d_32 cpu=0.00% mem=220KiB / 125.7GiB
+k8s_POD_nodelocaldns-qg5s2_kube-system_e1118f77-f53d-4091-9dbe-d3cf2d4ffa53_6 cpu=0.00% mem=448KiB / 125.7GiB
+k8s_POD_quakeflow-kafka-controller-0_gempa_8c80e0cf-37d3-4225-a1e8-84b25e52da37_1 cpu=0.00% mem=364KiB / 125.7GiB
+k8s_POD_quakeflow-kafka-controller-1_gempa_8e4a67c3-9cfb-4bdb-8985-9c87614c5160_1 cpu=0.00% mem=364KiB / 125.7GiB
+k8s_POD_quakeflow-kafka-controller-2_gempa_db53e28d-d2dc-41a3-b0dc-f10a868c6fcb_1 cpu=0.00% mem=364KiB / 125.7GiB
+k8s_POD_quakeflow-mongodb-0_gempa_7e600888-b19e-4c2a-83a5-502a5153f732_1 cpu=0.00% mem=360KiB / 125.7GiB
+k8s_worker_nfd-worker-pwspc_node-feature-discovery_19b289cc-170d-4299-8065-6a9437b2452f_137 cpu=0.00% mem=5.266MiB / 125.7GiB
+multihazard-sso-db-1 cpu=0.03% mem=41.3MiB / 125.7GiB
+multihazard-sso-keycloak-1 cpu=0.93% mem=1.456GiB / 125.7GiB
+seisra-api-1 cpu=3.25% mem=1.39GiB / 125.7GiB
+seisra-archiver-1 cpu=0.01% mem=8.145MiB / 125.7GiB
+seisra-archiver-2 cpu=0.01% mem=7.602MiB / 125.7GiB
+seisra-archiver-3 cpu=0.01% mem=7.875MiB / 125.7GiB
+seisra-association-1 cpu=0.99% mem=83.18MiB / 125.7GiB
+seisra-cloudflared cpu=0.28% mem=18.4MiB / 125.7GiB
+seisra-fdsn-1 cpu=1.83% mem=135MiB / 125.7GiB
+seisra-fdsn-api-1 cpu=0.21% mem=47.6MiB / 125.7GiB
+seisra-flusher-1 cpu=0.98% mem=69.61MiB / 125.7GiB
+seisra-jobs-1 cpu=0.14% mem=35.51MiB / 125.7GiB
+seisra-kafka-1 cpu=1.74% mem=744.1MiB / 125.7GiB
+seisra-locmag-1 cpu=0.67% mem=312.9MiB / 125.7GiB
+seisra-mongodb-1 cpu=1.33% mem=170.4MiB / 125.7GiB
+seisra-phase-arrival-1 cpu=0.74% mem=92.42MiB / 125.7GiB
+seisra-p-pick-1 cpu=0.31% mem=965.1MiB / 2GiB
+seisra-p-pick-2 cpu=0.29% mem=946.2MiB / 2GiB
+seisra-p-pick-3 cpu=0.31% mem=931.6MiB / 2GiB
+seisra-p-pick-4 cpu=0.30% mem=960.2MiB / 2GiB
+seisra-p-pick-consumer-1 cpu=0.37% mem=34.04MiB / 125.7GiB
+seisra-p-pick-consumer-2 cpu=0.71% mem=27.99MiB / 125.7GiB
+seisra-p-pick-consumer-3 cpu=19.13% mem=28.19MiB / 125.7GiB
+seisra-p-pick-consumer-4 cpu=0.56% mem=30.94MiB / 125.7GiB
+seisra-p-pick-lb-1 cpu=0.00% mem=2.484MiB / 125.7GiB
+seisra-public-api-1 cpu=0.27% mem=80.96MiB / 125.7GiB
+seisra-record-stream-1 cpu=0.20% mem=81.8MiB / 125.7GiB
+seisra-redis-1 cpu=0.16% mem=221.7MiB / 125.7GiB
+seisra-redis-ai-1 cpu=0.23% mem=10.12MiB / 125.7GiB
+seisra-runner-1 cpu=0.46% mem=118.9MiB / 125.7GiB
+seisra-seedlink-1 cpu=0.01% mem=5.824MiB / 125.7GiB
+seisra-seedlink-2 cpu=0.01% mem=5.723MiB / 125.7GiB
+seisra-web-1 cpu=0.00% mem=13.72MiB / 125.7GiB
+seisra-ws-general-1 cpu=7.41% mem=1.436GiB / 125.7GiB
+seisra-ws-waveform-1 cpu=10.79% mem=4.436GiB / 125.7GiB
+
+## Ringkasan
+| Endpoint | avg ms | p90 ms | p95 ms | maks ms | gagal |
+|---|---|---|---|---|---|
+| billing/summary | 42 | 83 | 110 | 552 | 3.71% |
+| event/getall | 32 | 63 | 86 | 508 | 3.66% |
+| pipeline/catalog | 35 | 69 | 94 | 542 | 3.79% |
+| station/org | 36 | 67 | 89 | 539 | 3.70% |
+| user/me | 45 | 87 | 116 | 556 | 3.70% |
+| web/index | 2 | 5 | 10 | 94 | 0.00% |
+| semua (PT-02) | 32 | 68 | 92 | 556 | 3.14% |
+
+vus_max API: 50
+WebSocket terhubung: 100 dari 100 (rate 1), ws_connecting p95: 38 ms, ditutup 4401: 0
+Saved: tests/results/20261211-172411/perf/summary.md
