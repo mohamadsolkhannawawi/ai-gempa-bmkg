@@ -124,7 +124,16 @@ restore() {
   fi
 }
 
-perf() { PERF_OUT="$OUT/perf" sh tests/perf/run_perf.sh; }
+perf() {
+  since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  PERF_OUT="$OUT/perf" sh tests/perf/run_perf.sh
+  code=$?
+  mkdir -p "$OUT/worker-logs"
+  for svc in api ws-general nginx; do
+    docker compose logs --no-color --since "$since" "$svc" 2>&1 | grep -v ' 200 \| 101 ' | tail -n 3000 > "$OUT/worker-logs/perf-$svc.txt"
+  done
+  return $code
+}
 
 for s in $STEPS; do
   case "$s" in
