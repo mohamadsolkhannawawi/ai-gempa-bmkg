@@ -20,7 +20,7 @@ from docxfill import (Body, add_after, copy_range, fill_paragraphs, fill_table, 
                       set_cell, set_picture, set_text, update_fields_on_open, _unique_cells)
 
 TARGET_MS = 1000
-URL = "http://152.118.31.54:38006"
+URL = "https://seisra.multihazard.site"
 ENDPOINTS = [("web/index", "GET / (halaman web)"), ("user/me", "GET /api/v1/user/me"),
              ("event/getall", "GET /api/v1/event/getall"), ("station/org", "GET /api/v1/station/org"),
              ("billing/summary", "GET /api/v1/billing/summary"), ("pipeline/catalog", "GET /api/v1/pipeline/catalog")]

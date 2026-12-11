@@ -161,8 +161,8 @@ def build(out):
 
     # 2.1 Login
     login = body.para("2.1 Login")
-    set_text(body.after(login, "p"), "Halaman login adalah pintu masuk Seisra. Setiap pengguna masuk dengan akun "
-             "yang dibuat admin organisasi, melalui undangan, atau melalui SSO Keycloak bila diaktifkan.")
+    set_text(body.after(login, "p"), "Seisra diakses melalui https://seisra.multihazard.site/. Setiap pengguna masuk dengan akun "
+             "yang dibuat admin organisasi, melalui undangan, atau melalui SSO Keycloak.")
     set_picture(body.after(login, "img"), IMG / "login-light.png")
     set_text(body.para("Gambar 1."), "Gambar 1. Halaman login")
     login_steps = steps_from(md, "2.1 Login")
