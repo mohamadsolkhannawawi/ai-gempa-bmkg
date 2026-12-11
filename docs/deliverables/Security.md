@@ -28,12 +28,12 @@ Checklist memuat 60 baris bernilai (termasuk baris induk a., b., dan seterusnya)
 
 | Nilai R | Penilaian 5 Desember 2026 (commit fed04b6) | Penilaian 6 Desember 2026 (commit efbd145) | Penilaian 11 Desember 2026 |
 |---|---|---|---|
-| Y | 12 | 42 | 47 |
+| Y | 12 | 42 | 48 |
 | S | 41 | 17 | 12 |
-| T | 7 | 1 | 1 |
+| T | 7 | 1 | 0 |
 | N/A | 0 | 0 | 0 |
 
-Satu-satunya butir T adalah uji pemulihan backup (8.b), yang menunggu eksekusi di server rilis.
+Uji pemulihan backup (8.b) lulus di server rilis pada 11 Desember 2026, sehingga tidak ada lagi butir T.
 
 # Requirement Checklist
 
@@ -134,7 +134,7 @@ Satu-satunya butir T adalah uji pemulihan backup (8.b), yang menunggu eksekusi d
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
 | a. | Harus ada penjadwalan backup and recovery dari sistem. | S | Layanan compose `backup` (profile `backup`) menjalankan `scripts/backup.sh` saat start lalu setiap 24 jam: `mongodump --archive --gzip` ke `BACKUP_PATH/mongo` dengan retensi `BACKUP_KEEP_DAYS` (bawaan 14) dan salinan arsip waveform ke `BACKUP_PATH/archive`. Prosedur pemulihan ada di `docs/local-development.md`. Menunggu eksekusi di server: layanan belum diaktifkan di server rilis (`docker compose --profile backup up -d backup`). |
-| b. | Pemulihan data harus diuji untuk memastikan ketersediaan data untuk sistem. | T | Skrip uji tersedia: `scripts/restore_test.sh` memulihkan dump terbaru ke database sementara dan membandingkan jumlah dokumen per koleksi (PASS/WARN/FAIL). Uji belum dijalankan. Menunggu eksekusi di server: `docker compose --profile backup run --rm backup sh /scripts/restore_test.sh`. |
+| b. | Pemulihan data harus diuji untuk memastikan ketersediaan data untuk sistem. | Y | Diuji di server rilis riset-01 pada 11 Desember 2026: `scripts/backup.sh` membuat dump MongoDB, lalu `scripts/restore_test.sh` memulihkannya ke database sementara dan membandingkan jumlah dokumen per koleksi. Hasil: LULUS, semua koleksi terpulihkan (`tests/results/20261211-084630/restore.txt`). |
 | c. | Backup yang dilakukan pada disk, kaset atau media portabel harus disimpan. Akses ke backup ini harus dikontrol dan dibatasi hanya untuk staf yang berwenang. | S | Backup ditulis ke `BACKUP_PATH` (bawaan `./backups`, di-ignore git) sebagai milik root, sehingga hanya akun root/grup docker di host yang dapat membacanya. Kekurangan: lokasi bawaan berada di host yang sama, belum ada salinan ke media terpisah, dan backup tidak dienkripsi. |
 
 # Hasil Pemindaian Otomatis

@@ -1,0 +1,12 @@
+commit: f3d36339da04efd3c7d7ca730ab40fcc9a417928
+preview: VITE_IDLE_LOGOUT_MIN=1 npm run build:preview + vite preview, Chromium (Playwright 1.63)
+time (UTC): 2026-12-11T10:44:15Z
+
+PASS mustchange: /config/plan redirects to /config/account
+PASS mustchange: /workbench redirects to /config/account
+PASS operator cannot open /config/audit
+PASS viewer cannot open /workbench
+PASS idle: signed in at start
+PASS idle: warning shown
+PASS idle: login form after about 60 s
+7/7 passed
