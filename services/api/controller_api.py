@@ -81,7 +81,7 @@ app.include_router(routes.platform_routes.weather_router)
 
 
 # Login refusals (locked, disabled, unverified) are audited by the login handler itself.
-DENIAL_AUDITED_ELSEWHERE = {"/api/v1/user/login"}
+DENIAL_AUDITED_ELSEWHERE = {"/api/v1/user/login", "/api/v1/auth/sso/exchange"}
 
 
 @app.exception_handler(StarletteHTTPException)
