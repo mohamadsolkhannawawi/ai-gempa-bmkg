@@ -20,8 +20,15 @@ rand() { head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
   echo "SSO_DEMO_PASSWORD=Kd1$(rand)"
 } > "$SECRETS"
 DC="docker compose -p seisra-sso -f $DIR/compose.sso.yaml --env-file $SECRETS"
+if [ -n "$(docker ps -aq --filter label=com.docker.compose.project=seisra-sso)" ]; then
+  echo "another SSO test is still running (project seisra-sso); wait for it to finish"
+  rm -f "$SECRETS"; exit 1
+fi
 
 cleanup() {
+  for c in $(docker ps -aq --filter label=com.docker.compose.project=seisra-sso); do
+    docker inspect -f '{{.Name}} status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} error={{.State.Error}}' "$c"
+  done
   for svc in kc-sso api-sso mail-sso; do
     $DC logs --no-color "$svc" 2>&1 | tail -n 3000 > "$OUT/worker-logs/sso-$svc.txt"
   done
@@ -34,5 +41,12 @@ trap cleanup EXIT
 
 echo "starting the SSO test stack (project seisra-sso) ..."
 $DC up -d || exit 1
+# the api entrypoint seeds the test database first; wait until it answers
+i=0
+until $DC exec -T api-sso python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8003/')" >/dev/null 2>&1; do
+  i=$((i + 1))
+  if [ $i -gt 60 ]; then echo "api-sso did not start within 5 minutes"; exit 1; fi
+  sleep 5
+done
 $DC cp "$DIR/sso_check.py" api-sso:/app/sso_check.py || exit 1
 $DC exec -T api-sso python3 -u /app/sso_check.py
