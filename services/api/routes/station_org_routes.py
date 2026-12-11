@@ -120,40 +120,61 @@ def org_stations(user: dict = Depends(get_current_user)):
     db = get_db()
     links = list(db.org_stations.find({"org_id": user.get("org_id")}))
     stations = {s["_id"]: s for s in db.station.find({"_id": {"$in": [l["station_id"] for l in links]}})}
+    pairs = [(link, stations[link["station_id"]]) for link in links if link["station_id"] in stations]
     out = []
-    for link in links:
-        station = stations.get(link["station_id"])
-        if station:
-            row = _station(station, link["enabled"])
-            row["status"] = _waveform_status(station)
-            out.append(row)
+    for (link, station), status in zip(pairs, _waveform_statuses([s for _, s in pairs])):
+        row = _station(station, link["enabled"])
+        row["status"] = status
+        out.append(row)
     return get_response(True, "ok", sorted(out, key=lambda s: (s["network"] or "", s["code"] or "")))
 
 
-def _waveform_status(station) -> str:
-    """online / late / offline from the Redis waveform history the seedlink service writes:
-    each entry carries `expiration_timestamp` (see station_service waveform status)."""
-    try:
-        import json
-        import time
+_redis_client = None
 
+
+def _redis():
+    """One pooled client per worker (a new client per station opened a connection each time)."""
+    global _redis_client
+    if _redis_client is None:
         import redis
 
-        client = redis.Redis(host=os.getenv("redis_host", "redis"), port=int(os.getenv("redis_port", "6379")),
-                             socket_timeout=0.5, socket_connect_timeout=0.5)
+        _redis_client = redis.Redis(host=os.getenv("redis_host", "redis"), port=int(os.getenv("redis_port", "6379")),
+                                    socket_timeout=1, socket_connect_timeout=1)
+    return _redis_client
+
+
+def _waveform_statuses(stations) -> list:
+    """online / late / offline per station from the Redis waveform history the seedlink service
+    writes (each entry carries `expiration_timestamp`, see station_service waveform status).
+    One pipelined round trip for every channel of every station; "unknown" when Redis fails."""
+    import json
+    import time
+
+    keys = []
+    for station in stations:
         location = station.get("location") or ""
-        keys = [f"{station.get('network')}.{station.get('code')}.{location}.{ch}_history" for ch in station.get("channel") or []]
-        newest = None
-        for key in keys:
-            raw = client.lindex(key, -1)
-            if raw is not None:
-                expires = float(json.loads(raw).get("expiration_timestamp") or 0)
-                newest = max(newest or 0, expires)
-        if newest is None:
-            return "offline"
-        return "online" if newest > time.time() else "late"
+        keys.append([f"{station.get('network')}.{station.get('code')}.{location}.{ch}_history"
+                     for ch in station.get("channel") or []])
+    try:
+        pipe = _redis().pipeline(transaction=False)
+        for station_keys in keys:
+            for key in station_keys:
+                pipe.lindex(key, -1)
+        values = iter(pipe.execute())
     except Exception:
-        return "unknown"
+        return ["unknown"] * len(stations)
+    now, out = time.time(), []
+    for station_keys in keys:
+        newest = None
+        for _ in station_keys:
+            raw = next(values)
+            if raw is not None:
+                try:
+                    newest = max(newest or 0, float(json.loads(raw).get("expiration_timestamp") or 0))
+                except (ValueError, TypeError, AttributeError):
+                    pass
+        out.append("offline" if newest is None else ("online" if newest > now else "late"))
+    return out
 
 
 def _enable(db, org_id, station_id):
