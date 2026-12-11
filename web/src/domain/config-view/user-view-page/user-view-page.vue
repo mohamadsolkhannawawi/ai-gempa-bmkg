@@ -131,7 +131,7 @@ async function revoke(invite: Invite) {
               <th>Pengguna</th>
               <th>Role</th>
               <th>Status</th>
-              <th></th>
+              <th class="text-right">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -180,7 +180,7 @@ async function revoke(invite: Invite) {
               <th>Untuk</th>
               <th>Role</th>
               <th>Berlaku sampai</th>
-              <th></th>
+              <th class="text-right">Aksi</th>
             </tr>
           </thead>
           <tbody>

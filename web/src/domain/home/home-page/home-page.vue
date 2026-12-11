@@ -72,7 +72,11 @@ const tiles = computed(() => [
   {
     label: 'Stasiun aktif',
     value: stations.value.length ? `${stations.value.length - inactiveStations.value}/${stations.value.length}` : '-',
-    hint: inactiveStations.value ? `${inactiveStations.value} nonaktif` : 'Semua stasiun aktif',
+    hint: !stations.value.length
+      ? 'Belum ada stasiun terdaftar'
+      : inactiveStations.value
+        ? `${inactiveStations.value} nonaktif`
+        : 'Semua stasiun aktif',
     icon: 'ri-base-station-line'
   }
 ])
@@ -145,7 +149,7 @@ const tiles = computed(() => [
       <div class="flex min-w-0 flex-col gap-4 lg:col-span-2">
         <LatestEventCard v-if="latest" :key="latest._id" :event="latest" :now="now" />
         <div v-else class="app-card px-5 py-10 text-center text-sm text-base-content/60">
-          {{ isEventsLoading ? 'Memuat gempa terbaru…' : 'Belum ada gempa dalam 7 hari terakhir.' }}
+          {{ isEventsLoading ? 'Memuat gempa terbaru…' : 'Sistem memantau secara real-time. Gempa terbaru yang terdeteksi akan tampil di sini.' }}
         </div>
         <ActivityChart :events="events" :days="RECENT_EVENT_DAYS" :now="now" />
       </div>

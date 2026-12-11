@@ -152,7 +152,7 @@ const fmt = (value: number | null) => (value === null ? '—' : fmtCredits(Math.
           Tidak dihitung:
           {{ unavailableFields(run.run_id).map(([field, reason]) => `${field} (${reasonLabel(reason)})`).join(', ') }}.
         </p>
-        <button v-if="run.status === 'done' || run.status === 'failed'" class="btn btn-ghost btn-xs mt-3" @click="remove(run)">Hapus run</button>
+        <button v-if="run.status === 'done' || run.status === 'failed'" class="btn btn-ghost btn-xs mt-3 text-error" @click="remove(run)">Hapus run</button>
       </article>
     </div>
 

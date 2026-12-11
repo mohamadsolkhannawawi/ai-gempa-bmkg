@@ -334,3 +334,20 @@ body {
   --viz-series-1: #338ced;
   --viz-series-2: #e76624;
 }
+
+/* v-calendar popovers must sit above sticky table headers and map controls (audit #9). */
+body .vc-popover-content-wrapper {
+  z-index: 1100;
+}
+
+/* Disabled controls stay readable (audit #1, #15): DaisyUI fades text to 20%, too faint to read. */
+.btn:disabled,
+.btn[disabled],
+.btn-disabled {
+  color: oklch(var(--bc) / 0.55);
+  border-color: oklch(var(--bc) / 0.15);
+}
+.select:disabled,
+.input:disabled {
+  color: oklch(var(--bc) / 0.7);
+}

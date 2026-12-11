@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EmptyState } from '@src/components/empty-state'
 import { FullScreenLoading } from '@src/components/full-screen-loading'
 import useArrivalSocket from '@src/hooks/use-arrival-socket'
 import useGetProfile from '@src/hooks/use-get-profile'
@@ -257,6 +258,16 @@ const prevPage = () => {
             :x-scale="xScale"
             :filter-config="filterConfig"
             @toggle="toggleStation(station, stationStatus !== 'ENABLED')" />
+          <EmptyState
+            v-if="!slicedStations.length"
+            class="py-24"
+            icon="wi-earthquake"
+            :title="stationStatus === 'ENABLED' ? 'Belum ada kanal aktif' : 'Tidak ada kanal nonaktif'"
+            :description="
+              stationStatus === 'ENABLED'
+                ? 'Tambahkan stasiun di Pengaturan → Stasiun, atau aktifkan kanal dari tab Nonaktif.'
+                : 'Semua kanal sedang aktif dan ditampilkan di tab Aktif.'
+            " />
         </div>
       </div>
     </div>

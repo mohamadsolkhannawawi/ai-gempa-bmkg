@@ -53,17 +53,26 @@ onMounted(async () => {
 const rankOf = (tier: Tier) => TIERS.indexOf(tier)
 const locked = (tier: Tier) => !!catalog.value?.max_tier && rankOf(tier) > rankOf(catalog.value.max_tier)
 
-const refreshEstimate = useDebounceFn(async () => {
+const estimating = ref(false)
+const estimateError = ref<string | null>(null)
+
+async function loadEstimate() {
   if (!draft.value) return
+  estimating.value = true
   try {
     estimate.value = await estimatePipeline(draft.value)
+    estimateError.value = null
   } catch (error) {
-    toast.error(apiError(error, 'Estimasi gagal'))
+    estimateError.value = apiError(error, 'Estimasi gagal dimuat')
+  } finally {
+    estimating.value = false
   }
-}, 300)
+}
+const refreshEstimate = useDebounceFn(loadEstimate, 300)
 
 watch(draft, () => mode.value === 'custom' && refreshEstimate(), { deep: true })
-watch(mode, (value) => value === 'custom' && refreshEstimate())
+// Opening the Custom tab fetches the summary at once, so the Ringkasan card is never left empty.
+watch(mode, (value) => value === 'custom' && loadEstimate())
 
 function toggleStage(stage: Stage) {
   if (!draft.value) return
@@ -173,14 +182,16 @@ async function applyCustom() {
             @click="useDefault(preset.id)">
             Gunakan
           </button>
-          <span v-else-if="current?.mode === 'default' && current.preset === preset.id" class="mt-4 text-sm text-primary">
-            Sedang dipakai
+          <span
+            v-else-if="current?.mode === 'default' && current.preset === preset.id"
+            class="btn btn-ghost btn-sm pointer-events-none mt-4 text-primary">
+            <v-icon name="io-checkmark" scale="0.85" /> Sedang dipakai
           </span>
         </article>
       </div>
 
       <!-- Custom: flow, stage cards, summary -->
-      <div v-else class="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div v-else class="grid gap-6 xl:grid-cols-[1fr_320px]">
         <div class="space-y-4">
           <ol class="flex flex-wrap items-center gap-2 text-sm" aria-label="Alur pipeline">
             <template v-for="(stage, i) in STAGES" :key="stage">
@@ -209,12 +220,12 @@ async function applyCustom() {
                 @change="toggleStage(stage)" />
             </div>
             <div v-if="draft[stage].enabled" class="mt-4">
-              <div class="app-segmented flex-wrap" role="radiogroup" :aria-label="`Tier ${STAGE_LABEL[stage]}`">
+              <div class="app-segmented grid grid-cols-2 xl:grid-cols-4" role="radiogroup" :aria-label="`Tier ${STAGE_LABEL[stage]}`">
                 <button
                   v-for="tier in TIERS"
                   :key="tier"
                   role="radio"
-                  class="app-segment gap-1.5"
+                  class="app-segment min-w-0 justify-center gap-1 px-2"
                   :class="{
                     'app-segment-active': draft[stage].tier === tier,
                     'app-segment-disabled': catalog.stages[stage][tier].status === 'planned' || locked(tier)
@@ -258,8 +269,15 @@ v-for="issue in issuesFor(stage)" :key="issue.code" class="flex gap-2"
           </article>
         </div>
 
-        <aside class="app-card h-fit p-5 lg:sticky lg:top-4">
+        <aside class="app-card h-fit p-5 xl:sticky xl:top-4">
           <h3 class="font-semibold">Ringkasan</h3>
+          <p v-if="!estimate" class="mt-3 text-sm" :class="estimateError ? 'text-error' : 'text-base-content/60'">
+            <template v-if="estimateError">
+              {{ estimateError }}.
+              <button class="link link-primary" @click="loadEstimate">Coba lagi</button>
+            </template>
+            <template v-else>Menghitung estimasi…</template>
+          </p>
           <table v-if="estimate" class="app-table mt-3 w-full text-sm">
             <tbody>
               <tr v-for="line in estimate.lines" :key="line.stage">
