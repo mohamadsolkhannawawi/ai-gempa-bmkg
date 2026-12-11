@@ -1,5 +1,10 @@
 """WebSocket authentication and per-organization filtering (DESIGN §4.7, F1.9)."""
+import logging
+
 from fastapi import WebSocket
+from starlette.concurrency import run_in_threadpool
+
+log = logging.getLogger("uvicorn.error")
 
 CLOSE_UNAUTHENTICATED = 4401
 
@@ -12,8 +17,10 @@ async def authenticate(websocket: WebSocket):
     try:
         if not token:
             raise ValueError("missing token")
-        return user_from_token(token)
-    except Exception:
+        # the user lookup is a blocking pymongo call: keep it off the event loop
+        return await run_in_threadpool(user_from_token, token)
+    except Exception as exc:
+        log.warning("websocket auth rejected: %s %s", type(exc).__name__, getattr(exc, "detail", exc))
         await websocket.close(code=CLOSE_UNAUTHENTICATED)
         return None
 
