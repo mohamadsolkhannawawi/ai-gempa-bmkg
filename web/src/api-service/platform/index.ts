@@ -22,6 +22,7 @@ import {
   PipelineSpec,
   PipelineSummary,
   Plan,
+  PlatformConfig,
   Profile,
   Quote,
   Role,
@@ -30,7 +31,8 @@ import {
   RunResults,
   RunTrace,
   UploadSummary,
-  UsagePoint
+  UsagePoint,
+  WeatherNear
 } from '@src/types/platform'
 import api from '@src/utils/api'
 
@@ -163,3 +165,8 @@ export const resolveAdminAlert = (id: string) => api.put(`/admin/alerts/${id}`)
 export const getAuditLog = (params: { limit?: number; before?: string; action?: string }) =>
   unwrap(api.get<Data<{ items: AuditEntry[]; next_before: string | null }>>('/admin/audit', { params }))
 export const verifyAuditChain = () => unwrap(api.get<Data<AuditChainCheck>>('/admin/audit/verify'))
+
+// ---- partner platform (Synerra)
+export const getPlatformConfig = () => unwrap(api.get<Data<PlatformConfig>>('/platform/config'))
+export const getWeatherNear = (lat: number, lon: number) =>
+  unwrap(api.get<Data<WeatherNear>>('/weather/near', { params: { lat, lon } }))

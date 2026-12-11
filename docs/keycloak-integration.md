@@ -35,6 +35,7 @@ Contoh lengkap dan siap impor: [`deploy/keycloak/realm-seisra.json`](../deploy/k
 | `seisra-web` | Public, Standard Flow | PKCE `S256` wajib. Direct Access Grants dan Implicit **mati**. Redirect URI `https://<seisra>/*`, Web Origins `https://<seisra>`, Post Logout Redirect `https://<seisra>/*` |
 | `seisra-api` | Bearer-only (tanpa flow) | Pemilik client role Seisra; menjadi `aud` token |
 | `seisra-admin` | Confidential, Service Account | Hanya untuk API Seisra. Role service account (`realm-management`): `manage-users`, `view-users`, `query-groups`, `view-clients` |
+| `synerra-web` | Confidential, Standard Flow | Login Synerra (platform cuaca) di realm yang sama, sehingga satu sesi Keycloak berlaku di dua aplikasi. PKCE `S256`. Redirect URI `https://<synerra>/api/governance/sso/callback`, Web Origins `https://<synerra>`, Post Logout Redirect `https://<synerra>/*`. Secret disimpan di `.env` Synerra. Tanpa client role: role dan akun dikelola di Synerra, user dicocokkan lewat `preferred_username` |
 
 ### 2.2 Mapper di `seisra-web`
 
@@ -118,6 +119,11 @@ User uji (password = `KEYCLOAK_TEST_PASSWORD`):
 | `kc_org_admin` | org_admin | `/orgs/bmkg-demo` |
 | `kc_operator` | operator | `/orgs/bmkg-demo` |
 | `kc_viewer` | viewer | `/orgs/bmkg-demo` |
+
+Client `synerra-web` ikut diimpor; isi `SYNERRA_WEB_URL` (URL publik Synerra, mis.
+`http://<host>:8000`) dan `SYNERRA_OIDC_CLIENT_SECRET` (nilai yang sama dipasang di Synerra)
+sebelum start pertama, karena realm hanya diimpor sekali. Agar login Synerra berhasil, buat
+akun Synerra dengan username yang sama dengan user Keycloak (mis. `kc_operator`).
 
 `start-dev` hanya untuk uji. Produksi memakai Keycloak tim terkait dengan TLS.
 

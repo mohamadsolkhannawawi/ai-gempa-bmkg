@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SynerraLink } from '../synerra-link'
 import { ThemeToggle } from '../theme-toggle'
 
 // Layout of the pages reachable without signing in (same look as the login page).
@@ -7,7 +8,7 @@ defineProps<{ title: string; description?: string }>()
 
 <template>
   <div class="relative flex min-h-full flex-col bg-base-200/50">
-    <div class="absolute right-4 top-4"><ThemeToggle /></div>
+    <div class="absolute right-4 top-4 flex items-center gap-1"><SynerraLink /><ThemeToggle /></div>
     <div class="flex flex-1 items-center justify-center px-4 py-10">
       <div class="w-full max-w-[420px]">
         <div class="mb-8 flex flex-col items-center gap-3 text-center">

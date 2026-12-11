@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SidePanel } from '@src/components/side-panel'
 import { TierBadges } from '@src/components/tier-badges'
+import { EventWeather } from '@src/domain/eq-view/event-weather'
 import { PickingArrivalWaveformItem } from '@src/domain/picking/picking-arrival-waveform-item'
 import { TimestampAxis } from '@src/domain/trace-view/timestamp-axis'
 import useGetEventDetail from '@src/hooks/use-get-event-detail'
@@ -106,6 +107,7 @@ watch(
       <div v-if="event.execution_meta" class="border-b border-base-300 px-4 py-2">
         <TierBadges :meta="event.execution_meta" compact />
       </div>
+      <EventWeather :latitude="event.latitude" :longitude="event.longitude" />
 
       <div class="flex items-center justify-between px-4 pb-1 pt-3">
         <span class="app-section-title">Rekaman di stasiun</span>

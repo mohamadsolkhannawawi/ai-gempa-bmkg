@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isOidc, login as oidcLogin, setLocalToken, signupAllowed } from '@src/auth'
+import { SynerraLink } from '@src/components/synerra-link'
 import { ThemeToggle } from '@src/components/theme-toggle'
 import { IDLE_FLAG } from '@src/hooks/use-idle-logout'
 import { LoginResponse } from '@src/types/auth'
@@ -55,7 +56,7 @@ const { isPending, mutate: login } = useMutation({
 
 <template>
   <div class="relative flex min-h-full flex-col bg-base-200/50">
-    <div class="absolute right-4 top-4"><ThemeToggle /></div>
+    <div class="absolute right-4 top-4 flex items-center gap-1"><SynerraLink /><ThemeToggle /></div>
 
     <div class="flex flex-1 items-center justify-center px-4 py-10">
       <div class="w-full max-w-[400px]">
