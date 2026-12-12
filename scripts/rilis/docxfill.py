@@ -291,3 +291,87 @@ def update_fields_on_open(document):
         el = OxmlElement("w:updateFields")
         settings.append(el)
     el.set(qn("w:val"), "true")
+
+
+# ------------------------------------------------------------------ foreign terms (PUEBI: italic)
+
+# Lowercase English terms used in running text. Product, menu and proper names (capitalised),
+# code identifiers (next to _ / . or -) and bold UI labels are left as they are.
+FOREIGN_TERMS = sorted({
+    "dashboard", "real-time", "realtime", "live", "login", "logout", "password", "username", "upload",
+    "download", "trace", "pick", "picks", "picking", "preview", "tier", "deploy", "deployment", "backup",
+    "offsite", "fallback", "workflow", "pipeline", "run", "snapshot", "endpoint", "throughput", "timeout",
+    "idle", "session", "token", "browser", "website", "online", "offline", "server", "client", "database",
+    "query", "cache", "buffer", "frontend", "backend", "user", "role", "invoice", "top-up", "checkout",
+    "quote", "event", "cluster", "waveform", "load", "stress", "error", "request", "response", "bandpass",
+    "test case", "black-box", "screenshot", "link", "default", "custom", "draft", "preset", "badge",
+    "drawer", "layout", "update", "single sign-on", "rate limit", "lockout", "hash", "audit trail",
+    "load balancer", "worker", "consumer", "topic", "partition", "replica", "monitoring", "streaming",
+    "scope out", "approval", "approver", "owner", "stakeholder", "go-live", "release", "sandbox",
+    "onboarding", "signup", "sign-up", "reset", "seed", "lane", "ledger", "quota", "catalog", "plan",
+    "credit", "billing", "usage", "alert", "notification", "export", "import", "bucket", "retention",
+    "uptime", "downtime", "bottleneck", "latency", "benchmark", "ground truth", "dataset", "model card",
+    "feature", "requirement", "use case", "flow", "header", "footer", "field", "form", "button", "tab",
+    "toggle", "slider", "chart", "marker", "tooltip", "popup", "modal", "theme", "light", "dark",
+    "mobile", "desktop", "responsive", "scroll", "zoom", "range", "restart", "navbar", "banner", "pill",
+    "log off", "webhook", "service account", "cron", "socket", "pop-up", "landing page", "sign in", "sign out", "commit", "push", "pull",
+}, key=len, reverse=True)
+_FOREIGN = re.compile(r"(?<![\w/._\-`'])(" + "|".join(re.escape(t) for t in FOREIGN_TERMS) + r")(?![\w/._\-`'])")
+
+
+def _italic_runs(run, matches):
+    """Split run around matches; matched pieces get <w:i/>."""
+    text = run.text
+    pieces, pos = [], 0
+    for m in matches:
+        if m.start() > pos:
+            pieces.append((text[pos:m.start()], False))
+        pieces.append((m.group(0), True))
+        pos = m.end()
+    if pos < len(text):
+        pieces.append((text[pos:], False))
+    el = run._element
+    for value, ital in pieces:
+        new = copy.deepcopy(el)
+        for child in list(new):
+            if child.tag != qn("w:rPr"):
+                new.remove(child)
+        if ital:
+            rpr = new.find(qn("w:rPr"))
+            if rpr is None:
+                rpr = OxmlElement("w:rPr")
+                new.insert(0, rpr)
+            if rpr.find(qn("w:i")) is None:
+                rpr.append(OxmlElement("w:i"))
+        t = OxmlElement("w:t")
+        t.set(qn("xml:space"), "preserve")
+        t.text = value
+        new.append(t)
+        el.addprevious(new)
+    el.getparent().remove(el)
+
+
+def italicize_foreign(document):
+    """Italicise foreign (English) terms in body text and table cells; headings, bold labels and
+    paragraphs that look like code or settings lists are skipped. Returns the number of terms."""
+    from docx.text.run import Run
+    count = 0
+    paras = list(document.paragraphs) + [p for t in document.tables for row in t.rows
+                                         for cell in row.cells for p in cell.paragraphs]
+    seen = set()
+    for p in paras:
+        if id(p._element) in seen:
+            continue
+        seen.add(id(p._element))
+        style = (p.style.name or "") if p.style is not None else ""
+        if style.startswith(("Heading", "Title", "TOC", "Caption")):
+            continue
+        for r_el in list(p._element.findall(qn("w:r"))):
+            run = Run(r_el, p)
+            if not run.text or run.bold or run.italic:
+                continue
+            matches = list(_FOREIGN.finditer(run.text))
+            if matches:
+                count += len(matches)
+                _italic_runs(run, matches)
+    return count
