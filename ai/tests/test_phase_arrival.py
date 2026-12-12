@@ -101,3 +101,28 @@ def test_pending_pick_gives_up_after_timeout():
     scope, station_key = arrival.consume(json.dumps(msg))
     arrival.evaluate(scope, station_key, now=time.time() + arrival.GIVE_UP_SEC + 1)
     assert arrival.redis_client.hget(arrival.pending_key(scope, station_key), msg["pick_id"]) is None
+
+
+
+def test_components_of_different_length_are_cut_to_a_common_length():
+    params = arrival.stage_params(ctx(phase_arrival="medium"), "phase_arrival")
+    w = synthetic()
+    p_time, _, _, _ = arrival.pick_times({"Z": w["Z"], "N": w["N"][:500], "E": w["E"][:650]}, params, PICK - 15)
+    assert p_time is not None and abs(p_time - PICK) < 1.0
+
+
+def test_an_ar_picker_crash_does_not_kill_the_worker():
+    """A strong onset at the very end of the window makes ObsPy's C picker corrupt the heap
+    (exit 134 on riset-01). The worker must survive, report no AR result for that window and
+    keep picking afterwards."""
+    params = arrival.stage_params(ctx(phase_arrival="medium"), "phase_arrival")
+    rng = np.random.default_rng(1)
+    bad = {}
+    for c in "ZNE":
+        x = rng.normal(0, 1, 160)
+        x[-20:] += 500 * rng.normal(0, 1, 20)
+        bad[c] = x
+    for _ in range(3):
+        assert arrival.pick_times(bad, params, PICK - 5) == (None, None, None, None)
+    p_time, s_time, _, _ = arrival.pick_times(synthetic(), params, PICK - 15)
+    assert abs(p_time - PICK) < 1.0 and s_time is not None
