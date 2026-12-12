@@ -200,7 +200,7 @@
         "eps_sec": 2.0,
         "merge_sec": 2.0,
         "window_sec": 60,
-        "max_distance_km": 500,
+        "max_distance_km": 600,
         "min_stations": 3
       },
       "extra_high": {

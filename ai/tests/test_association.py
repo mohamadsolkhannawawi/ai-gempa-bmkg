@@ -145,3 +145,28 @@ def test_high_clusters_real_epoch_picks_whatever_their_delay(association, delay)
     clusters = sent_clusters()[before:]
     assert len(clusters) == 1 and clusters[0]["n_stations"] == 3
     assert abs(UTCDateTime(clusters[0]["origin_time"][0]) - (PALU_ORIGIN + delay)) < 5.0
+
+
+SANI = (-2.0496, 125.9881)
+# Presisi picks of e2e run 20261212-082847 (samples/palu-2018-mseed.zip): the CNN kept TOLI2, LUWI
+# and SANI; SANI lies ~590 km from the grid-searched source, beyond the old 500 km high limit
+PRESISI_PICKS = [("TOLI2", "10:03:12.119"), ("TOLI2", "10:03:15.069"), ("LUWI", "10:03:33.469"),
+                 ("LUWI", "10:03:34.769"), ("SANI", "10:04:17.269"), ("SANI", "10:04:17.619")]
+
+
+@pytest.mark.parametrize("association", ["high", "extra_high"])
+@pytest.mark.parametrize("order", list(itertools.permutations(("TOLI2", "LUWI", "SANI"))))
+def test_high_associates_the_palu_sample_picks(association, order):
+    # stations sit on different partitions, so their picks reach association in any order
+    stations = {"TOLI2": PALU["TOLI2"], "LUWI": PALU["LUWI"], "SANI": SANI}
+    ids = {code: str(ObjectId()) for code in stations}
+    for code, (lat, lon) in stations.items():
+        assoc.db.station.update_one({"network": "GE", "code": code}, {"$set": {"latitude": lat, "longitude": lon}}, upsert=True)
+    the_ctx = ctx(p_pick="high", association=association, lane=f"lane-palu-picks-{association}-{''.join(order)}")
+    before = len(sent_clusters())
+    for code, clock in sorted(PRESISI_PICKS, key=lambda p: order.index(p[0])):
+        assoc.consume_pick({"station_id": ids[code], "network": "GE", "station": code, "pipeline_ctx": the_ctx,
+                            "picks": [{"_id": str(ObjectId()), "timestamp": f"2018-09-28T{clock}Z", "window": {"Z": [0.0] * 160}}]})
+    clusters = sent_clusters()[before:]
+    assert len(clusters) == 1 and clusters[0]["n_stations"] == 3
+    assert abs(UTCDateTime(clusters[0]["origin_time"][0]) - PALU_ORIGIN) < 30

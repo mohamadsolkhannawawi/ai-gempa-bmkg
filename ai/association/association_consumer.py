@@ -282,8 +282,11 @@ def consume_pick(data):
     # first P picks before lagging stations delivered theirs). The wall-clock TTL drops idle lanes.
     redis_client.zremrangebyscore(key, '-inf', newest - PENDING_TTL_SEC)
     redis_client.expire(key, PENDING_TTL_SEC)
-    # a group holding the new picks lies within one window on either side of them
-    members = redis_client.zrangebyscore(key, oldest - params['window_sec'], newest + params['window_sec'])
+    # a group holding the new picks lies within one window on either side of them; travel-time
+    # tiers also wait for the moveout across max_distance_km (Palu: TOLI2 to SANI is 65 s, so a
+    # 60 s reach from the SANI pick dropped TOLI2 and the event, depending on arrival order)
+    reach = params['window_sec'] + (params['max_distance_km'] / params['vp_km_s'] if 'vp_km_s' in params else 0)
+    members = redis_client.zrangebyscore(key, oldest - reach, newest + reach)
     candidates = [json.loads(m) for m in members]
     for c in candidates:
         c['coords'] = tuple(c['coords'])
