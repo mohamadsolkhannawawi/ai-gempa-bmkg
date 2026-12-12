@@ -127,7 +127,7 @@ def build(out):
     uam_table = body.table_after("User Access Matrix")
     fill_table(uam_table, rows)
     legend = next_paragraph(uam_table, doc)
-    set_text(legend, "Keterangan: C = buat, R = lihat, U = ubah, D = hapus, – = tidak ada akses. Hak akses diterapkan "
+    set_text(legend, "Keterangan: C = buat, R = lihat, U = ubah, D = hapus, tanda - = tidak ada akses. Hak akses diterapkan "
                      "di dua sisi: menu dan halaman di dashboard (meta.roles pada router) dan setiap endpoint API "
                      "(require_role). Peran viewer ditolak untuk semua permintaan yang mengubah data, kecuali ganti "
                      "password, compile, estimasi, dan tandai notifikasi dibaca.")

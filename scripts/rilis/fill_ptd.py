@@ -31,7 +31,7 @@ INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 
 def ms(v):
     if v is None:
-        return "–"
+        return "-"
     return f"{v:,.0f} ms".replace(",", ".") if v >= 10 else f"{v:.1f} ms".replace(".", ",")
 
 
@@ -73,7 +73,7 @@ class Run:
         for line in self.summary.splitlines():
             m = re.match(r"\| (p_pick|phase_arrival|association|locmag|end-to-end[^|]*|baseline[^|]*|durasi run Workbench) \| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", line)
             if m:
-                rows[m.group(1).strip()] = [x.strip() for x in m.groups()[1:]]
+                rows[m.group(1).strip()] = [x.strip().replace("–", "-") for x in m.groups()[1:]]
         return rows
 
     def samples(self):
@@ -86,7 +86,7 @@ class Run:
             for m in re.finditer(r"^(seisra-\S+) cpu=([\d.]+)% mem=(\S+)", block, re.M):
                 seisra.append((float(m.group(2)), m.group(1).replace("seisra-", ""), m.group(3)))
             seisra.sort(reverse=True)
-            out.append((name, int(lag.group(1)) if lag else None, load.group(1) if load else "–", seisra[:3]))
+            out.append((name, int(lag.group(1)) if lag else None, load.group(1) if load else "-", seisra[:3]))
         return out
 
     def picks_per_hour(self):
@@ -127,7 +127,7 @@ def wrap(el, doc):
 
 def build(run_dir, out):
     run = Run(run_dir)
-    rel = run.dir.relative_to(Path(__file__).resolve().parents[2]).as_posix() if run.dir.is_absolute() else run.dir.as_posix()
+    rel = run.dir.resolve().relative_to(Path(__file__).resolve().parents[2]).as_posix()
     cores, mem = run.host()
     doc = open_template("Dokumen Pengujian Performa")
     body = Body(doc)
@@ -227,8 +227,8 @@ def build(run_dir, out):
         return b[0], tables[0], texts[0], texts[1], tables[1], pic, cap
 
     def metric_rows(d, count, rate, vus, err):
-        return [["Total permintaan", num(count, 0) if count is not None else "–"],
-                ["Throughput", f"{num(rate)} permintaan/detik" if rate else "–"],
+        return [["Total permintaan", num(count, 0) if count is not None else "-"],
+                ["Throughput", f"{num(rate)} permintaan/detik" if rate else "-"],
                 ["Rata-rata", ms(d["avg"])], ["p90", ms(d["p(90)"])], ["p95", ms(d["p(95)"])],
                 ["Maksimum", ms(d["max"])], ["Error rate", pct(err)], ["VU maksimum", str(vus)]]
 
@@ -250,8 +250,8 @@ def build(run_dir, out):
         fill_table(mt, metric_rows(d1, run.count("test:PT-01"), (run.count("test:PT-01") or 0) / 60, 5, run.failed("test:PT-01")))
         set_text(narr, f"Baseline lima pengguna: p95 {ms(d1['p(95)'])} dan rata-rata {ms(d1['avg'])}, tanpa galat.")
     else:
-        fill_table(mt, [["Total permintaan", "–"], ["Throughput", "–"], ["Rata-rata", "–"], ["p90", "–"], ["p95", "–"],
-                        ["Maksimum", "–"], ["Error rate", "–"], ["VU maksimum", "5"]])
+        fill_table(mt, [["Total permintaan", "-"], ["Throughput", "-"], ["Rata-rata", "-"], ["p90", "-"], ["p95", "-"],
+                        ["Maksimum", "-"], ["Error rate", "-"], ["VU maksimum", "5"]])
         set_text(narr, "Run ini belum memisahkan metrik PT-01; metrik per endpoint pada tabel berikut mencakup PT-01 dan PT-02.")
     set_text(src, f"Sumber data: {rel}/perf/api.json ({run.time})")
     fill_table(et, endpoint_rows())
@@ -307,9 +307,9 @@ def build(run_dir, out):
     pipe = run.pipeline()
     smp = run.samples()
     set_text(h, "PT-04 s.d. PT-06 Pipeline, Workbench, dan Ingest")
-    rows = [["Latensi P-Pick p95", pipe.get("p_pick", ["", "", "–"])[2]],
-            ["Latensi Phase Arrival p95", pipe.get("phase_arrival", ["", "", "–"])[2]],
-            ["Durasi run Workbench (p50 / p95)", " / ".join(pipe.get("durasi run Workbench", ["", "–", "–"])[1:3])],
+    rows = [["Latensi P-Pick p95", pipe.get("p_pick", ["", "", "-"])[2]],
+            ["Latensi Phase Arrival p95", pipe.get("phase_arrival", ["", "", "-"])[2]],
+            ["Durasi run Workbench (p50 / p95)", " / ".join(pipe.get("durasi run Workbench", ["", "-", "-"])[1:3])],
             ["Pick live per jam", num(run.picks_per_hour() or 0)]]
     for name, lag, load, _ in smp:
         rows.append([f"Antrean P-Pick dan load average ({name.split(' (')[0]})", f"{lag} pesan; {load}"])
@@ -323,10 +323,10 @@ def build(run_dir, out):
     stage_rows = []
     for key, label in [("p_pick", "P-Pick"), ("phase_arrival", "Phase Arrival"), ("association", "Association"),
                        ("locmag", "LocMag"), ("durasi run Workbench", "Run Workbench")]:
-        n, p50, p95, mx = pipe.get(key, ["0", "–", "–", "–"])
-        stage_rows.append([label, n, f"p50 {p50}", p95, mx, "–"])
+        n, p50, p95, mx = pipe.get(key, ["0", "-", "-", "-"])
+        stage_rows.append([label, n, f"p50 {p50}" if p50 != "-" else "-", p95, mx, "-"])
     fill_table(et, stage_rows)
-    vals = [(l, pipe[k][2]) for k, l in [("p_pick", "P-Pick"), ("phase_arrival", "Phase Arrival")] if k in pipe and pipe[k][2] != "–"]
+    vals = [(l, pipe[k][2]) for k, l in [("p_pick", "P-Pick"), ("phase_arrival", "Phase Arrival")] if k in pipe and pipe[k][2] != "-"]
     bar_chart(img_dir / "pt04.png", [l for l, _ in vals], [float(v.split()[0]) for _, v in vals], "p95 latensi tahap pipeline live (ms)")
     set_picture(pic, img_dir / "pt04.png", max_height_cm=6)
     set_text(cap, f"Gambar {fig}. p95 latensi tahap pipeline pada data live")

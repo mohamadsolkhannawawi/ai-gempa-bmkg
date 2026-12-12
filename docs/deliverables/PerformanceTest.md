@@ -25,7 +25,7 @@ Dokumen ini mendokumentasikan pengujian performa Seisra: waktu respons halaman w
 |---|---|---|
 | Halaman web dan API baca dasbor | p95 < 300 ms per endpoint dan untuk seluruh PT-02, error < 1% pada 50 pengguna serentak | PLAN_RILIS §7 |
 | WebSocket live | 100 klien tersambung, ≥ 99% menerima pesan pertama `status: connected`, p95 waktu koneksi < 1 s, 0 penutupan 4401 | PLAN_RILIS §7 |
-| Latensi pipeline live end-to-end (tier medium) | p50 dan p95 latensi origin → event tidak lebih buruk dari baris baseline (event pipeline lama) | PRD NFR5 |
+| Latensi pipeline live end-to-end (tier medium) | p50 dan p95 latensi origin sampai event tidak lebih buruk dari baris baseline (event pipeline lama) | PRD NFR5 |
 | Ingest stasiun | 23 stasiun tanpa lag consumer P-Pick yang terus naik di tiga titik sampel | PLAN_RILIS §7 |
 | Run Workbench | Selesai dalam batas tunggu runner (`RUNNER_SETTLE_MAX_SEC` = 900 s) | `.env.example` |
 
@@ -57,7 +57,7 @@ Metode pengukuran:
 - **API baca.** Setiap iterasi meminta enam endpoint sekaligus (`http.batch`) lalu jeda 1 detik. Permintaan dihitung berhasil bila halaman web menjawab 200 dan setiap API menjawab 200 dengan `status === true`. Setup login gagal menghentikan uji, sehingga hasil tidak pernah berisi 401. Threshold per endpoint membuat k6 mengekspor metrik per endpoint.
 - **WebSocket.** Upgrade 101 terjadi sebelum token diperiksa, sehingga klien dihitung tersambung hanya bila pesan pertama server berisi `status: connected`. Kode penutupan dihitung per kode; penutupan 4401 (token ditolak) harus 0.
 - **Latensi per tahap.** Waktu komputasi tahap itu saja (`execution_meta.latency_ms`) pada hasil live 24 jam terakhir.
-- **Latensi end-to-end.** `event.created_at − event.origin_time` untuk event live: mencakup rambat gelombang, buffer SeedLink, antrean, dan semua tahap. Nilai di luar 0–3.600 s diabaikan karena berasal dari replay.
+- **Latensi end-to-end.** `event.created_at − event.origin_time` untuk event live: mencakup rambat gelombang, buffer SeedLink, antrean, dan semua tahap. Nilai di luar 0 sampai 3.600 s diabaikan karena berasal dari replay.
 - **Baseline NFR5.** Baris yang sama dihitung dari 1.000 event terbaru tanpa `execution_meta`, yaitu event pipeline lama sebelum F0.
 - **Ingest.** Lag consumer, `docker stats`, dan `/proc/loadavg` diambil tiga kali: sebelum uji, setelah PT-02, dan di akhir run.
 
@@ -128,7 +128,7 @@ Metrik per endpoint mencakup PT-01 dan PT-02. Setiap iterasi meminta keenam endp
 | phase_arrival | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh |
 | association | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh |
 | locmag | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh |
-| End-to-end origin → event (live) | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh |
+| End-to-end origin sampai event (live) | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh |
 | Baseline (event lama, NFR5) | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh |
 | Durasi run Workbench | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh | Diisi dari hasil run_perf.sh |
 

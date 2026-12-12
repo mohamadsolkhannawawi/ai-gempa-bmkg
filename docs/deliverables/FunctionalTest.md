@@ -249,15 +249,15 @@ Butir berikut berasal dari Security Requirement Checklist, bukan dari FSD, sehin
 
 | ID | Butir Security Checklist | Hasil Pengujian | Status | Tindak Lanjut |
 |---|---|---|---|---|
-| NC-01 | 1.a.iii dan 1.a.iv Perubahan password sesuai aturan dan riwayat 3 password | FT-AUTH-03, FT-AUTH-08 | Lulus | – |
-| NC-02 | 1.a.v, 1.a.vi, dan 3.c Peringatan dan penguncian akun | FT-AUTH-07, FT-SEC-05 | Lulus | – |
-| NC-03 | 1.b dan 5.e.ii Audit sign-on dan logon tidak valid | FT-ORG-07 | Lulus | – |
-| NC-04 | 3.b Log off otomatis saat idle | FT-AUTH-09 | Lulus | – |
-| NC-05 | 5.d, 5.e.i, dan 5.f Perlindungan jejak audit dan pencatatan akses ditolak | FT-ORG-07 | Lulus | – |
-| NC-06 | 4.b Segregasi dan otorisasi ganda transaksi | FT-PLAN-06, FT-PLAN-07 | Lulus | – |
-| NC-07 | 7.a dan 7.b Laporan bernomor dan berklasifikasi | FT-PLAN-07, FT-PLAN-08 | Lulus | – |
-| NC-08 | 8.b Pemulihan data diuji | Uji pemulihan backup di server riset-01, 11 Desember 2026: semua koleksi pulih | Lulus | – |
-| NC-09 | 1.c dan 2.c Enkripsi transport | https://seisra.multihazard.site menjawab HTTP/2 200 lewat TLS Cloudflare dengan header keamanan aktif (FT-SEC-06), 11 Desember 2026 | Lulus | – |
+| NC-01 | 1.a.iii dan 1.a.iv Perubahan password sesuai aturan dan riwayat 3 password | FT-AUTH-03, FT-AUTH-08 | Lulus | Tidak ada |
+| NC-02 | 1.a.v, 1.a.vi, dan 3.c Peringatan dan penguncian akun | FT-AUTH-07, FT-SEC-05 | Lulus | Tidak ada |
+| NC-03 | 1.b dan 5.e.ii Audit sign-on dan logon tidak valid | FT-ORG-07 | Lulus | Tidak ada |
+| NC-04 | 3.b Log off otomatis saat idle | FT-AUTH-09 | Lulus | Tidak ada |
+| NC-05 | 5.d, 5.e.i, dan 5.f Perlindungan jejak audit dan pencatatan akses ditolak | FT-ORG-07 | Lulus | Tidak ada |
+| NC-06 | 4.b Segregasi dan otorisasi ganda transaksi | FT-PLAN-06, FT-PLAN-07 | Lulus | Tidak ada |
+| NC-07 | 7.a dan 7.b Laporan bernomor dan berklasifikasi | FT-PLAN-07, FT-PLAN-08 | Lulus | Tidak ada |
+| NC-08 | 8.b Pemulihan data diuji | Uji pemulihan backup di server riset-01, 11 Desember 2026: semua koleksi pulih | Lulus | Tidak ada |
+| NC-09 | 1.c dan 2.c Enkripsi transport | https://seisra.multihazard.site menjawab HTTP/2 200 lewat TLS Cloudflare dengan header keamanan aktif (FT-SEC-06), 11 Desember 2026 | Lulus | Tidak ada |
 
 # 8. Kesimpulan
 

@@ -67,7 +67,7 @@ Penilaian 11 Desember 2026: 52 butir V dari 52 butir bernilai. Baris induk yang 
 | | Rincian dari rekaman/record lama dan rekaman/record yang baru setelah perubahan harus dijaga dalam sistem. | V | Nilai lama dan baru disimpan di audit log; profil pipeline dan katalog harga berversi; ledger kredit append-only. |
 | d. | Data Processing Controls |  |  |
 | | Setiap transaksi memiliki identifikasi yang unik | V | run_id, upload_id, quote_id, nomor invoice berurutan INV-<tahun>-<urut>, dan seq audit log. |
-| | Pada seluruh key fields perlu ada pengecekan limit data. Misal, untuk input data berbentuk nomor perlu ada batasannya (1-999), dsb | V | Batas rentang dan jumlah di semua masukan: koordinat, 1–50 stasiun per run, unggahan maksimal 200 MB, impor maksimal 500 baris. |
+| | Pada seluruh key fields perlu ada pengecekan limit data. Misal, untuk input data berbentuk nomor perlu ada batasannya (1-999), dsb | V | Batas rentang dan jumlah di semua masukan: koordinat, 1 sampai 50 stasiun per run, unggahan maksimal 200 MB, impor maksimal 500 baris. |
 
 ## 5. Persyaratan Audit Trail
 
@@ -131,7 +131,7 @@ Pemindaian dijalankan lokal pada 5 Desember 2026 (Windows, commit `fed04b6`). Be
 | pip-audit | Rilis terbaru via uvx 0.12.15 | `services/flusher` | 4 kerentanan unik: `kafka-python` 2.0.2 (2, perbaikan 2.3.2), `python-dotenv` 1.0.1 (1, perbaikan 1.2.2), `pydantic` 1.10.10 (1). | Naikkan ketiga paket. |
 | pip-audit | — | `services/api`, `services/runner`, `services/seedlink`, `ai/*` | Tidak selesai di Windows: `uvloop` tidak dapat di-build dan memori host habis. `services/api` memakai paket yang sama (`pydantic` 1.10.10, `python-jose`, `fastapi`), sehingga temuan di atas kemungkinan berlaku. | Dijadwalkan pada server rilis (perintah di bagian Pemindaian yang Dijalankan di Server). |
 | bandit | 1.9.4 | `services/`, `ai/` (159 file, 12.640 baris) | Non-tes: 1 high, 9 medium, 12 low. File tes: 285 low (`assert`). | Lihat rincian di bawah. |
-| npm audit `--omit=dev` | npm 11.16.0 (Node 24.18.0) | `web/` dependensi produksi | 3 high (`socket.io-client` → `engine.io-client` → `ws` 8.0.0–8.22.2, DoS pong). | Naikkan `socket.io-client`; perbaikan tersedia. |
+| npm audit `--omit=dev` | npm 11.16.0 (Node 24.18.0) | `web/` dependensi produksi | 3 high (`socket.io-client` melalui `engine.io-client` dan `ws` 8.0.0 sampai 8.22.2, DoS pong). | Naikkan `socket.io-client`; perbaikan tersedia. |
 | npm audit (penuh) | npm 11.16.0 (Node 24.18.0) | `web/` semua dependensi (602 paket) | 20: 1 critical (`cross-spawn`), 4 high (`vite`, `ws`, dll.), 15 moderate (`eslint`, `minimatch`, dll.). | Dependensi build/dev; tidak masuk image produksi. Jalankan `npm audit fix`. |
 | detect-secrets | 1.5.0 | Repo tanpa `node_modules`, `AI-TEWS`, `tews-ui-vue`, `audit-*`, `samples` | 20 temuan; tidak ada rahasia nyata di file ter-commit. | File `.env*` yang terdeteksi di-ignore git. Sisanya placeholder, contoh kode, dan nilai tes. |
 

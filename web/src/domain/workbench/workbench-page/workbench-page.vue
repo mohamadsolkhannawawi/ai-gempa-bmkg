@@ -172,7 +172,7 @@ v-for="(text, key) in { upload: 'Upload', fdsn: 'FDSN', snapshot: 'Snapshot' }" 
           <label v-else class="form-control">
             <span class="mb-1 text-sm">Menit terakhir yang sudah diarsipkan</span>
             <input v-model.number="minutes" type="number" min="1" max="60" class="input input-bordered input-sm" />
-            <span class="mt-1 text-xs text-base-content/60">Arsip diperbarui setiap 15 menit, jadi data paling baru bisa belum ikut.</span>
+            <span class="mt-1 text-xs text-base-content/60">Arsip diperbarui setiap 5 menit, jadi data paling baru bisa belum ikut.</span>
           </label>
         </template>
 

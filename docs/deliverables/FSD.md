@@ -72,17 +72,17 @@ Komponen utama: dashboard web (Vue 3), API REST (FastAPI), layanan WebSocket, in
 | Invoice dan top-up | ✓ Pelunasan ditandai manual oleh superadmin; nomor berurutan; invoice siap cetak |
 | Log audit | ✓ org_admin (organisasi sendiri), superadmin (semua organisasi) |
 | Backup basis data dan arsip | ✓ Harian lewat profil compose `backup` |
-| Payment gateway online | – Di luar lingkup (PRD §9); webhook membalas 501 |
+| Payment gateway online | Di luar lingkup (PRD §9); webhook membalas 501 |
 | AI Pipeline Default/Custom | ✓ |
 | Pemantauan live | ✓ Peta, gempa, trace, Origin Locator |
 | Manajemen stasiun | ✓ Katalog, form manual, impor CSV/StationXML |
 | Workbench | ✓ Unggah, FDSN, snapshot, mode bandingkan |
 | Fallback kredit habis | ✓ Tier low, maks. 5 stasiun, `degraded` |
-| Model AI khusus per tier | – Sebagian; tier tanpa model tervalidasi berstatus Preview (F6) |
-| Nilai simulasi / skenario | – Dihapus (PRD D10) |
-| Aplikasi mobile native | – Di luar lingkup |
-| Multi-bahasa UI | – Hanya Bahasa Indonesia |
-| Notifikasi WhatsApp/SMS | – Di luar lingkup |
+| Model AI khusus per tier | Sebagian; tier tanpa model tervalidasi berstatus Preview (F6) |
+| Nilai simulasi / skenario | Dihapus (PRD D10) |
+| Aplikasi mobile native | Di luar lingkup |
+| Multi-bahasa UI | Hanya Bahasa Indonesia |
+| Notifikasi WhatsApp/SMS | Di luar lingkup |
 
 ## 2.3 Deskripsi Integrasi antar Aplikasi
 
@@ -133,8 +133,8 @@ Semua endpoint berprefix `/api/v1`. Role "semua" berarti setiap pengguna yang su
 | FR-A7 | Penguncian login lokal: mulai gagal ke-3 pesan menampilkan sisa percobaan; gagal ke-5 mengunci akun 15 menit (403 `ACCOUNT_LOCKED`). Login berhasil mereset penghitung dan mengisi `last_login_at`. | publik | Login | `POST /user/login` |
 | FR-A8 | Kebijakan password lokal: min. 8 karakter, memuat huruf dan angka, tidak memuat username; tidak sama dengan password saat ini atau 3 password sebelumnya (400 `VALIDATION_ERROR`). | semua | `/config/account`, `/signup`, `/accept-invite` | `PUT /user/updatepassword`, `POST /user/register`, `POST /auth/signup`, `POST /auth/accept-invite` |
 | FR-A9 | Selama `must_change_password` aktif (password sementara atau admin awal), aplikasi mengarahkan setiap halaman ke `/config/account` sampai password diganti. | semua | Semua halaman, `/config/account` | `GET /user/me`, `PUT /user/updatepassword` |
-| FR-A10 | Logout otomatis setelah `VITE_IDLE_LOGOUT_MIN` menit tanpa aktivitas (default 30), dengan peringatan 1 menit sebelumnya. Waktu aktivitas terakhir disimpan di peramban, sehingga berlaku lintas tab dan saat peramban dibuka kembali setelah batas idle. | semua | Semua halaman, Login | – (frontend) |
-| FR-A11 | Log Audit append-only berantai hash: login, ganti/reset password, signup, undangan (buat, terima, batalkan), anggota, pengaturan organisasi, stasiun, pipeline (terapkan, kembali ke default), koreksi event, run (buat, hapus), invoice, dan katalog platform. Perubahan menyimpan nilai lama dan baru; rute tulis lama dicatat sebagai `data.write` (metode + path, tanpa body); setiap akses yang ditolak (403) dicatat sebagai `access.denied`. org_admin melihat organisasinya, superadmin semua organisasi; filter aksi dan halaman berikutnya; label kerahasiaan dan periode di bawah tabel. Superadmin dapat memeriksa keutuhan rantai hash (**Periksa integritas**). | org_admin, superadmin | `/config/audit` | `GET /admin/audit`, `GET /admin/audit/verify` |
+| FR-A10 | Logout otomatis setelah `VITE_IDLE_LOGOUT_MIN` menit tanpa aktivitas (default 30), dengan peringatan 1 menit sebelumnya. Waktu aktivitas terakhir disimpan di peramban, sehingga berlaku lintas tab dan saat peramban dibuka kembali setelah batas idle. | semua | Semua halaman, Login | (frontend) |
+| FR-A11 | Log Audit append-only berantai hash: login, ganti/reset password, signup, undangan (buat, terima, batalkan), anggota, pengaturan organisasi, stasiun, pipeline (terapkan, kembali ke default), koreksi event, run (buat, hapus), invoice, dan katalog platform. Perubahan menyimpan nilai lama dan baru; rute tulis lama dicatat sebagai `data.write` (metode + path, tanpa body); setiap akses yang ditolak (403) dicatat sebagai `access.denied`. org_admin melihat organisasinya, superadmin semua organisasi; filter aksi dan halaman berikutnya; label kerahasiaan dan periode di bawah tabel. Superadmin dapat memeriksa keutuhan rantai hash (Periksa integritas). | org_admin, superadmin | `/config/audit` | `GET /admin/audit`, `GET /admin/audit/verify` |
 
 **Plan dan pipeline**
 
@@ -167,7 +167,7 @@ Semua endpoint berprefix `/api/v1`. Role "semua" berarti setiap pengguna yang su
 | FR-W3 | Estimasi kredit sebelum run; run ditolak bila saldo kurang. | operator+ | `/workbench` | `POST /runs/estimate`, `POST /runs` (402 `CREDITS_EXHAUSTED`) |
 | FR-W4 | Hasil per fase dan selisih metrik antar-run berdampingan. | operator+ | `/workbench/runs/:id` | `GET /runs/{id}`, `GET /runs/{id}/results`, `GET /runs/{id}/waveform` |
 | FR-W5 | Hasil Workbench tidak tercampur ke katalog live. | operator+ | Halaman live dan run | Endpoint hasil (filter `source`), `GET /runs/{id}/results` |
-| FR-W6 | Validasi input: kanal BH*/HH*/SH*, 30 detik–24 jam, maks. 200 MB; CSV pick/cluster. | operator+ | `/workbench` | `POST /runs/upload` |
+| FR-W6 | Validasi input: kanal BH*/HH*/SH*, 30 detik sampai 24 jam, maks. 200 MB; CSV pick/cluster. | operator+ | `/workbench` | `POST /runs/upload` |
 
 **Hasil dan transparansi**
 
@@ -191,7 +191,7 @@ Semua endpoint berprefix `/api/v1`. Role "semua" berarti setiap pengguna yang su
 | FR-K1 | Frontend memilih alur login sesuai mode; mode `oidc` memakai SSO Keycloak (PKCE S256). | publik | Login ("Masuk dengan SSO") | `GET /auth/config` |
 | FR-K2 | Token Keycloak diverifikasi; role dan org dari klaim; user dicerminkan saat request pertama. Tanpa role 403 `NO_ROLE`, tanpa org 403 `NO_ORG`. | semua | Semua | `GET /user/me`, `GET /auth/check` |
 | FR-K3 | Kelola anggota (undang, ubah role, nonaktifkan, reset password) diteruskan ke Keycloak. | org_admin | `/config/user` | `POST /org/invites`, `PUT /org/members/{id}`, `DELETE /org/members/{id}`, `POST /org/members/{id}/reset-password` |
-| FR-K4 | Mode `oidc`: endpoint akun lokal dinonaktifkan (404 `AUTH_PROVIDER_OIDC`). | publik | – | `POST /user/login`, `POST /user/register`, `PUT /user/updatepassword`, `PUT /user/resetpassword`, `POST /auth/signup`, `POST /auth/accept-invite`, `POST /auth/verify-email` |
+| FR-K4 | Mode `oidc`: endpoint akun lokal dinonaktifkan (404 `AUTH_PROVIDER_OIDC`). | publik | - | `POST /user/login`, `POST /user/register`, `PUT /user/updatepassword`, `PUT /user/resetpassword`, `POST /auth/signup`, `POST /auth/accept-invite`, `POST /auth/verify-email` |
 
 **Katalog platform (turunan DESIGN §4.3)**
 
@@ -203,7 +203,7 @@ Semua endpoint berprefix `/api/v1`. Role "semua" berarti setiap pengguna yang su
 
 ## 3.3 User Access Matrix (UAM)
 
-Keterangan: C = buat, R = lihat, U = ubah, D = hapus, – = tidak ada akses. Sumber: DESIGN §2.2, `meta.roles` di `web/src/routes/index.ts`, dan `require_role` di API. Role viewer ditolak untuk semua request non-GET kecuali ganti password, compile, estimate, dan tandai notifikasi dibaca.
+Keterangan: C = buat, R = lihat, U = ubah, D = hapus, tanda - = tidak ada akses. Sumber: DESIGN §2.2, `meta.roles` di `web/src/routes/index.ts`, dan `require_role` di API. Role viewer ditolak untuk semua request non-GET kecuali ganti password, compile, estimate, dan tandai notifikasi dibaca.
 
 | No | Fitur/Menu | superadmin | org_admin | operator | viewer |
 |---|---|---|---|---|---|
@@ -212,23 +212,23 @@ Keterangan: C = buat, R = lihat, U = ubah, D = hapus, – = tidak ada akses. Sum
 | 3 | Stasiun (peta status) | R | R | R | R |
 | 4 | Trace | R | R | R | R |
 | 5 | Origin Locator (koreksi pick, commit) | RU | RU | RU | R |
-| 6 | Workbench (run, bandingkan) | CRD | CRD | CRD (D run sendiri) | – |
+| 6 | Workbench (run, bandingkan) | CRD | CRD | CRD (D run sendiri) | - |
 | 7 | Plan & Kredit | R | CR (quote, invoice) | R | R |
 | 8 | AI Pipeline | RU | RU | R | R |
 | 9 | Stasiun (konfigurasi) | CRUD | CRUD | R | R |
-| 10 | Anggota | CRUD | CRUD | – | – |
-| 11 | Organisasi | RU | RU | – | – |
-| 12 | Invoice (daftar, cetak) | RU (tandai lunas, kecuali invoice buatannya sendiri) | R | – | – |
+| 10 | Anggota | CRUD | CRUD | - | - |
+| 11 | Organisasi | RU | RU | - | - |
+| 12 | Invoice (daftar, cetak) | RU (tandai lunas, kecuali invoice buatannya sendiri) | R | - | - |
 | 13 | Akun (profil, ganti password) | RU | RU | RU | RU |
-| 14 | Katalog platform | CRUD | – | – | – |
+| 14 | Katalog platform | CRUD | - | - | - |
 | 15 | Notifikasi kredit | RU | RU | RU | RU |
-| 16 | Log Audit | R (semua organisasi) | R (organisasi sendiri) | – | – |
+| 16 | Log Audit | R (semua organisasi) | R (organisasi sendiri) | - | - |
 
 ## 3.4 Use Case
 
 ![Gambar 1. Diagram Use Case Seisra](img/diagram-usecase.png)
 
-Role yang lebih tinggi mewarisi use case role di bawahnya (viewer → operator → org_admin → superadmin).
+Role yang lebih tinggi mewarisi use case role di bawahnya (viewer, lalu operator, org_admin, dan superadmin).
 
 | Actor | Fitur/ Modul |
 |---|---|
@@ -295,9 +295,9 @@ Diagram di atas menggambarkan koleksi inti dan relasinya; koleksi pendukung (nom
 
 1. Operator mengunggah file atau memilih rentang FDSN/snapshot, lalu meminta estimasi.
 2. `POST /runs` membuat `analysis_runs` berstatus `queued` dan mencadangkan kredit.
-3. `runner` membaca sumber, menyimpan input 20 Hz, lalu mem-publish potongan ke `waveform_topic` dengan `source = sandbox` dan `lane_id = run_id`.
+3. `runner` membaca sumber, menyimpan input 20 Hz, lalu memublikasikan potongan ke `waveform_topic` dengan `source = sandbox` dan `lane_id = run_id`.
 4. Hasil melewati fase yang sama dengan live, tetapi hanya dapat dibaca lewat `GET /runs/{id}/results`.
-5. Runner menunggu hasil stabil, mencatat alasan fase kosong, dan menandai `done`. Run gagal → kredit dikembalikan job `settle_runs`.
+5. Runner menunggu hasil stabil, mencatat alasan fase kosong, dan menandai `done`. Bila run gagal, kredit dikembalikan oleh job `settle_runs`.
 
 **Alur kredit dan fallback**
 
@@ -319,7 +319,7 @@ Parameter tier hanya berasal dari `shared/tier-profiles.json`. Status di bawah a
 
 | Tier | Algoritma | Field tambahan | Status awal |
 |---|---|---|---|
-| low | AIC, ambang 800, kanal Z | – | Tersedia |
+| low | AIC, ambang 800, kanal Z | tidak ada field tambahan | Tersedia |
 | medium | AIC, ambang 500, 3 kanal | `snr_db` | Tersedia |
 | high | AIC (ambang 300) + CNN, prob ≥ 0,5 | + `confidence`, `pick_quality` | Preview |
 | extra_high | Seperti high, prob ≥ 0,7, wajib 3 komponen | + `uncertainty_sec` | Preview |
@@ -375,7 +375,7 @@ Kasus uji memakai skema `FT-<grup>-<nn>`. Rujukan user manual memakai skema "UM 
 | NFR2 | Isolasi: data antar-org tidak bocor lewat REST, WebSocket, maupun Workbench. |
 | NFR3 | Ketersediaan pemantauan: live tidak berhenti karena kuota (BR6). |
 | NFR4 | Akurasi uang & kredit: tanpa float; satu sumber perhitungan; riwayat append-only. |
-| NFR5 | Latensi live (waveform → event) pada tier medium tidak lebih buruk dari kondisi saat ini setelah F0. |
+| NFR5 | Latensi live (dari waveform sampai event) pada tier medium tidak lebih buruk dari kondisi saat ini setelah F0. |
 | NFR6 | UI konsisten dengan tema Seisra (light/dark), responsif hingga lebar ponsel, berbahasa Indonesia. |
 | NFR7 | Perubahan konfigurasi pipeline berlaku tanpa restart service. |
 
@@ -392,7 +392,7 @@ Kasus uji memakai skema `FT-<grup>-<nn>`. Rujukan user manual memakai skema "UM 
 | FR-A7 | Login | `POST /user/login` | FT-AUTH-07 | UM 2 |
 | FR-A8 | `/config/account`, `/signup`, `/accept-invite` | `PUT /user/updatepassword`, `POST /auth/signup` | FT-AUTH-08 | UM 5.7 |
 | FR-A9 | `/config/account` | `GET /user/me`, `PUT /user/updatepassword` | FT-AUTH-03, FT-AUTH-10 | UM 5.7 |
-| FR-A10 | Semua halaman, Login | – (frontend) | FT-AUTH-09 | UM 2 |
+| FR-A10 | Semua halaman, Login | (frontend) | FT-AUTH-09 | UM 2 |
 | FR-A11 | `/config/audit` | `GET /admin/audit` | FT-ORG-07 | UM 5.8 |
 | FR-P1 | `/config/plan` | `GET /billing/summary` | FT-PLAN-01 | UM 5.1 |
 | FR-P2 | `/config/pipeline` | `GET /pipeline/catalog` | FT-PIPE-01 | UM 5.2 |
@@ -420,7 +420,7 @@ Kasus uji memakai skema `FT-<grup>-<nn>`. Rujukan user manual memakai skema "UM 
 | FR-K1 | Login SSO | `GET /auth/config` | FT-AUTH-04 | UM 2 |
 | FR-K2 | Semua | `GET /user/me` | FT-AUTH-05 | UM 2 |
 | FR-K3 | `/config/user` | `POST /org/invites`, `PUT /org/members/{id}` | FT-ORG-05 | UM 5.4 |
-| FR-K4 | – | `POST /user/login` (oidc) | FT-AUTH-06 | UM 2 |
+| FR-K4 | - | `POST /user/login` (oidc) | FT-AUTH-06 | UM 2 |
 | FR-ADM1 | `/admin/catalog` | `PUT /admin/orgs/{id}` | FT-ORG-06 | UM 6 |
 | FR-ADM2 | `/admin/catalog` | `PUT /admin/catalog/{stage}/{tier}` | FT-PLAN-05 | UM 6 |
 | FR-ADM3 | `/admin/catalog` | `GET /admin/alerts` | FT-PIPE-05 | UM 6 |
@@ -430,8 +430,8 @@ Kasus uji memakai skema `FT-<grup>-<nn>`. Rujukan user manual memakai skema "UM 
 | UAM (§3.3) | Semua | `require_role`, `meta.roles` | FT-UAM-01, FT-UAM-02, FT-UAM-03, FT-UAM-04 | UM 1.3 |
 | NFR3 | Banner, Trace | Job `credit_guard`, `GET /user/me` | FT-LIVE-02, FT-PLAN-04 | UM 3.5 |
 | NFR4 | `/config/plan`, `/config/billing` | `PricingService`, `credit_ledger` | FT-PLAN-01, FT-PLAN-03, FT-PLAN-07 | UM 5.1 |
-| NFR5 | Beranda, Trace | Pipeline live | – (Dokumen Pengujian Performa) | – |
-| NFR6 | Semua | – | Lampiran Gambar 4 dan 11 Dokumen Pengujian Fungsional | UM 2 |
+| NFR5 | Beranda, Trace | Pipeline live | (Dokumen Pengujian Performa) | - |
+| NFR6 | Semua | - | Lampiran Gambar 4 dan 11 Dokumen Pengujian Fungsional | UM 2 |
 | NFR7 | `/config/pipeline` | `POST /pipeline/apply`, `pipeline_lanes` | FT-PIPE-03 | UM 5.2 |
 
 **Daftar kasus uji**
@@ -625,7 +625,7 @@ Catatan: nginx di container `web` membatasi body request 20 MB, kecuali `POST /a
 | 11 | Header keamanan | CSP dan header HTTP | CSP `script-src 'self'`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `nosniff`, `server_tokens off`. |
 | 12 | Password | Hash `pbkdf2_sha256` (passlib), kebijakan dan riwayat | Min. 8 karakter, huruf dan angka, tidak memuat username; tidak boleh sama dengan 3 password terakhir. Reset admin membuat password sementara acak + `must_change_password`; aplikasi memaksa ganti password sebelum halaman lain dapat dibuka. Mode `oidc`: dikelola Keycloak. |
 | 13 | Token undangan dan verifikasi | Disimpan sebagai hash | Undangan berlaku 72 jam, verifikasi email 48 jam. |
-| 14 | Jejak audit | Data append-only, berversi, dan berantai hash | `audit_log` (SHA-256 berantai, `seq` unik, tanpa password/token, gagal tulis tidak menggagalkan request), `credit_ledger` append-only, `subscription_events`, versi `pipeline_profiles`, job `compliance_audit` → `alerts`. |
+| 14 | Jejak audit | Data append-only, berversi, dan berantai hash | `audit_log` (SHA-256 berantai, `seq` unik, tanpa password/token, gagal tulis tidak menggagalkan request), `credit_ledger` append-only, `subscription_events`, versi `pipeline_profiles`, job `compliance_audit` yang menulis ke `alerts`. |
 | 15 | Rahasia | Lewat `.env` | `.env` tidak di-commit; hanya `.env.example`. Kredensial Keycloak (`KEYCLOAK_ADMIN_CLIENT_SECRET`) dan SMTP hanya di `.env`. |
 | 16 | Webhook pembayaran | Tertutup | `POST /billing/webhook/{provider}` butuh token dan membalas 501 `NOT_IMPLEMENTED`. |
 | 17 | CORS | Hanya origin sendiri | Dashboard memanggil API lewat origin yang sama; origin lain hanya bila dicantumkan di `CORS_ORIGINS`. |

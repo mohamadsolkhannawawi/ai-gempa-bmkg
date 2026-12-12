@@ -315,8 +315,22 @@ FOREIGN_TERMS = sorted({
     "toggle", "slider", "chart", "marker", "tooltip", "popup", "modal", "theme", "light", "dark",
     "mobile", "desktop", "responsive", "scroll", "zoom", "range", "restart", "navbar", "banner", "pill",
     "log off", "webhook", "service account", "cron", "socket", "pop-up", "landing page", "sign in", "sign out", "commit", "push", "pull",
+    "web", "file", "email", "chip", "origin", "arrival", "upgrade", "downgrade", "degraded", "job", "container", "pending",
+    "rate", "average", "ingest", "confidence", "end-to-end", "sign-on", "logon", "stage", "available", "planned", "gateway",
+    "payment gateway", "stream", "access", "history", "trail", "memory", "highlight", "value", "key fields", "fields", "result",
+    "before", "after", "commands", "recovery", "nowcast", "timing", "local", "proxy", "build", "feed", "stub", "native", "router",
+    "grid search", "payload", "frozen", "provider", "exception", "typecheck", "branch", "handler", "threadpool", "broker",
+    "core", "transport", "realm", "host", "path", "card", "slug", "image", "mount", "burst", "traversal", "stack", "project",
+    "disabled", "exhausted", "action", "posting", "copy", "salt", "spike", "delay", "gap", "move-out", "queued", "done",
+    "failed", "running", "storage", "volume", "healthcheck", "rollback", "patch", "release notes", "smoke test", "load test",
+    "virtual user", "virtual users", "think time", "ramp-up", "status code", "headless", "breadcrumb", "placeholder",
 }, key=len, reverse=True)
-_FOREIGN = re.compile(r"(?<![\w/._\-`'])(" + "|".join(re.escape(t) for t in FOREIGN_TERMS) + r")(?![\w/._\-`'])")
+# an Indonesian affix joins a foreign word with a hyphen (di-commit, invoice-nya): only the foreign part is italic
+_FOREIGN = re.compile(r"(?:(?<![\w/._\-`'])|(?<=\bdi-)|(?<=\bme-)|(?<=\bter-))(" + "|".join(re.escape(t) for t in FOREIGN_TERMS)
+                      + r")(?![\w/_`']|\.\w|-(?!nya\b))", re.I)
+# names of products, features and labels: never italicised even when a word in them is foreign
+PROTECTED = re.compile(r"Origin Locator|Phase Arrival|P-Pick|LocMag|Workbench|Keycloak|Synerra|SeedLink|Seisra|"
+                       r"User Manual|Fallback Low|Event ID|Plan & Kredit|AI Pipeline|GitHub|Docker|Playwright|MongoDB|Kafka|Redis|FastAPI|Vue")
 
 
 def _italic_runs(run, matches):
@@ -364,13 +378,15 @@ def italicize_foreign(document):
             continue
         seen.add(id(p._element))
         style = (p.style.name or "") if p.style is not None else ""
-        if style.startswith(("Heading", "Title", "TOC", "Caption")):
+        if style.startswith(("Heading", "Title", "TOC")):
             continue
         for r_el in list(p._element.findall(qn("w:r"))):
             run = Run(r_el, p)
             if not run.text or run.bold or run.italic:
                 continue
-            matches = list(_FOREIGN.finditer(run.text))
+            shield = [m.span() for m in PROTECTED.finditer(run.text)]
+            matches = [m for m in _FOREIGN.finditer(run.text)
+                       if not m.group(0).isupper() and not any(a < m.end() and m.start() < b for a, b in shield)]
             if matches:
                 count += len(matches)
                 _italic_runs(run, matches)
