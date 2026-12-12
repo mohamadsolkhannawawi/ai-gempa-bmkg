@@ -581,7 +581,7 @@ Tanpa komponen horizontal, semua tier hanya melaporkan P (S tidak dikirim).
 |---|---|---|---|
 | low | Per-pick (perilaku lama): cluster 1 stasiun | `n_stations` = 1 | available |
 | medium | Pick dalam 30 s dari stasiun ≤ 500 km dari stasiun pertama (jarak antarstasiun broadband di luar Jawa 300–500 km), min. 3 stasiun | `n_stations`, `station_ids` | available |
-| high | Grid search kasar-ke-halus (kotak stasiun kandidat + 2°, 3 level, 4 titik terbaik per level) mencari titik sumber tempat estimasi waktu asal t − d/Vp paling banyak sepakat; DBSCAN pada estimasi dari titik itu (Vp 7,7 km/s, eps 2 s), min. 3 stasiun ≤ 500 km | + `azimuth_gap` (dari titik sumber), `rms_residual` | available |
+| high | Grid search kasar-ke-halus (kotak stasiun kandidat + 2°, 3 level, 4 titik terbaik per level) mencari titik sumber tempat estimasi waktu asal t − d/Vp paling banyak sepakat; DBSCAN pada estimasi dari titik itu (Vp 7,7 km/s, eps 2 s), min. 3 stasiun ≤ 600 km | + `azimuth_gap` (dari titik sumber), `rms_residual` | available |
 | extra_high | Sama dengan high, lebih rapat (eps 1,5 s, jendela 60 s, ≤ 600 km). Pengganti sementara model probabilistik (GaMMA/PyOcto, F6) | + `association_score` (fraksi pick dalam eps dari median waktu asal) | preview |
 
 Satu gempa = satu cluster per lane (medium/high/extra_high): pick per kanal (Z/N/E) satu stasiun

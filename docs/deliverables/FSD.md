@@ -339,7 +339,7 @@ Parameter tier hanya berasal dari `shared/tier-profiles.json`. Status di bawah a
 |---|---|---|---|
 | low | Per pick (cluster 1 stasiun) | `n_stations` | Tersedia |
 | medium | Jendela 30 s, ≤ 500 km, min. 3 stasiun | `n_stations`, `station_ids` | Tersedia |
-| high | Grid search titik sumber + DBSCAN waktu asal (Vp 7,7 km/s, eps 2 s), ≤ 500 km | + `azimuth_gap`, `rms_residual` | Tersedia |
+| high | Grid search titik sumber + DBSCAN waktu asal (Vp 7,7 km/s, eps 2 s), ≤ 600 km | + `azimuth_gap`, `rms_residual` | Tersedia |
 | extra_high | Seperti high, eps 1,5 s, ≤ 600 km | + `association_score` | Preview |
 
 **LocMag**
