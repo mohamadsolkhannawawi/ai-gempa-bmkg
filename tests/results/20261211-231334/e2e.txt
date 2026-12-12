@@ -1,0 +1,26 @@
+ seisra-api-1 copy tests/server/e2e_check.py to seisra-api-1:/app/e2e_check.py Copying
+ seisra-api-1 copy tests/server/e2e_check.py to seisra-api-1:/app/e2e_check.py Copied
+ seisra-api-1 copy samples/palu-2018-mseed.zip to seisra-api-1:/app/e2e_sample.zip Copying
+ seisra-api-1 copy samples/palu-2018-mseed.zip to seisra-api-1:/app/e2e_sample.zip Copied
+PASS API answers and admin can log in
+PASS upload accepted
+PASS upload stations are known (stations.csv)
+PASS estimate answers
+PASS medium costs twice low (weights 1 vs 2)
+PASS run hemat accepted
+PASS run standard accepted
+PASS run presisi accepted
+PASS run ekstra accepted
+PASS run custom accepted
+PASS run hemat finished
+     hemat: {'pick': 7, 'arrival': 7, 'cluster': 7, 'event': 7}, credits 2.099
+     hemat: run run_4ab54d3b2e8edc5e, traces 15, published 100, empty {}, tier_status {'p_pick': 'available', 'phase_arrival': 'available', 'association': 'available', 'locmag': 'available'}
+PASS run standard finished
+     standard: {'pick': 52, 'arrival': 42, 'cluster': 2, 'event': 2}, credits 4.198
+     standard: run run_2407d3190339a4c0, traces 15, published 100, empty {}, tier_status {'p_pick': 'available', 'phase_arrival': 'available', 'association': 'available', 'locmag': 'available'}
+PASS run presisi finished
+     presisi: {'pick': 6, 'arrival': 12, 'cluster': 0, 'event': 0}, credits 7.346
+     presisi: run run_048ee3dd946b4883, traces 15, published 100, empty {'association': 'no_cluster', 'locmag': 'no_cluster'}, tier_status {'p_pick': 'preview', 'phase_arrival': 'available', 'association': 'available', 'locmag': 'available'}
+PASS run ekstra finished
+     ekstra: {'pick': 6, 'arrival': 12, 'cluster': 1, 'event': 1}, credits 7.346
+     ekstra: run run_3d0db148a1954171, traces 15, published 100, empty {}, tier_status {'p_pick': 'preview', 'phase_arrival': 'preview', 'association': 'preview', 'locmag': 'preview'}
