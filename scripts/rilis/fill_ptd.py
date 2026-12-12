@@ -16,6 +16,7 @@ from docx.text.paragraph import Paragraph
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import OUT, front_matter, meta  # noqa: E402
+from docxfill import italicize_foreign  # noqa: E402
 from docxfill import (Body, add_after, copy_range, fill_paragraphs, fill_table, inline_tables, open_template,  # noqa: E402
                       set_cell, set_picture, set_text, update_fields_on_open, _unique_cells)
 
@@ -344,6 +345,7 @@ def build(run_dir, out):
         if para.style.name == "List Paragraph" and not para.text.strip() and not para._element.xpath(".//a:blip"):
             para._element.getparent().remove(para._element)
     inline_tables(doc)
+    italicize_foreign(doc)
     update_fields_on_open(doc)
     doc.save(out)
     print(f"saved {out}")
