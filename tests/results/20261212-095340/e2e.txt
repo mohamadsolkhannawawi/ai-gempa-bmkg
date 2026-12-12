@@ -92,3 +92,6 @@ INFO FT-WB-02 event vs USGS us1000h3p4: 343.6 km from the catalog epicentre, mag
      platform stations online now: 0
 PASS FT-LIVE-01 at least one live station is online (waveform within its expiry)
 PASS FT-WB-03 snapshot run accepted (last 5 minutes, live stations)
+PASS FT-WB-03 snapshot run finished (results or a reason per stage)
+
+78 passed, 0 failed
