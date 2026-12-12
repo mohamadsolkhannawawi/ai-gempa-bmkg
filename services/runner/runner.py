@@ -127,7 +127,7 @@ ARCHIVER_FMTSTR = ("{year}/{network}/{station}/{channel}.{sds_type}/"
                    "{network}.{station}.{location}.{channel}.{sds_type}.{year}.{doy}.mseed")
 
 
-# The archiver writes the SDS files every 15 minutes (services/archiver/crontab), so the newest
+# The archiver writes the SDS files every ARCHIVE_INTERVAL_SEC (5 minutes by default), so the newest
 # minutes are not on disk yet: a snapshot looks back this far and ends at the newest archived sample.
 SNAPSHOT_LOOKBACK_MIN = 30
 
