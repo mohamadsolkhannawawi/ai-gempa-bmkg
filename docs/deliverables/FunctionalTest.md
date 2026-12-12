@@ -89,7 +89,7 @@ Sebanyak 63 test case disusun untuk Seisra versi 1.0 (commit `efbd145`). Hasil: 
 | UAM User Access Matrix | 4 | 4 | 0 | 0 |
 | **Total** | **63** | **53** | **0** | **10** |
 
-Bukti otomatis yang dirujuk: uji unit dan integrasi di server riset-01 (run 20261211-093355) 210 tes lulus dan 0 gagal (API 142, worker AI 52, runner 11, public-api 5), ditambah typecheck dan build web; pemeriksaan HTTP melalui nginx (run 20261211-080518) seluruhnya lulus; uji antarmuka Playwright 7 dari 7 lulus; uji SSO Keycloak (run 20261211-172411) 22 dari 22 pemeriksaan lulus; uji e2e Workbench dan data live (run 20261211-222447). Seluruh keluaran tersimpan di folder tests/results/ pada repositori.
+Bukti otomatis yang dirujuk: uji unit dan integrasi di server riset-01 (run 20261211-093355) 210 tes lulus dan 0 gagal (API 142, worker AI 52, runner 11, public-api 5), ditambah typecheck dan build web; pemeriksaan HTTP melalui nginx (run 20261211-080518) seluruhnya lulus; uji antarmuka Playwright 7 dari 7 lulus; uji SSO Keycloak (run 20261211-172411) 22 dari 22 pemeriksaan lulus; uji e2e Workbench dan data live (run 20261211-222447 dan 20261212-022509). Seluruh keluaran tersimpan di folder tests/results/ pada repositori.
 
 # 4. Matriks Keterlacakan Kebutuhan
 
@@ -188,7 +188,7 @@ Acuan: FSD Kebutuhan Fungsional no. 8 Workbench.
 |---|---|---|---|---|
 | FT-WB-01 | Mengunggah palu-2018-mseed.zip lalu menjalankan run | Unggahan diterima, stasiun dikenali, run selesai | Unggahan diterima dan 5 stasiun dikenali; lima run selesai di server riset-01 (e2e) | Lulus |
 | FT-WB-02 | Menambah lima stasiun GEOFON lalu menjalankan run dari rentang FDSN gempa Palu 2018 | Waveform diunduh dari FDSN dan diproses | Lima stasiun ditambahkan; run selesai dengan 14 pick dan 22 arrival dari waveform GEOFON di server riset-01 (e2e) | Lulus |
-| FT-WB-03 | Menjalankan run dari snapshot stasiun live (menit terakhir yang sudah diarsipkan) | Waveform arsip diproses; setiap fase memberi hasil atau alasan | Belum dapat diverifikasi ulang di server: run e2e 20261211-231334 terhenti (kode 137) karena container API dibangun ulang saat uji berjalan. Pola nama file arsip yang dibaca runner sudah diselaraskan dengan archiver dan diverifikasi uji unit `test_snapshot_archive_path` (lulus); uji e2e snapshot dijadwalkan ulang | Tidak dapat diuji |
+| FT-WB-03 | Menjalankan run dari snapshot stasiun live (menit terakhir yang sudah diarsipkan) | Waveform arsip diproses; setiap fase memberi hasil atau alasan | Run snapshot 5 menit terakhir dari stasiun live diterima dan selesai; waveform dibaca dari arsip SDS dan setiap fase memberi hasil atau alasan (e2e server riset-01, run 20261212-022509) | Lulus |
 | FT-WB-04 | Mode bandingkan dua konfigurasi | Dua run dibuat dan hasilnya tampil berdampingan | Dua run dengan compare_group_id yang sama; hasil berdampingan (pytest; Gambar 7) | Lulus |
 | FT-WB-05 | Estimasi Hemat dibanding Standard; saldo tidak cukup | Standard dua kali Hemat; run ditolak bila saldo kurang | Estimasi Standard 2× Hemat di server riset-01; peringatan saldo kurang tampil (e2e dan pytest) | Lulus |
 | FT-WB-06 | Membuka hasil run | Hasil per fase dan waveform komponen Z tampil | Waveform Z tampil di server riset-01; hasil per fase dapat dibuka dan dihapus (e2e dan pytest) | Lulus |
@@ -261,9 +261,9 @@ Butir berikut berasal dari Security Requirement Checklist, bukan dari FSD, sehin
 
 # 8. Kesimpulan
 
-Dari 63 kasus uji, 62 lulus (98,4%), 0 gagal, dan 1 belum dapat diuji. Fungsi inti Seisra berjalan sesuai FSD: autentikasi lokal dan SSO Keycloak dengan penguncian login, kebijakan password, dan logout otomatis; organisasi dan log audit; plan, kredit, dan invoice; AI Pipeline; stasiun; Workbench dengan unggahan dan FDSN; pemantauan data live; isolasi data; RBAC; serta fallback kredit. Seluruh pemeriksaan keamanan melalui nginx dan HTTPS di https://seisra.multihazard.site lulus.
+Dari 63 kasus uji, 63 lulus (100%) dan 0 gagal. Fungsi inti Seisra berjalan sesuai FSD: autentikasi lokal dan SSO Keycloak dengan penguncian login, kebijakan password, dan logout otomatis; organisasi dan log audit; plan, kredit, dan invoice; AI Pipeline; stasiun; Workbench dengan unggahan, FDSN, dan snapshot live; pemantauan data live; isolasi data; RBAC; serta fallback kredit. Seluruh pemeriksaan keamanan melalui nginx dan HTTPS di https://seisra.multihazard.site lulus.
 
-Satu kasus yang belum dapat diuji (FT-WB-03, run Workbench dari snapshot arsip live) menunggu pengulangan uji e2e di server riset-01, karena run terakhir terhenti saat container dibangun ulang. Perbaikan yang diperlukan sudah diterapkan dan lulus uji unit.
+Run Workbench dari snapshot arsip live (FT-WB-03) lulus pada uji ulang e2e di server riset-01 (run 20261212-022509), setelah archiver diperbaiki agar menulis arsip secara berkala.
 
 # 9. Lampiran: Bukti Pengujian
 
