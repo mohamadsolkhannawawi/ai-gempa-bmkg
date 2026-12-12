@@ -63,6 +63,9 @@ mongodb_client = pymongo.MongoClient(host=MONGO_HOST, port=int(MONGO_PORT), dire
 db = mongodb_client[DB_NAME]
 cluster_col = db['cluster']
 _stations = {}
+_no_coords_logged = set()
+_heartbeat = {}
+HEARTBEAT_SEC = 60
 
 
 def station_coords(network, code):
@@ -262,6 +265,9 @@ def consume_pick(data):
     if params['algorithm'] == 'per_pick' or coords is None:
         # one-station clusters; a station without coordinates cannot join a multi-station one
         if params['algorithm'] != 'per_pick':
+            if (data['network'], data['station']) not in _no_coords_logged:
+                _no_coords_logged.add((data['network'], data['station']))
+                print(f"[association] station {data['network']}.{data['station']} has no coordinates: its picks are skipped")
             return []
         return [emit(ctx, [p], UTCDateTime(p['t']) - ORIGIN_OFFSET_SEC, {}) for p in picks]
 
@@ -286,6 +292,11 @@ def consume_pick(data):
     started = time.perf_counter()
     groups = algorithm(ctx, params, candidates)
     latency_ms = (time.perf_counter() - started) * 1000
+    # heartbeat (at most once a minute per lane) so the live lane's activity shows in the logs
+    if time.time() - _heartbeat.get(ctx['lane_id'], 0) >= HEARTBEAT_SEC:
+        _heartbeat[ctx['lane_id']] = time.time()
+        print(f"[association] lane {ctx['lane_id']}: {len(candidates)} pick(s) from "
+              f"{len({c['station_id'] for c in candidates})} station(s) in the window, {len(groups)} group(s)")
     # origins of the clusters this lane emitted: later groups of the same event are absorbed
     emitted_key = redis_key(ctx, 'assoc:emitted')
     redis_client.zremrangebyscore(emitted_key, '-inf', newest - PENDING_TTL_SEC)
