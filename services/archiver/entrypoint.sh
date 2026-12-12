@@ -1,13 +1,11 @@
 #!/bin/bash
-
-# Put all env to be accessible by cron
-printenv >> /etc/environment
-
-# Start cron in the background
-service cron start
-
-# Run the start_archiving.sh script and log output
-/app/start_archiving.sh >> /app/logs/archiving.log 2>&1 &
-
-# Tail the log file to keep the container running
-tail -f /app/logs/archiving.log
+# Archive the Redis waveform buffers to the SDS archive every ARCHIVE_INTERVAL_SEC seconds.
+# The image has no cron (it is not installed, see Dockerfile), so the old crontab never fired and
+# the archive was only written once at container start. The loop runs in the foreground so the
+# output reaches `docker compose logs archiver`.
+cd /app || exit 1
+INTERVAL="${ARCHIVE_INTERVAL_SEC:-300}"
+while true; do
+  /usr/local/bin/python -u archiving_app_replica.py
+  sleep "$INTERVAL"
+done
