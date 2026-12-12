@@ -34,6 +34,8 @@ const lines = computed(() =>
     .map((m) => ({ ...m, at: x(new Date(m.time).getTime()) }))
     .filter((m) => m.at >= 0 && m.at <= W)
 )
+// the dashed-line legend only matters when run B markers are drawn (A/B comparison)
+const hasRunB = computed(() => props.markers.some((m) => m.run))
 const height = computed(() => rows.value.length * ROW)
 const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19)
 </script>
@@ -58,7 +60,7 @@ v-for="(m, i) in lines" :key="i" :x1="m.at" :x2="m.at" y1="0" :y2="height" strok
       <span class="flex items-center gap-3">
         <span class="inline-flex items-center gap-1"><span class="h-0.5 w-4" style="background: var(--pick-p)" /> P</span>
         <span class="inline-flex items-center gap-1"><span class="h-0.5 w-4" style="background: var(--pick-s)" /> S</span>
-        <span>garis putus = run B</span>
+        <span v-if="hasRunB">garis putus = run B</span>
       </span>
     </figcaption>
   </figure>

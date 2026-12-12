@@ -1,0 +1,8 @@
+runner-1  | [runner] waiting for runs
+runner-1  | /usr/local/lib/python3.10/site-packages/obspy/io/mseed/core.py:770: UserWarning: The encoding specified in trace.stats.mseed.encoding does not match the dtype of the data.
+runner-1  | A suitable encoding will be chosen.
+runner-1  |   warnings.warn(msg, UserWarning)
+runner-1  | [runner] run_4ab54d3b2e8edc5e done
+runner-1  | [runner] run_2407d3190339a4c0 done
+runner-1  | [runner] run_048ee3dd946b4883 done
+runner-1  | [runner] run_3d0db148a1954171 done

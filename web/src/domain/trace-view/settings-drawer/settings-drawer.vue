@@ -44,7 +44,12 @@ const onChange = (event: Event) => {
 </script>
 
 <template>
-  <SidePanel title="Tampilan trace" subtitle="Jumlah kanal dan filter bandpass" @close="emit('close')">
+  <!-- sits between the trace toolbar and the time axis so neither is covered (audit #7) -->
+  <SidePanel
+    class="md:!bottom-[44px] md:!top-[63px]"
+    title="Tampilan trace"
+    subtitle="Jumlah kanal dan filter bandpass"
+    @close="emit('close')">
     <div class="flex flex-col gap-5 p-4">
       <label class="form-control w-full">
         <span class="mb-1.5 text-sm font-medium text-base-content">Kanal per layar</span>

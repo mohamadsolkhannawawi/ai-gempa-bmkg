@@ -1,0 +1,298 @@
+ws-general-1  | INFO:     Uvicorn running on http://0.0.0.0:8005 (Press CTRL+C to quit)
+ws-general-1  | INFO:     Started parent process [7]
+ws-general-1  | INFO:     Started server process [15]
+ws-general-1  | INFO:     Started server process [13]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [11]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [10]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [23]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [27]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [30]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [32]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [14]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [36]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [12]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [19]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [21]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [39]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [17]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [34]
+ws-general-1  | INFO:     Started server process [28]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [22]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [33]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [31]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [20]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [25]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [26]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [16]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [24]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [35]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [9]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [40]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [37]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [18]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [29]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     Started server process [38]
+ws-general-1  | INFO:     Waiting for application startup.
+ws-general-1  | INFO:     Application startup complete.
+ws-general-1  | INFO:     172.26.0.23:57870 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57864 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57902 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57922 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57940 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57980 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58092 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58116 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58074 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57952 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58248 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57964 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58030 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58012 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58250 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58194 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58026 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58178 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58294 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57992 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57852 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58252 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58330 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58218 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58234 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58348 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58364 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58112 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58398 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58418 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58412 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58388 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58162 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58440 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58452 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58468 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57916 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58498 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58484 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58488 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58428 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58502 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58512 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58544 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58520 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58530 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58566 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58560 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58594 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58582 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58616 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58604 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58556 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58400 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58226 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58620 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58642 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58694 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58678 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58640 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58630 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58656 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58716 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58700 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58746 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58146 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58720 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58664 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58732 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58758 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58772 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58766 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58788 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58082 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58028 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58004 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58052 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57886 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58096 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57882 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58128 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58338 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58284 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57936 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57850 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:57858 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58038 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58372 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58182 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58396 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58314 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58264 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58414 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58090 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58066 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58274 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58310 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58130 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58258 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:58208 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48026 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48036 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48104 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48072 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48140 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48088 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48160 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48210 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48184 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48168 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48030 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48226 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48282 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48212 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48076 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48048 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48264 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48240 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48330 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48198 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48306 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48106 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48298 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48128 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48166 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48312 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48098 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48446 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48278 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48186 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48152 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48356 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48206 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48164 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48474 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48402 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48062 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48326 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48250 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48400 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48430 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48208 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48342 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48486 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48456 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48466 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48364 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48380 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48252 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48494 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48478 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48480 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48490 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48418 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48592 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48664 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48624 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48500 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48576 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48736 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48694 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48540 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48758 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48712 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48788 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48546 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48514 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48794 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48724 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48744 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48570 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48710 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48738 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48530 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48754 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48752 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48808 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48552 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48832 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48686 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48632 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48716 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48838 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48644 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48684 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48382 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48824 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48390 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48670 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48616 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48600 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48772 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48656 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48560 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48548 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48852 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48682 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48834 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48860 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]
+ws-general-1  | INFO:     172.26.0.23:48782 - "WebSocket /wsevent?token=[DISENSOR]" [accepted]

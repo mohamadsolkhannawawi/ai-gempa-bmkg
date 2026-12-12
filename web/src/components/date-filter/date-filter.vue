@@ -3,7 +3,7 @@ import 'v-calendar/style.css'
 
 import { format as formatDate } from 'date-fns'
 import { DatePicker } from 'v-calendar'
-import { defineModel, ref } from 'vue'
+import { defineModel, onErrorCaptured, ref } from 'vue'
 
 const range = defineModel<{
   start: Date
@@ -11,6 +11,14 @@ const range = defineModel<{
 }>('range', { default: () => ({ start: new Date(), end: new Date() }) })
 
 const hasError = ref(false)
+
+// v-calendar 3.1.2 clears its pages when the popover calendar unmounts, then re-reads them
+// in the same tick and throws "reading 'dayIndex'" (seen when a range spans several years).
+// The selected range is already applied by then, so this teardown error is safe to drop.
+onErrorCaptured((err) => {
+  if (err instanceof TypeError && err.message.includes("'dayIndex'")) return false
+  return true
+})
 </script>
 
 <template>

@@ -1,0 +1,3 @@
+mail-sso-1  | time="2026/12/11 17:31:59" level=info msg="[smtpd] starting on [::]:1025 (no encryption)"
+mail-sso-1  | time="2026/12/11 17:31:59" level=info msg="[http] starting on [::]:8025"
+mail-sso-1  | time="2026/12/11 17:31:59" level=info msg="[http] accessible via http://localhost:8025/"

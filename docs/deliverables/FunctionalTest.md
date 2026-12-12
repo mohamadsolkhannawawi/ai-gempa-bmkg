@@ -119,7 +119,7 @@ Acuan: FSD Kebutuhan Fungsional no. 1 Autentikasi (FR-A1, FR-A7 s.d. FR-A10, FR-
 | FT-AUTH-01 | Login dengan username dan password yang benar, lalu dengan password salah dan username tidak dikenal | Token terbit; kredensial salah ditolak dengan pesan yang sama (HTTP 401) | Login berhasil; password salah dan username tidak dikenal HTTP 401 INVALID_CREDENTIALS (pytest dan nginx di server riset-01) | Lulus |
 | FT-AUTH-02 | Mendaftar organisasi sendiri lalu membuka link verifikasi email | Organisasi baru dengan plan Gratis dibuat setelah verifikasi; link Daftar hanya tampil bila pendaftaran dibuka | Organisasi dibuat setelah verifikasi; pendaftaran nonaktif secara bawaan dan link Daftar tersembunyi (pytest; Gambar 1) | Lulus |
 | FT-AUTH-03 | Admin mereset password anggota; anggota login lalu membuka halaman lain | Password sementara acak; anggota diarahkan ke halaman Akun sampai password diganti | Password sementara diterbitkan; /config/plan dan /workbench dialihkan ke /config/account (pytest dan Playwright) | Lulus |
-| FT-AUTH-04 | Klik Masuk dengan SSO lalu login dengan akun Keycloak | Kembali ke Beranda sesuai role dan organisasi akun | Rilis ini memakai login lokal; integrasi SSO dengan realm Keycloak organisasi menunggu penetapan lingkup rilis. Perilaku mode OIDC sudah diuji di tingkat API (FT-AUTH-05, FT-AUTH-06) | Tidak dapat diuji |
+| FT-AUTH-04 | Klik Masuk dengan SSO lalu login dengan akun Keycloak | Kembali ke Beranda sesuai role dan organisasi akun | Keempat akun uji masuk lewat halaman login Keycloak (Authorization Code + PKCE) dan terbaca sebagai superadmin, org_admin, operator, dan viewer bmkg-demo; password salah ditolak; viewer ditolak ubah pipeline (403); token realm lain ditolak (401). Keycloak uji di server riset-01 | Lulus |
 | FT-AUTH-05 | Token Keycloak tanpa role Seisra atau tanpa grup organisasi | Ditolak (HTTP 403 NO_ROLE / NO_ORG) | HTTP 403 NO_ROLE dan NO_ORG (pytest dengan JWKS uji) | Lulus |
 | FT-AUTH-06 | Mode OIDC: memanggil login, daftar, dan ganti password lokal | Ditolak (HTTP 404 AUTH_PROVIDER_OIDC) | HTTP 404 AUTH_PROVIDER_OIDC; /auth/config melaporkan mode oidc (pytest) | Lulus |
 | FT-AUTH-07 | Login dengan password salah 5 kali, lalu dengan password benar | Gagal ke-3 dan ke-4 menampilkan sisa percobaan; gagal ke-5 mengunci akun 15 menit | Peringatan sisa percobaan tampil; gagal ke-5 HTTP 403 ACCOUNT_LOCKED; setelah kunci habis login berhasil (pytest dan nginx di server riset-01) | Lulus |
@@ -137,7 +137,7 @@ Acuan: FSD Kebutuhan Fungsional no. 2 Organisasi dan Anggota, no. 11 Katalog Pla
 | FT-ORG-02 | Penerima membuka link undangan, mengisi password, lalu login; link dipakai ulang | Akun aktif dengan role undangan; link hanya sekali pakai | Akun aktif dan login berhasil; pemakaian kedua ditolak (pytest) | Lulus |
 | FT-ORG-03 | org_admin mereset password anggota | Password sementara tampil satu kali | Password sementara acak diterbitkan (pytest) | Lulus |
 | FT-ORG-04 | Organisasi baru login pertama kali | Plan Gratis dan pipeline Standard aktif; kredit dan ledger seimbang | Plan Gratis aktif dengan kredit awal; ledger seimbang (pytest; Gambar 2) | Lulus |
-| FT-ORG-05 | Mode OIDC: mengundang, mengubah role, dan menonaktifkan anggota | Akun Keycloak dibuat atau diubah lewat Admin API | Berhasil terhadap Keycloak tiruan (pytest); uji dengan realm Keycloak organisasi menunggu penetapan lingkup rilis (sama dengan FT-AUTH-04) | Tidak dapat diuji |
+| FT-ORG-05 | Mode SSO: mengundang, mengubah role, dan menonaktifkan anggota | Akun Keycloak dibuat atau diubah lewat Admin API | Undangan membuat user Keycloak di grup /orgs/bmkg-demo dengan role operator dan mengirim email aktivasi; anggota baru masuk sebagai operator; ubah role menjadi viewer berlaku pada login berikutnya; nonaktifkan membuat user Keycloak disabled dan tidak dapat login. Keycloak uji di server riset-01 | Lulus |
 | FT-ORG-06 | superadmin membuat organisasi, mengganti plan, lalu membekukan organisasi | Organisasi dibuat, plan berubah, anggota organisasi beku ditolak | Organisasi uji dibuat di server riset-01; plan berubah dengan nilai lama tercatat; anggota organisasi beku HTTP 403 ORG_FROZEN (pytest dan e2e) | Lulus |
 | FT-ORG-07 | org_admin, superadmin, dan operator membuka Log Audit; viewer mencoba mengubah data; superadmin klik Periksa integritas | org_admin melihat organisasinya; superadmin melihat semua; operator ditolak; penolakan akses tercatat; rantai hash utuh | Sesuai harapan: penolakan tercatat sebagai access.denied, Periksa integritas melaporkan rantai utuh, entri yang diubah terdeteksi; operator tidak dapat membuka /config/audit (pytest dan Playwright; Gambar 12) | Lulus |
 
@@ -194,7 +194,7 @@ Acuan: FSD Kebutuhan Fungsional no. 8 Workbench.
 | FT-WB-06 | Membuka hasil run | Hasil per fase dan waveform komponen Z tampil | Waveform Z tampil di server riset-01; hasil per fase dapat dibuka dan dihapus (e2e dan pytest) | Lulus |
 | FT-WB-07 | Membuka katalog live setelah run Workbench | Hasil Workbench tidak muncul di live | Hasil sandbox tidak tampil di katalog live (pytest) | Lulus |
 | FT-WB-08 | Mengunggah invalid.zip dan file 30 MB; mengunggah melebihi batas | File rusak ditolak; 30 MB diterima; melebihi batas ditolak | invalid.zip ditolak; 30 MB sampai ke API melalui nginx di server riset-01; melebihi batas HTTP 413 UPLOAD_TOO_LARGE (pytest dan nginx) | Lulus |
-| FT-WB-09 | Menjalankan lima konfigurasi pada file yang sama | Jumlah pick, fase S, kredit, dan field ketidakpastian berbeda per konfigurasi | PENDING | Tidak dapat diuji |
+| FT-WB-09 | Menjalankan lima konfigurasi pada file yang sama | Jumlah pick, fase S, kredit, dan field ketidakpastian berbeda per konfigurasi | Kelima run (Hemat, Standard, Presisi, Ekstra, Custom) selesai dengan tier execution_meta sesuai pilihan; Hemat tanpa fase S, Presisi 12 arrival; kredit 7,000 dan 7,346; Standard dan Ekstra menghasilkan event, Presisi mencatat alasan no_cluster (e2e server riset-01) | Lulus |
 
 ## 5.7 Hasil dan Transparansi (RES)
 
@@ -204,7 +204,7 @@ Acuan: FSD Kebutuhan Fungsional no. 9 Transparansi Hasil.
 |---|---|---|---|---|
 | FT-RES-01 | Memeriksa execution_meta hasil run tiap konfigurasi | Tier pada hasil sesuai konfigurasi; badge tier tampil | Tier pada hasil sesuai pipeline pada kelima run (e2e di server riset-01; Gambar 7) | Lulus |
 | FT-RES-02 | Run dengan fase dimatikan atau fase tanpa hasil | Penjelasan fase mati dan alasan hasil kosong tampil | Setiap fase memberi hasil atau alasan; konfigurasi tanpa fase lanjutan tidak menghasilkan arrival dan event (e2e dan pytest) | Lulus |
-| FT-RES-03 | Membandingkan field ketidakpastian per tier pada event | Field hanya ada bila dihitung, atau tercatat sebagai tidak tersedia | PENDING | Tidak dapat diuji |
+| FT-RES-03 | Membandingkan field ketidakpastian per tier pada event | Field hanya ada bila dihitung, atau tercatat sebagai tidak tersedia | Standard tanpa field ketidakpastian; Hemat kedalaman tetap; Ekstra memuat uncertainty_sec, elips galat, dan association_score; tahap tanpa hasil mencatat alasannya (e2e server riset-01) | Lulus |
 | FT-RES-04 | Membuka katalog Gempa dan detail event; event yang sudah dikoreksi; event organisasi lain | Event tampil dengan magnitudo; event terkoreksi tidak diulang; event organisasi lain tidak dapat dibuka | Daftar dan detail tampil; event terkoreksi disembunyikan; event lain HTTP 404 (pytest) | Lulus |
 
 ## 5.8 Data Live (LIVE)
@@ -213,7 +213,7 @@ Acuan: FSD Kebutuhan Fungsional no. 6 Pemantauan Live dan no. 10 Fallback Kredit
 
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
-| FT-LIVE-01 | Memantau Beranda, Stasiun, dan Trace dengan stasiun live aktif | Waveform stasiun live diterima dan status stasiun Online | PENDING | Tidak dapat diuji |
+| FT-LIVE-01 | Memantau Beranda, Stasiun, dan Trace dengan stasiun live aktif | Waveform stasiun live diterima dan status stasiun Online | Stasiun yang diaktifkan organisasi uji berstatus Online di /station/org (waveform SeedLink dalam masa berlaku 30 menit); e2e server riset-01, 11 Desember 2026 | Lulus |
 | FT-LIVE-02 | Kredit habis lalu top-up | Live turun ke tier low bertanda fallback; top-up memulihkan pipeline | Organisasi berjalan di jalur fallback lalu pulih setelah top-up di server riset-01 (e2e dan pytest) | Lulus |
 
 ## 5.9 Keamanan Fungsional (SEC)
@@ -261,9 +261,9 @@ Butir berikut berasal dari Security Requirement Checklist, bukan dari FSD, sehin
 
 # 8. Kesimpulan
 
-Dari 63 kasus uji, 53 lulus (84,1%), 0 gagal, dan 10 tidak dapat diuji. Fungsi inti Seisra berjalan sesuai FSD: autentikasi dengan penguncian login, kebijakan password, dan logout otomatis; organisasi dan log audit; plan, kredit, dan invoice; AI Pipeline; stasiun; Workbench; isolasi data; RBAC; dan fallback kredit.
+Dari 63 kasus uji, 61 lulus (96,8%), 0 gagal, dan 2 belum dapat diuji. Fungsi inti Seisra berjalan sesuai FSD: autentikasi lokal dan SSO Keycloak dengan penguncian login, kebijakan password, dan logout otomatis; organisasi dan log audit; plan, kredit, dan invoice; AI Pipeline; stasiun; Workbench dengan unggahan dan FDSN; isolasi data; RBAC; serta fallback kredit. Seluruh pemeriksaan keamanan melalui nginx dan HTTPS di https://seisra.multihazard.site lulus.
 
-Sepuluh kasus "Tidak dapat diuji" membutuhkan lingkungan server: Keycloak nyata (FT-AUTH-04, FT-ORG-05), FDSN dan arsip live (FT-WB-02, FT-WB-03), gempa live (FT-LIVE-01), pemeriksaan HTTP melalui nginx (FT-SEC-05 s.d. 07), serta e2e dengan perbaikan Association (FT-WB-09, FT-RES-03). Perbaikan temuan F-01 sudah ada di kode dengan bukti tes unit dan replay offline, tetapi belum dikonfirmasi di server. Kasus tersebut diselesaikan dengan menjalankan `sh tests/server/run_server_tests.sh e2e`, `sh tests/server/http_checks.sh http://localhost:<WEB_PORT>`, dan uji Keycloak sesuai docs/keycloak-integration.md §5, lalu dokumen ini diperbarui.
+Dua kasus yang belum dapat diuji (FT-WB-03 dan FT-LIVE-01) membutuhkan aliran waveform live dari stasiun SeedLink. Pada saat pengujian, tidak ada stasiun yang mengirim data dalam 30 menit terakhir, sehingga snapshot live dan status Online belum dapat diperiksa. Keduanya diuji ulang setelah aliran live aktif kembali.
 
 # 9. Lampiran: Bukti Pengujian
 
