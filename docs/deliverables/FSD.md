@@ -246,7 +246,7 @@ Role yang lebih tinggi mewarisi use case role di bawahnya (viewer â†’ operator â
 
 Basis data: MongoDB 4.4, database `sispro-tews`. Uang disimpan sebagai integer Rupiah, kredit sebagai integer mili-kredit, waktu dalam UTC.
 
-Diagram di atas menggambarkan koleksi inti dan relasinya; koleksi pendukung (nomor 16, 17, 19 dan `quotes`) tidak digambar.
+Diagram di atas menggambarkan koleksi inti dan relasinya; koleksi pendukung (nomor 11, 12, 13, 16, 17, 19, serta `quotes` dan `uploads`) tidak digambar agar diagram mudah dibaca.
 
 | No | Koleksi | Keterangan |
 |---|---|---|
