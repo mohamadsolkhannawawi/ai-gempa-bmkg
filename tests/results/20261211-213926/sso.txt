@@ -1,0 +1,44 @@
+starting the SSO test stack (project seisra-sso) ...
+ Container seisra-sso-mail-sso-1  Creating
+ Container seisra-sso-kc-sso-1  Creating
+ Container seisra-sso-mail-sso-1  Created
+ Container seisra-sso-kc-sso-1  Created
+ Container seisra-sso-api-sso-1  Creating
+ Container seisra-sso-api-sso-1  Created
+ Container seisra-sso-mail-sso-1  Starting
+ Container seisra-sso-kc-sso-1  Starting
+ Container seisra-sso-mail-sso-1  Started
+ Container seisra-sso-kc-sso-1  Started
+ Container seisra-sso-api-sso-1  Starting
+ Container seisra-sso-api-sso-1  Started
+ seisra-sso-api-sso-1 copy tests/server/sso/sso_check.py to seisra-sso-api-sso-1:/app/sso_check.py Copying
+ seisra-sso-api-sso-1 copy tests/server/sso/sso_check.py to seisra-sso-api-sso-1:/app/sso_check.py Copied
+PASS FT-AUTH-04 API runs in SSO mode (/auth/config provider oidc)
+PASS FT-AUTH-04 kc_superadmin logs in on the Keycloak page (Authorization Code + PKCE)
+PASS FT-AUTH-04 kc_superadmin opens Seisra as superadmin
+PASS FT-AUTH-04 kc_org_admin logs in on the Keycloak page (Authorization Code + PKCE)
+PASS FT-AUTH-04 kc_org_admin opens Seisra as org_admin of bmkg-demo
+PASS FT-AUTH-04 kc_operator logs in on the Keycloak page (Authorization Code + PKCE)
+PASS FT-AUTH-04 kc_operator opens Seisra as operator of bmkg-demo
+PASS FT-AUTH-04 kc_viewer logs in on the Keycloak page (Authorization Code + PKCE)
+PASS FT-AUTH-04 kc_viewer opens Seisra as viewer of bmkg-demo
+PASS FT-AUTH-04 wrong password is refused by Keycloak
+PASS FT-AUTH-04 SSO viewer cannot change the pipeline (403)
+PASS FT-AUTH-04 token from another realm/client is refused (401)
+PASS FT-ORG-05 invite creates the account (HTTP 200)
+PASS FT-ORG-05 invited user exists in Keycloak
+PASS FT-ORG-05 invited user is in group /orgs/bmkg-demo with role operator
+PASS FT-ORG-05 activation email sent (Keycloak -> SMTP)
+PASS FT-ORG-05 invited member logs in as operator
+PASS FT-ORG-05 role change in Seisra applies in Keycloak
+PASS FT-ORG-05 next login carries the new role (viewer)
+PASS FT-ORG-05 deactivating in Seisra disables the Keycloak user
+PASS FT-ORG-05 deactivated member can no longer log in
+PASS FT-AUTH-05 Keycloak account without a Seisra role is refused (403 NO_ROLE)
+
+22 passed, 0 failed
+/seisra-sso-api-sso-1 status=running exit=0 oom=false error=
+/seisra-sso-kc-sso-1 status=running exit=0 oom=false error=
+/seisra-sso-mail-sso-1 status=running exit=0 oom=false error=
+test database seisra-sso-test dropped
+SSO test stack removed

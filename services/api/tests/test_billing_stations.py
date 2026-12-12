@@ -140,3 +140,19 @@ def test_connection_test_blocks_internal_hosts(client):
     res = client.post("/api/v1/station/test-connection",
                       json={"network": "IA", "code": "X", "server_fdsn": "http://127.0.0.1:8080"}, headers=admin).json()["data"]
     assert res["fdsn"] == "error" and "internal" in res["fdsn_message"]
+
+
+def test_member_station_list_and_profile_follow_the_organization(client):
+    """Audit UI #6/#4: the Stasiun and Trace pages list the organization's enabled stations."""
+    org = make_org("Live")
+    admin = member(client, org, "adm", "org_admin")
+    viewer = member(client, org, "vw", "viewer")
+    ids = [station(f"L{i}") for i in range(3)]
+    for sid in ids[:2]:
+        client.put(f"/api/v1/station/org/{sid}", json={"enabled": True}, headers=admin)
+    listed = client.get("/api/v1/station/getall", headers=viewer).json()["data"]
+    assert sorted(s["code"] for s in listed["stations"]) == ["L0", "L1"] and listed["total"] == 2
+    me = client.get("/api/v1/user/me", headers=viewer).json()["data"]
+    assert sorted(me["stations"]) == sorted(str(i) for i in ids[:2])
+    client.put(f"/api/v1/station/org/{ids[0]}", json={"enabled": False}, headers=admin)
+    assert [s["code"] for s in client.get("/api/v1/station/getall", headers=viewer).json()["data"]["stations"]] == ["L1"]

@@ -287,8 +287,18 @@ async def station_get_waveform_stats_service(db, station_id):
     return get_response(False, "cannot get station waveform detail", None)
 
 
+def _my_station_ids(db, current_user):
+    """The organization's enabled stations (not the legacy per-user list, which is empty for
+    organization members and left the Stasiun page at 0 of 0)."""
+    from services.org_service import org_station_ids
+
+    if current_user.get("org_id") is None:  # account from before organizations (F1): its own list
+        return current_user.get("stations") or []
+    return org_station_ids(db, current_user["org_id"])
+
+
 def station_get_all_service(db: database.Database, current_user, page: int | None, limit: int | None, keyword: str | None):
-    station_ids = None if current_user["role"] == "superadmin" else current_user["stations"]
+    station_ids = None if current_user["role"] == "superadmin" else _my_station_ids(db, current_user)
     station_datas, total = station_find_all_repository(db, page, limit, keyword, station_ids)
 
     if station_datas != None:
@@ -322,7 +332,7 @@ def station_get_all_by_status_service(db, station_status, current_user):
             return get_response(True, "get station all success", datas)
 
     else:
-        station_ids = current_user["stations"]
+        station_ids = _my_station_ids(db, current_user)
 
         station_datas = []
 

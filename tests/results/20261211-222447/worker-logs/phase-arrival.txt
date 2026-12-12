@@ -1,0 +1,304 @@
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c780a6ada76d08561dae9: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c780bbd3d867f925b237a: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f41cf25dd4ae019c pick 6b1c7841ae4e2cac82ac92c9: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f41cf25dd4ae019c pick 6b1c7841bd3d867f925b237b: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f41cf25dd4ae019c pick 6b1c7842bd3d867f925b237c: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f41cf25dd4ae019c pick 6b1c7842bd3d867f925b237d: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f41cf25dd4ae019c pick 6b1c784c6ada76d08561daea: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f41cf25dd4ae019c pick 6b1c7853ae4e2cac82ac92ca: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f41cf25dd4ae019c pick 6b1c7854ae4e2cac82ac92cb: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78666ada76d08561daeb: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78726ada76d08561daec: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78bdbd3d867f925b237f: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78bdae4e2cac82ac92cc: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78bcc893e08e49f5b344: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78b9bd3d867f925b237e: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78c1bd3d867f925b2380: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78c16ada76d08561daed: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78ddc893e08e49f5b345: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78e3ae4e2cac82ac92cd: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78e76ada76d08561daee: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78e6ae4e2cac82ac92ce: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78eb6ada76d08561daef: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78eec893e08e49f5b346: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78ebbd3d867f925b2381: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78f66ada76d08561daf0: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78fbc893e08e49f5b347: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c78fcc893e08e49f5b348: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79326ada76d08561daf2: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7932bd3d867f925b2383: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7931ae4e2cac82ac92cf: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79316ada76d08561daf1: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7931c893e08e49f5b349: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79326ada76d08561daf3: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7932ae4e2cac82ac92d0: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7931c893e08e49f5b34a: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7931bd3d867f925b2382: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7932bd3d867f925b2385: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7932bd3d867f925b2384: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7933ae4e2cac82ac92d2: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7932ae4e2cac82ac92d1: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79376ada76d08561daf4: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7937ae4e2cac82ac92d3: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793ac893e08e49f5b34b: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793abd3d867f925b2387: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793abd3d867f925b2386: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793bbd3d867f925b2389: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793bbd3d867f925b238a: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793b6ada76d08561daf5: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793abd3d867f925b2388: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793bae4e2cac82ac92d4: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793cbd3d867f925b238b: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c793dbd3d867f925b238c: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7940ae4e2cac82ac92d5: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:29:39.526459
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:29:47.237570
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:29:57.822247
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:30:07.562386
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:30:17.710158
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7965bd3d867f925b2391: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7966bd3d867f925b2392: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79676ada76d08561db00: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7967bd3d867f925b2393: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c794dbd3d867f925b238d: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7940ae4e2cac82ac92d6: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:30:29.450168
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c794e6ada76d08561daf7: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c795b6ada76d08561dafe: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:30:42.471966
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7968ae4e2cac82ac92da: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c795b6ada76d08561daff: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:30:59.004293
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:31:30.070278
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:32:26.594525
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7958bd3d867f925b238f: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7957ae4e2cac82ac92d9: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c795bc893e08e49f5b34f: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:33:31.911906
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:34:37.337988
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:35:42.822518
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7966bd3d867f925b2392: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79676ada76d08561db00: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7967bd3d867f925b2393: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7965bd3d867f925b2391: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:36:48.269402
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:37:53.673618
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:38:59.181726
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:40:04.440284
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b32bd3d867f925b239c: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b30ae4e2cac82ac92de: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b31c893e08e49f5b356: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b316ada76d08561db04: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7965bd3d867f925b2391: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7966bd3d867f925b2392: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] Kafka kafka:9092, topic arrival_waveform -> arrival_pick
+phase-arrival-1  | [PhaseArrival] Starting at 2026-12-11 22:41:09.791664
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a66bd3d867f925b239a: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a66bd3d867f925b239b: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7968ae4e2cac82ac92da: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b51ae4e2cac82ac92df: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b526ada76d08561db06: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b4ebd3d867f925b239d: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c794dbd3d867f925b238d: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c795b6ada76d08561daff: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b55ae4e2cac82ac92e0: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b54c893e08e49f5b357: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c794e6ada76d08561daf7: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c795b6ada76d08561dafe: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b556ada76d08561db07: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7ba5c893e08e49f5b359: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7ba56ada76d08561db09: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a5cbd3d867f925b2399: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a5cae4e2cac82ac92dd: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a0cc893e08e49f5b352: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b636ada76d08561db08: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b04c893e08e49f5b355: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c799a6ada76d08561db02: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c79f9c893e08e49f5b350: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a0cc893e08e49f5b351: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b3d6ada76d08561db05: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7af0c893e08e49f5b354: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7bc1c893e08e49f5b35a: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7b7ebd3d867f925b239e: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7b7ebd3d867f925b239f: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7b80c893e08e49f5b358: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7b80ae4e2cac82ac92e1: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a7f6ada76d08561db03: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a7fc893e08e49f5b353: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a3bbd3d867f925b2397: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a45bd3d867f925b2398: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a40ae4e2cac82ac92dc: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b32bd3d867f925b239c: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b30ae4e2cac82ac92de: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b31c893e08e49f5b356: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b316ada76d08561db04: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a66bd3d867f925b239a: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a66bd3d867f925b239b: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7968ae4e2cac82ac92da: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b51ae4e2cac82ac92df: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b526ada76d08561db06: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c794dbd3d867f925b238d: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b4ebd3d867f925b239d: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c795b6ada76d08561daff: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b55ae4e2cac82ac92e0: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b54c893e08e49f5b357: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c794e6ada76d08561daf7: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c795b6ada76d08561dafe: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b556ada76d08561db07: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7ba5c893e08e49f5b359: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7ba56ada76d08561db09: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a5cbd3d867f925b2399: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a5cae4e2cac82ac92dd: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a0cc893e08e49f5b352: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b636ada76d08561db08: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c799a6ada76d08561db02: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c79f9c893e08e49f5b350: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b04c893e08e49f5b355: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a0cc893e08e49f5b351: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7b3d6ada76d08561db05: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7af0c893e08e49f5b354: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7bc1c893e08e49f5b35a: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7b7ebd3d867f925b239e: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7b7ebd3d867f925b239f: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7b80c893e08e49f5b358: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f2704b3fafa37c73 pick 6b1c7b80ae4e2cac82ac92e1: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a7f6ada76d08561db03: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_f74418d7e8734c77 pick 6b1c7a7fc893e08e49f5b353: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a3bbd3d867f925b2397: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a45bd3d867f925b2398: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7a40ae4e2cac82ac92dc: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7c0cbd3d867f925b23a0: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7965bd3d867f925b2391: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7966bd3d867f925b2392: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7984ae4e2cac82ac92db: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7998bd3d867f925b2396: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79676ada76d08561db00: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7967bd3d867f925b2393: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7958bd3d867f925b238f: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7957ae4e2cac82ac92d9: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c795bc893e08e49f5b34f: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c795abd3d867f925b2390: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7950c893e08e49f5b34c: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79526ada76d08561daf8: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79566ada76d08561dafc: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7957ae4e2cac82ac92d8: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79556ada76d08561dafb: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7956ae4e2cac82ac92d7: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c796ebd3d867f925b2394: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7957c893e08e49f5b34e: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c796ebd3d867f925b2395: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79546ada76d08561dafa: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7956c893e08e49f5b34d: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79546ada76d08561daf9: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79576ada76d08561dafd: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c79906ada76d08561db01: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_8ac50b361092b91e pick 6b1c7955bd3d867f925b238e: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7c59c893e08e49f5b35b: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7cbc6ada76d08561db0f: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7cb3c893e08e49f5b366: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7cbc6ada76d08561db0e: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7ccdae4e2cac82ac92ef: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7ccdae4e2cac82ac92ee: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7d466ada76d08561db12: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7d5a6ada76d08561db13: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7d82ae4e2cac82ac92f3: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7db5ae4e2cac82ac92f5: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7db4bd3d867f925b23b3: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7db5ae4e2cac82ac92f4: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7db5c893e08e49f5b36a: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7db4bd3d867f925b23b4: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7db5ae4e2cac82ac92f6: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7dc6bd3d867f925b23b5: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7dc7bd3d867f925b23b6: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7dffae4e2cac82ac92f8: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7dfec893e08e49f5b36b: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7dffae4e2cac82ac92f7: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7e00c893e08e49f5b36c: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7e00c893e08e49f5b36d: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_1899944ef01dda0f pick 6b1c7e006ada76d08561db14: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7e4abd3d867f925b23b7: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7e72ae4e2cac82ac92f9: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7e8e6ada76d08561db15: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7e8ac893e08e49f5b36e: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7e9d6ada76d08561db19: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7e9a6ada76d08561db18: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7e966ada76d08561db17: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7e926ada76d08561db16: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7ea3c893e08e49f5b36f: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: All three data arrays must have the same length.
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7ed66ada76d08561db1a: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1c7f12ae4e2cac82ac92fa: ['P', 'S']

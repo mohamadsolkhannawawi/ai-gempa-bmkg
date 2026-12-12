@@ -70,15 +70,56 @@ def pending_key(scope, station_key):
     return f"pa:pending:{scope}:{station_key}"
 
 
+# ObsPy's C AR picker corrupts the heap on some live windows (a strong onset or spike close to the
+# window end): "double free or corruption", the process aborts with exit 134 and restarts in a loop.
+# It therefore runs in a child process; a crash there costs only that band, not the worker.
+AR_PICK_TIMEOUT_SEC = 30
+
+
+def isolated_ar_pick(*args):
+    """ar_pick(*args, s_pick=True) in a forked child; RuntimeError when the child dies."""
+    read_fd, write_fd = os.pipe()
+    pid = os.fork()
+    if pid == 0:  # child: compute, send two floats, leave without running any parent cleanup
+        status = 1
+        try:
+            os.close(read_fd)
+            p, s = ar_pick(*args, s_pick=True)
+            os.write(write_fd, json.dumps([float(p), float(s)]).encode())
+            status = 0
+        finally:
+            os._exit(status)
+    os.close(write_fd)
+    chunks, deadline = [], time.monotonic() + AR_PICK_TIMEOUT_SEC
+    with os.fdopen(read_fd, "rb") as pipe:
+        while time.monotonic() < deadline:
+            done, status = os.waitpid(pid, os.WNOHANG)
+            if done:
+                chunks.append(pipe.read())
+                break
+            time.sleep(0.005)
+        else:
+            os.kill(pid, 9)
+            os.waitpid(pid, 0)
+            raise RuntimeError("AR picker timed out on this window")
+    if status != 0 or not chunks[0]:
+        raise RuntimeError(f"AR picker aborted on this window (wait status {status})")
+    p, s = json.loads(chunks[0])
+    return p, s
+
+
 def pick_times(window, params, t0):
     """(P, S, dP, dS) as UTCDateTime / seconds from the AR picker; None where not computed."""
     bands = params.get("bands") or [[params["f1"], params["f2"]]]
+    # live buffers fill per component; ar_pick needs three traces of the same length
+    n = min(len(window[c]) for c in ("Z", "N", "E"))
+    z, north, east = (np.ascontiguousarray(window[c][:n], dtype=np.float32) for c in ("Z", "N", "E"))
     p_values, s_values = [], []
     for f1, f2 in bands:
         try:
-            p, s = ar_pick(window["Z"], window["N"], window["E"], SAMPLE_RATE, f1, f2,
-                           params["lta_p"], params["sta_p"], params["lta_s"], params["sta_s"],
-                           params["m_p"], params["m_s"], params["l_p"], params["l_s"], s_pick=True)
+            p, s = isolated_ar_pick(z, north, east, SAMPLE_RATE, f1, f2,
+                                    params["lta_p"], params["sta_p"], params["lta_s"], params["sta_s"],
+                                    params["m_p"], params["m_s"], params["l_p"], params["l_s"])
         except Exception as exc:  # flat or too short data: this band gives nothing
             print(f"[PhaseArrival] ar_pick failed for band {f1}-{f2}: {exc}")
             continue
