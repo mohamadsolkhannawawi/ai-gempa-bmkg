@@ -11,6 +11,7 @@ from docx.table import Table
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import IMG, OUT, front_matter  # noqa: E402
+from docxfill import italicize_foreign  # noqa: E402
 from docxfill import (Body, copy_range, fill_paragraphs, fill_table, inline_tables, open_template, set_picture,  # noqa: E402
                       set_text, update_fields_on_open)
 from mdsrc import Draft, plain  # noqa: E402
@@ -228,6 +229,7 @@ def build(out):
                 x._element.getparent().remove(x._element)
 
     inline_tables(doc)
+    italicize_foreign(doc)
     update_fields_on_open(doc)
     doc.save(out)
     return out

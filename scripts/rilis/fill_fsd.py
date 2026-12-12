@@ -9,6 +9,7 @@ from docx.text.paragraph import Paragraph
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import IMG, OUT, front_matter  # noqa: E402
+from docxfill import italicize_foreign  # noqa: E402
 from docxfill import Body, fill_paragraphs, inline_tables, fill_table, open_template, set_picture, set_text, update_fields_on_open  # noqa: E402
 from mdsrc import Draft, plain  # noqa: E402
 
@@ -195,6 +196,7 @@ def build(out):
     fill_table(body.table_after("Security"), [[n, plain(f), plain(a), plain(k)] for n, f, a, k in sec])
 
     inline_tables(doc)
+    italicize_foreign(doc)
     update_fields_on_open(doc)
     doc.save(out)
     return out
