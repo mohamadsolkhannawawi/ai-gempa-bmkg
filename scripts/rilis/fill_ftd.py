@@ -15,6 +15,7 @@ from docx.text.paragraph import Paragraph
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import IMG, OUT, front_matter, meta  # noqa: E402
+from docxfill import italicize_foreign  # noqa: E402
 from docxfill import (Body, add_after, copy_range, fill_table, inline_tables, open_template, set_picture,  # noqa: E402
                       set_text, update_fields_on_open)
 from mdsrc import Draft, plain  # noqa: E402
@@ -190,6 +191,7 @@ def build(out):
         set_text(caption, text)
 
     inline_tables(doc)
+    italicize_foreign(doc)
     update_fields_on_open(doc)
     doc.save(out)
     print(f"saved {out}: {tot[0]} TC, {tot[1]} lulus, {tot[2]} gagal, {tot[3]} tidak dapat diuji")
