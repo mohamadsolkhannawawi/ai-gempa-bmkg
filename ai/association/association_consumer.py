@@ -232,7 +232,9 @@ def dbscan_traveltime(ctx, params, candidates):
         return []
     near = [p for p in candidates if distance_km(source, p['coords']) <= params['max_distance_km']]
     origins = np.array([[p['t'] - distance_km(source, p['coords']) / params['vp_km_s']] for p in near])
-    labels = DBSCAN(eps=params['eps_sec'], min_samples=params['min_stations']).fit_predict(origins)
+    # DBSCAN sees the estimates relative to the earliest: raw epoch seconds (~1.5e9) lose the
+    # sub-second spread to rounding in sklearn's distance (x^2 + y^2 - 2xy) and nothing clusters
+    labels = DBSCAN(eps=params['eps_sec'], min_samples=params['min_stations']).fit_predict(origins - origins.min())
     clusters = []
     for label in sorted(set(labels) - {-1}):
         members = [p for p, l in zip(near, labels) if l == label]

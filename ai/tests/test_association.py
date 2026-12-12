@@ -120,3 +120,28 @@ def test_high_finds_the_source_of_a_regional_event(association, order):
 
 def test_association_disabled_does_nothing():
     assert assoc.consume_pick(pick_message(ctx(p_pick="medium"), "AAA", 10)) == []
+
+
+PALU = {"BKB": (-1.1073, 116.9048), "LUWI": (-1.0418, 122.7717), "TOLI2": (1.11119, 120.78174)}
+PALU_IDS = {code: str(ObjectId()) for code in PALU}
+PALU_ORIGIN = UTCDateTime("2018-09-28T10:02:45.25Z")
+PALU_TRAVEL = {"TOLI2": 27.90, "LUWI": 46.78, "BKB": 47.23}  # iasp91 P times of the Palu 2018 sample
+
+
+@pytest.mark.parametrize("association", ["high", "extra_high"])
+@pytest.mark.parametrize("delay", [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0])
+def test_high_clusters_real_epoch_picks_whatever_their_delay(association, delay):
+    # The origin estimates sit ~1.5e9 s from zero. DBSCAN on those raw values lost the 0.2 s spread
+    # to rounding in sklearn's distance (x^2 + y^2 - 2xy), so Presisi missed the Palu sample whenever
+    # the picker's delay happened to hit it. A picker delay shifts every origin alike and must not matter.
+    for code, (lat, lon) in PALU.items():
+        assoc.db.station.update_one({"network": "GE", "code": code}, {"$set": {"latitude": lat, "longitude": lon}}, upsert=True)
+    the_ctx = ctx(p_pick="high", association=association, lane=f"lane-palu-{association}-{delay}")
+    before = len(sent_clusters())
+    for code in ("TOLI2", "LUWI", "BKB"):
+        assoc.consume_pick({"station_id": PALU_IDS[code], "network": "GE", "station": code, "pipeline_ctx": the_ctx,
+                            "picks": [{"_id": str(ObjectId()), "timestamp": str(PALU_ORIGIN + PALU_TRAVEL[code] + delay),
+                                       "window": {"Z": [0.0] * 160}}]})
+    clusters = sent_clusters()[before:]
+    assert len(clusters) == 1 and clusters[0]["n_stations"] == 3
+    assert abs(UTCDateTime(clusters[0]["origin_time"][0]) - (PALU_ORIGIN + delay)) < 5.0
