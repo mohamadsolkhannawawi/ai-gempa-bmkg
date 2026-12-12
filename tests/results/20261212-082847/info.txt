@@ -1,0 +1,46 @@
+commit: 9f1c204dc11944167138076512d0c82dc1f4ccaf (2026-12-12 06:16:33 +0000)
+branch: main
+local changes: 53 file(s)
+time (UTC): 2026-12-12T08:28:47Z
+CPU cores: 16
+memory: Mem:           125Gi        12Gi        92Gi        27Mi        20Gi       111Gi
+disk: /dev/sda2       1,8T  275G  1,5T  16% /
+Docker version 29.10.1, build c48360f
+Docker Compose version v2.29.2
+web: http://localhost:38006
+
+services:
+api	Up 4 hours (healthy)	seisra-api
+archiver	Up 4 hours	seisra-archiver
+archiver	Up 4 hours	seisra-archiver
+archiver	Up 4 hours	seisra-archiver
+association	Up Less than a second	seisra-association
+fdsn-api	Up 4 hours	seisra-fdsn-api
+fdsn	Up 4 hours	seisra-fdsn
+flusher	Up 4 hours	seisra-flusher
+jobs	Up 4 hours (healthy)	seisra-jobs
+kafka	Up 4 hours (healthy)	apache/kafka:3.7.1
+locmag	Up 4 hours	seisra-locmag
+mongodb	Up 4 hours (healthy)	mongo:4.4
+phase-arrival	Up 4 hours	seisra-phase-arrival
+p-pick-consumer	Up 4 hours	seisra-p-pick-consumer
+p-pick-consumer	Up 4 hours	seisra-p-pick-consumer
+p-pick-consumer	Up 4 hours	seisra-p-pick-consumer
+p-pick-consumer	Up 4 hours	seisra-p-pick-consumer
+p-pick-lb	Up 4 hours	seisra-p-pick-lb
+p-pick	Up 4 hours	seisra-p-pick
+p-pick	Up 4 hours	seisra-p-pick
+p-pick	Up 4 hours	seisra-p-pick
+p-pick	Up 4 hours	seisra-p-pick
+public-api	Up 4 hours	seisra-public-api
+record-stream	Up 4 hours	seisra-record-stream
+redis-ai	Up 4 hours (healthy)	redis:7.2.5-alpine
+redis	Up 4 hours (healthy)	redis:7.2.5-alpine
+runner	Up 4 hours	seisra-runner
+seedlink	Up 4 hours	seisra-seedlink
+seedlink	Up 4 hours	seisra-seedlink
+web	Up 4 hours	seisra-web
+ws-general	Up 4 hours	seisra-ws-general
+ws-waveform	Up 4 hours	seisra-ws-waveform
+
+images built at:
