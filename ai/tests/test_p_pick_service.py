@@ -1,6 +1,8 @@
 from unittest import mock
 
 import fakeredis
+import mongomock
+from bson import ObjectId
 import numpy as np
 from obspy import UTCDateTime
 
@@ -16,6 +18,42 @@ PICK = UTCDateTime("2026-12-04T01:00:10")
 class DonePool:
     def apply_async(self, func, args):
         return mock.Mock(get=lambda timeout=None: 0)
+
+
+def test_waveform_does_not_force_full_gc_for_every_message(monkeypatch):
+    import gc
+
+    monkeypatch.setattr(pick_service, "station_col", mock.Mock())
+    monkeypatch.setattr(pick_service, "buffer", mock.Mock())
+    # A Workbench run with an external pick still buffers every component.
+    data = dict(network="AU", station="DRS", channel="BHZ", location="00", starttime=str(PICK),
+                endtime=str(PICK + 4.95), npts=100, sampling_rate=20, delta=0.05, waveform=list(range(100)),
+                pipeline_ctx={"source": "sandbox", "org_ids": [str(ObjectId())], "run_id": "run_gctest",
+                              "stages": ["phase_arrival"]})
+    with mock.patch.object(gc, "collect") as collect:
+        assert pick_service.task(data) == 0
+        collect.assert_not_called()
+    pick_service.buffer.append.assert_called_once()
+
+
+def test_station_ids_are_scoped_to_run_or_live_lane(monkeypatch):
+    collection = mongomock.MongoClient().test.station
+    monkeypatch.setattr(pick_service, "station_col", collection)
+    org, other = ObjectId(), ObjectId()
+    foreign, shared, own = collection.insert_many([
+        {"network": "GE", "code": "BKB", "owner_org_id": owner} for owner in (other, None, org)
+    ]).inserted_ids
+    directory = mock.Mock()
+    directory.lanes.return_value = [{"stations": [shared]}]
+    monkeypatch.setattr(pick_service, "lanes", directory)
+    data = {"network": "GE", "station": "BKB"}
+    assert pick_service.waveform_station(data)["_id"] == shared
+    data["pipeline_ctx"] = {"source": "sandbox", "org_ids": [str(org)]}
+    assert pick_service.waveform_station(data)["_id"] == own
+    data["station_id"] = str(shared)
+    assert pick_service.waveform_station(data)["_id"] == shared
+    data["station_id"] = str(foreign)
+    assert pick_service.waveform_station(data) is None
 
 
 def test_predict_reports_success_for_every_request(monkeypatch):
@@ -34,6 +72,27 @@ def filled_buffer(components="ZNE"):
         samples[300:] += 30 * np.sin(np.arange(300) / 2)  # onset 15 s after the buffer start
         buffer.append("live", "IA.AAA", comp, PICK - 15, samples.tolist())
     return buffer
+
+
+def test_rolling_pick_window_skips_duplicates_and_expires_old_packets():
+    from obspy import Trace
+
+    client = fakeredis.FakeRedis()
+    key = "test:ai_pick_AU.DRS.00.BHZ"
+
+    def send(t):
+        trace = Trace(np.zeros(100), header=dict(network="AU", station="DRS", location="00",
+                                               channel="BHZ", starttime=t, sampling_rate=20))
+        return pick_service.single_channel_processing(trace, 200, 100, 2, client, prefix="test:")
+
+    send(PICK)
+    assert send(PICK) == ({}, [])
+    assert client.xlen(key) == 1
+    send(PICK + 5)
+    send(PICK + 10)
+    assert client.xlen(key) == 3
+    send(PICK + 700)
+    assert client.xlen(key) == 1
 
 
 class FakeModel:

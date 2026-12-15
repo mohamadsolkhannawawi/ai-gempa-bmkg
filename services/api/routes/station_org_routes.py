@@ -31,6 +31,13 @@ router = APIRouter(prefix="/api/v1/station", tags=["station"])
 
 MAX_IMPORT_ROWS = 500
 CONNECT_TIMEOUT = 5
+# Resolve catalog aliases before checking the destination host. The runner
+# accepts these same providers, with GFZ handled by ObsPy directly.
+FDSN_CATALOG_URLS = {
+    "EARTHSCOPE": "https://service.earthscope.org",
+    "AUSPASS": "http://auspass.edu.au",
+    "GFZ": "https://geofon.gfz.de",
+}
 FIELDS = ("name", "code", "network", "location", "channel", "latitude", "longitude", "elevation",
           "server_seedlink", "server_fdsn")
 
@@ -329,6 +336,7 @@ def _test_seedlink(server, network, code):
 
 
 def _test_fdsn(server, network, code):
+    server = FDSN_CATALOG_URLS.get(server.upper(), server)
     url = server if "://" in server else f"http://{server}"
     _public_host(urlparse(url).hostname or "")
     from obspy.clients.fdsn import Client

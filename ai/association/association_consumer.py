@@ -62,18 +62,21 @@ producer = KafkaProducer(bootstrap_servers=[f"{KAFKA_HOST}:{KAFKA_PORT}"])
 mongodb_client = pymongo.MongoClient(host=MONGO_HOST, port=int(MONGO_PORT), directConnection=True)
 db = mongodb_client[DB_NAME]
 cluster_col = db['cluster']
-_stations = {}
 _no_coords_logged = set()
 _heartbeat = {}
 HEARTBEAT_SEC = 60
 
 
-def station_coords(network, code):
-    key = (network, code)
-    if key not in _stations:
-        doc = db['station'].find_one({'network': network, 'code': code}, {'latitude': 1, 'longitude': 1})
-        _stations[key] = (doc['latitude'], doc['longitude']) if doc and doc.get('latitude') is not None else None
-    return _stations[key]
+def resolve_station(ctx, pick):
+    """Read current, visible metadata. Only legacy picks can omit the station ID."""
+    query = {'network': pick['network'], 'code': pick['station'],
+             'owner_org_id': {'$in': [None, *result_fields(ctx)['org_ids']]}}
+    station_id = pick.get('station_id')
+    if station_id is not None:
+        if not ObjectId.is_valid(station_id):
+            return None
+        query['_id'] = ObjectId(station_id)
+    return db['station'].find_one(query, {'latitude': 1, 'longitude': 1})
 
 
 def distance_km(a, b):
@@ -261,8 +264,13 @@ def consume_pick(data):
     if not ctx or not enabled(ctx, 'association'):
         return []
     params = stage_params(ctx, 'association')
-    coords = station_coords(data['network'], data['station'])
-    picks = [{**p, 'station_id': data['station_id'], 'network': data['network'], 'station': data['station'],
+    station = resolve_station(ctx, data)
+    if station is None:
+        return []
+    coords = (station.get('latitude'), station.get('longitude'))
+    if None in coords:
+        coords = None
+    picks = [{**p, 'station_id': str(station['_id']), 'network': data['network'], 'station': data['station'],
               'coords': coords, 't': UTCDateTime(p['timestamp']).timestamp} for p in data['picks']]
     if params['algorithm'] == 'per_pick' or coords is None:
         # one-station clusters; a station without coordinates cannot join a multi-station one

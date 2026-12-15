@@ -38,6 +38,12 @@ QUIET_SEC = 30
 P_PICK_GROUP = os.getenv("p_pick_consumer_group", "seisra-p-pick-consumer")
 ARCHIVE = os.getenv("ARCHIVE_DIR", "/archive")
 FDSN_LOCAL = os.getenv("FDSN_LOCAL_URL", "http://fdsn-api:8002")
+# ObsPy 1.4.0 predates the EarthScope alias. Keep these catalog roots in sync
+# with the API station probe. GFZ still works through ObsPy's built-in mapping.
+FDSN_CATALOG_URLS = {
+    "EARTHSCOPE": "https://service.earthscope.org",
+    "AUSPASS": "http://auspass.edu.au",
+}
 SAMPLE_RATE = 20
 WINDOW = 160
 BEFORE_SEC = 5
@@ -53,6 +59,8 @@ def fdsn_base(value):
     value = (value or "").strip()
     if not value:
         return None
+    if value.upper() in FDSN_CATALOG_URLS:
+        return FDSN_CATALOG_URLS[value.upper()]
     if "://" in value or value.replace("-", "").replace("_", "").isalnum():
         return value
     return f"http://{value}"
@@ -84,6 +92,35 @@ def context(run) -> dict:
 # ------------------------------------------------------------------ sources
 
 
+def fdsn_instruments(stream):
+    """Keep one location and band per station for the component-keyed AI buffers."""
+    stream.merge(method=-1)  # keep missing samples as gaps
+    stations = {}
+    for trace in stream:
+        s = trace.stats
+        if s.npts < 2 or s.channel[-1:] not in ("Z", "N", "E", "1", "2"):
+            continue
+        groups = stations.setdefault((s.network, s.station), {})
+        groups.setdefault((s.location, s.channel[:2]), []).append(trace)
+
+    def rank(item):
+        (location, band), traces = item
+        seconds = {}
+        for trace in traces:
+            component = trace.stats.channel[-1]
+            seconds[component] = seconds.get(component, 0) + (trace.stats.endtime - trace.stats.starttime)
+        # Prefer a full ZNE set, then the longest coverage. Never rename 1/2 to N/E.
+        complete = all(c in seconds for c in "ZNE")
+        duration = min(seconds[c] for c in "ZNE") if complete else seconds.get("Z", 0)
+        return (not complete, "Z" not in seconds, -duration, CHANNEL_PREFIXES.index(band), location)
+
+    selected = Stream()
+    for groups in stations.values():
+        _, traces = min(groups.items(), key=rank)
+        selected += Stream(traces)
+    return selected
+
+
 def load_stream(run) -> Stream:
     inputs = run["inputs"]
     if run["source_type"] == "upload":
@@ -94,6 +131,7 @@ def load_stream(run) -> Stream:
         upsert_uploaded_stations(run)
     elif run["source_type"] == "fdsn":
         from obspy.clients.fdsn import Client
+        from obspy.clients.fdsn.header import FDSNNoDataException
 
         stream = Stream()
         start, end = UTCDateTime(inputs["start"]), UTCDateTime(inputs["end"])
@@ -101,7 +139,12 @@ def load_stream(run) -> Stream:
             url = fdsn_base(FDSN_LOCAL if inputs.get("server", "local") == "local" else station.get("server_fdsn"))
             if not url:
                 continue
-            stream += Client(url, timeout=30).get_waveforms(station["network"], station["code"], "*", "?H?", start, end)
+            client = Client(url, timeout=30)
+            try:
+                stream += client.get_waveforms(station["network"], station["code"], "*", "?H?", start, end)
+            except FDSNNoDataException:
+                # Availability differs per station. Other service errors must still fail the run.
+                continue
     else:  # snapshot: the last N archived minutes from the SDS archive written by the archiver
         from obspy.clients.filesystem.sds import Client
 
@@ -119,6 +162,11 @@ def load_stream(run) -> Stream:
             db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.window": window}})
         return stream
     stream = Stream([t for t in stream if t.stats.channel.upper().startswith(CHANNEL_PREFIXES)])
+    if run["source_type"] == "fdsn":
+        stream = fdsn_instruments(stream)
+        if not stream:
+            raise ValueError("Tidak ada data FDSN BH*/HH*/SH* untuk stasiun dan rentang waktu yang dipilih.")
+        return stream
     stream.merge(method=1, fill_value="interpolate")
     return stream
 
@@ -186,8 +234,11 @@ def chunks(stream):
     for trace in stream:
         step = int(CHUNK_SEC * trace.stats.sampling_rate)
         data = np.asarray(trace.data, dtype=float)
-        for i in range(0, len(data), step):
-            piece = data[i:i + step]
+        # Inclusive FDSN endpoints can leave one sample. ObsPy cannot resample
+        # it alone, so retain it in the preceding message.
+        for i in range(0, len(data) - 1, step):
+            end = i + step
+            piece = data[i:end + 1 if end == len(data) - 1 else end]
             start = trace.stats.starttime + i * trace.stats.delta
             out.append((start.timestamp, {
                 "starttime": str(start),
@@ -219,15 +270,18 @@ def window_for(stream, network, code, pick_time):
 
 
 def station_doc(network, code, org_id):
-    return db.station.find_one({"network": network, "code": code,
-                                "$or": [{"owner_org_id": None}, {"owner_org_id": {"$exists": False}}, {"owner_org_id": org_id}]})
+    key = {"network": network, "code": code}
+    return (db.station.find_one({**key, "owner_org_id": org_id})
+            or db.station.find_one({**key, "owner_org_id": None}))
 
 
-def external_picks(run, ctx, stream):
+def external_picks(run, ctx, stream, pick_ids=None):
     """Flow E: picks from picks.csv become pick messages (and Phase Arrival requests)."""
     path = os.path.join(run["inputs"].get("dir", ""), "picks.csv")
     if run["spec"]["p_pick"].get("enabled") or not os.path.isfile(path):
         return []
+    if pick_ids is None:
+        pick_ids = {}
     events = []
     with open(path, encoding="utf-8") as f:
         for row in csv.DictReader(f):
@@ -237,6 +291,9 @@ def external_picks(run, ctx, stream):
             if station is None:
                 continue
             when = UTCDateTime(row["time_utc"])
+            key = (station["_id"], when.ns)
+            if key in pick_ids:
+                continue
             pick = {"timestamp": str(when), "external": True,
                     "window": window_for(stream, row["network"], row["station"], when), "window_start": str(when - BEFORE_SEC)}
             if row.get("uncertainty_s"):
@@ -244,6 +301,7 @@ def external_picks(run, ctx, stream):
             pick_id = db.pick.insert_one({"station_id": station["_id"], "timestamp": when.datetime,
                                           "created_at": now(), "external": True, **result_fields(ctx),
                                           "execution_meta": execution_meta(ctx, "p_pick")}).inserted_id
+            pick_ids[key] = pick_id
             message = {"station_id": str(station["_id"]), "network": station["network"], "station": station["code"],
                        "picks": [{"_id": str(pick_id), **pick}], "pipeline_ctx": ctx}
             # send once the stream has passed the pick, so the station buffer holds the window
@@ -255,11 +313,13 @@ def external_picks(run, ctx, stream):
     return events
 
 
-def external_clusters(run, ctx, stream):
+def external_clusters(run, ctx, stream, pick_ids=None):
     """Flow E: clusters.csv rows grouped by cluster_id go straight to LocMag."""
     path = os.path.join(run["inputs"].get("dir", ""), "clusters.csv")
     if run["spec"]["association"].get("enabled") or not os.path.isfile(path):
         return []
+    if pick_ids is None:
+        pick_ids = {}
     groups = {}
     with open(path, encoding="utf-8") as f:
         for row in csv.DictReader(f):
@@ -267,24 +327,33 @@ def external_clusters(run, ctx, stream):
     events = []
     for rows in groups.values():
         picks = []
+        seen = set()
         for row in rows:
             station = station_doc(row["network"], row["station"], run["org_id"])
             if station is None or (row.get("phase") or "P").upper() != "P":
                 continue
             when = UTCDateTime(row["time_utc"])
-            pick_id = db.pick.insert_one({"station_id": station["_id"], "timestamp": when.datetime, "created_at": now(),
-                                          "external": True, **result_fields(ctx)}).inserted_id
+            key = (station["_id"], when.ns)
+            if key in seen:
+                continue
+            seen.add(key)
+            if key not in pick_ids:
+                pick_ids[key] = db.pick.insert_one({"station_id": station["_id"], "timestamp": when.datetime,
+                                                    "created_at": now(), "external": True, **result_fields(ctx),
+                                                    "execution_meta": execution_meta(ctx, "p_pick")}).inserted_id
+            pick_id = pick_ids[key]
             picks.append({"_id": str(pick_id), "station_id": str(station["_id"]), "network": station["network"],
                           "station": station["code"], "timestamp": str(when),
                           "window": window_for(stream, station["network"], station["code"], when)})
         if not picks:
             continue
         first = min(UTCDateTime(p["timestamp"]) for p in picks)
+        n_stations = len({p["station_id"] for p in picks})
         cluster_id = db.cluster.insert_one({"pick_ids": [ObjectId(p["_id"]) for p in picks], "origin_time": (first - 10).datetime,
-                                            "created_at": now(), "external": True, "n_stations": len(picks),
-                                            **result_fields(ctx)}).inserted_id
+                                            "created_at": now(), "external": True, "n_stations": n_stations,
+                                            **result_fields(ctx), "execution_meta": execution_meta(ctx, "association")}).inserted_id
         message = [{"_id": str(cluster_id), "origin_time": [str(first - 10)], "rank": 1, "picks": picks,
-                    "modified_by": None, "n_stations": len(picks), "pipeline_ctx": ctx}]
+                    "modified_by": None, "n_stations": n_stations, "pipeline_ctx": ctx}]
         events.append((first.timestamp + 30, CLUSTER_TOPIC, message))
     return events
 
@@ -292,7 +361,16 @@ def external_clusters(run, ctx, stream):
 def publish(run, stream):
     ctx = context(run)
     timeline = [(t, WAVEFORM_TOPIC, {**m, "pipeline_ctx": ctx}) for t, m in chunks(stream)]
-    timeline += external_picks(run, ctx, stream) + external_clusters(run, ctx, stream)
+    selected = {(s["network"], s["code"]): s["station_id"]
+                for s in run["inputs"].get("stations", []) if s.get("station_id")}
+    for _, _, message in timeline:
+        key = message["network"], message["station"]
+        if key in selected:
+            message["station_id"] = str(selected[key])
+    # A station and UTC instant identify one external P pick within this run only.
+    pick_ids = {}
+    timeline += external_picks(run, ctx, stream, pick_ids)
+    timeline += external_clusters(run, ctx, stream, pick_ids)
     timeline.sort(key=lambda item: item[0])
     if not timeline:
         return None

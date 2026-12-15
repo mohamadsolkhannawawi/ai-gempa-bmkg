@@ -43,11 +43,15 @@ def test_committed_offset_must_pass_the_last_message_on_every_partition(monkeypa
 
 
 def test_publish_keys_waveform_by_station_and_reports_last_offset_per_partition(monkeypatch):
+    import json
+
     sent = []
+    stations = []
 
     class Producer:
         def send(self, topic, value, key=None):
             sent.append((topic, key))
+            stations.append(json.loads(value).get("station_id"))
             meta = SimpleNamespace(partition=0 if key == b"GE.BKB" else 1, offset=len(sent))
             return SimpleNamespace(get=lambda timeout: meta)
 
@@ -62,5 +66,7 @@ def test_publish_keys_waveform_by_station_and_reports_last_offset_per_partition(
     monkeypatch.setattr(runner, "external_picks", lambda *a: [])
     monkeypatch.setattr(runner, "external_clusters", lambda *a: [])
     monkeypatch.setattr(runner, "SPEEDUP", 1e9)
-    assert runner.publish({"_id": 1}, None) == {0: 3, 1: 2}
+    inputs = {"stations": [{"network": "GE", "code": "BKB", "station_id": "selected"}]}
+    assert runner.publish({"_id": 1, "inputs": inputs}, None) == {0: 3, 1: 2}
+    assert stations == ["selected", None, "selected"]
     assert [k for _, k in sent] == [b"GE.BKB", b"GE.LUWI", b"GE.BKB"]
