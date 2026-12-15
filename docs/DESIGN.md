@@ -267,7 +267,8 @@ Profil lane **tidak** di Redis: worker membaca koleksi `pipeline_lanes` (cache 1
 | `arrival_pick:{pick_id}` | Hasil Phase Arrival untuk LocMag (pick id sudah unik per lane) | 60 s |
 | `{lane_id}:assoc:picks` | Sorted set pick yang menunggu asosiasi (medium/high); dipangkas menurut waktu data (900 s; stasiun di partisi lain bisa tertinggal beberapa menit); kandidat = pick dalam ± `window_sec` dari pick baru | 900 s |
 | `{lane_id}:assoc:emitted` | Sorted set cluster yang sudah dikirim lane ini (member = cluster id, skor = waktu asal); grup baru yang waktu asalnya dalam ± `window_sec` dari salah satunya diserap, tidak dikirim lagi (medium/high) | 900 s |
-| `{N.S.L.C}_history` | Waveform terbaru dari seedlink (sudah ada) | dikelola flusher |
+| `{N.S.L.C}_history` | Gelombang Trace. RPUSH, EXPIRE dan PUBLISH ke kanal `N.S.L.C` dalam satu transaksi | 1.800 dtk sejak paket terakhir + flusher |
+| `ori_{N.S.L.C}` | Antrean sampel asli ke SDS berdasarkan lokasi konfigurasi. Kode lokasi instrumen tetap ada dalam paket | dipangkas setelah arsip berhasil ditulis |
 
 ### 3.5 Profil tier bersama (`shared/tier-profiles.json`)
 
@@ -398,7 +399,7 @@ menyimpan mili-kredit.
 | Method & path | Role | Fungsi |
 |---|---|---|
 | `GET /station/catalog?q&network&page&limit` | semua | Katalog bersama + stasiun milik org |
-| `GET /station/org` | semua | Stasiun org + `enabled` + status koneksi |
+| `GET /station/org` | semua | Stasiun org, `enabled`, `status` dan bila tersedia `sample_channel`, `last_sample_at` (UTC), `sample_age_sec` |
 | `PUT /station/org/{station_id}` | org_admin | `{enabled}`; cek kuota (`STATION_QUOTA_EXCEEDED`) |
 | `POST /station` / `PUT /station/{id}` / `DELETE /station/{id}` | org_admin (milik org), superadmin (katalog) | Field: `name, code, network, location, channel[], latitude, longitude, elevation, server_seedlink, server_fdsn` |
 | `POST /station/test-connection` | org_admin | `{server_seedlink?, server_fdsn?, network, code}` → `{seedlink: ok\|timeout\|error, fdsn: …, channels[]}` (timeout 5 s) |
@@ -471,7 +472,23 @@ lokasi di `origin` (`preferred_origin_id`) diratakan: field origin hanya mengisi
 - Payload: pesan asli + `execution_meta`.
 - `ws-waveform` (Socket.IO `/socket.io/`): token di paket connect (`auth: {token}`), ditolak
   tanpa token valid. Event `waveform` hanya untuk kanal stasiun yang aktif di org user
-  (superadmin semua).
+  (superadmin semua). Saat berlangganan dan tiap 10 detik selama aktif, server memeriksa
+  ulang izin stasiun. Bila izin tidak dapat dibaca, pengiriman berhenti sementara.
+- Klien mengirim `waveform` berisi kode kanal `N.S.L.C`. Server mengirim `data-{kanal}`
+  untuk riwayat maksimum 30 menit dan `delta-{kanal}` untuk paket baru. Payload keduanya
+  berupa larik paket. Klien menggabungkan paket berdasarkan waktu awal, menyambung ulang
+  dan meminta riwayat fase lagi jika koneksi terputus. `unwatch_waveform` melepas kanal.
+- Halaman Trace menerima `stasiun=DRS,DPH,KDU,COEN,MTN` atau kode jaringan lengkap,
+  serta `menit=1|5|10|30`. Tanda P awal, P dan S mengikuti waktu pengamatan UTC.
+- Status stasiun menggunakan waktu akhir terbaru yang valid dari delapan paket terakhir
+  kanal vertikal. Tanpa kanal vertikal dipakai kanal pertama. Status `online` berlaku hingga
+  60 detik, `late` hingga 300 detik, `offline` jika lebih lama atau kosong, dan `unknown`
+  jika pemeriksaan gagal. Peta dan dasbor memeriksa ulang tiap 5 detik.
+- Rekaman detail menggabungkan antrean dengan berkas UTC dari nama kanal konfigurasi.
+  Lokasi kosong pada nama berkas boleh memuat satu kode instrumen seperti `00`.
+  Beberapa instrumen berbeda ditolak. Sampel kosong tetap `null`. Grafik menggunakan
+  `time_start`, `delta` dan waktu fase UTC. Locator menampilkan selisih waktu tiba
+  terhadap waktu asal. Magnitudo tunggal ditampilkan tanpa distribusi buatan.
 
 ### 4.8 Error
 

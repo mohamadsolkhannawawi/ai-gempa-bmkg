@@ -9,6 +9,7 @@ import useEventSocket from '@src/hooks/use-event-socket'
 import useMapStaticMarker from '@src/hooks/use-map-static-marker'
 import { WSEvent } from '@src/types/ws-event'
 import { speakAlarm } from '@src/utils/alarm'
+import { eventLocation } from '@src/utils/event'
 import { Map } from 'leaflet'
 import { onMounted, reactive, ref } from 'vue'
 import { toast } from 'vue3-toastify'
@@ -47,7 +48,7 @@ const handleEvent = (event: WSEvent) => {
 
   speakAlarm(event)
 
-  toast.error(`Terdeteksi gempa dari stasiun ${event.cluster.station}. Klik untuk melihat lokasi gempa.`, {
+  toast.info(`Kandidat gempa terdeteksi di ${eventLocation(event)}. Klik untuk melihat lokasi.`, {
     autoClose: 10_000,
     position: 'bottom-center',
     onClick: () => {

@@ -1,69 +1,38 @@
-export function bandpassFilter(
-  inputSignal: number[],
-  sampleRate: number,
-  lowCutoff: number,
-  highCutoff: number,
-  order: number = 2
-): number[] {
-  const nyquist = 0.5 * sampleRate
-  const lowW = lowCutoff / nyquist
-  const highW = highCutoff / nyquist
+/** A second-order Butterworth section. Coefficients are normalized by a0.
+ * Initialize with constant prehistory to avoid an artificial step at the start of a trace. */
+function section(rate: number, cutoff: number, highPass: boolean) {
+  const w = (2 * Math.PI * cutoff) / rate
+  const c = Math.cos(w)
+  const alpha = Math.sin(w) / Math.SQRT2
+  const sign = highPass ? -1 : 1
+  const b0 = (1 - sign * c) / (2 * (1 + alpha))
+  const a1 = (-2 * c) / (1 + alpha)
+  const a2 = (1 - alpha) / (1 + alpha)
+  let x1: number | undefined
+  let x2: number
+  let y1 = 0
+  let y2 = 0
 
-  // Calculate filter coefficients
-  const [b, a] = calculateButterworth(order, [lowW, highW])
-
-  // Apply the filter
-  return applyFilter(inputSignal, b, a)
-}
-
-function calculateButterworth(order: number, cutoff: number[]): [number[], number[]] {
-  // This is a simplified implementation and may not be as accurate as specialized DSP libraries
-  const [lowW, highW] = cutoff
-  const b: number[] = new Array(2 * order + 1).fill(0)
-  const a: number[] = new Array(2 * order + 1).fill(0)
-
-  const w0 = Math.sqrt(lowW * highW)
-  const bw = highW - lowW
-
-  for (let i = 0; i <= 2 * order; i++) {
-    const omega = ((i - order) * Math.PI) / order
-    const y = 1 / (1 + Math.pow(Math.tan(bw / 2) * Math.cos(omega), 2))
-    b[i] = Math.sqrt(y) * Math.pow(w0, i)
-    a[i] = y * Math.pow(w0, order - i)
-  }
-
-  return [b, a]
-}
-
-function applyFilter(inputSignal: number[], b: number[], a: number[]): number[] {
-  const outputSignal: number[] = new Array(inputSignal.length).fill(0)
-  const order = b.length - 1
-
-  for (let n = 0; n < inputSignal.length; n++) {
-    let sum = 0
-    for (let k = 0; k <= order; k++) {
-      if (n - k >= 0) {
-        sum += b[k] * inputSignal[n - k]
-      }
+  return (x: number) => {
+    if (x1 === undefined) {
+      x1 = x2 = x
+      if (!highPass) y1 = y2 = x
     }
-    for (let k = 1; k <= order; k++) {
-      if (n - k >= 0) {
-        sum -= a[k] * outputSignal[n - k]
-      }
-    }
-    outputSignal[n] = sum / a[0]
+    const y = b0 * (x + sign * 2 * x1 + x2) - a1 * y1 - a2 * y2
+    x2 = x1
+    x1 = x
+    y2 = y1
+    y1 = y
+    return y
   }
-
-  return outputSignal
 }
 
-// // Example usage:
-// const inputSignal: number[] = [
-//   /* your input waveform data */
-// ]
-// const sampleRate = 44100 // Hz
-// const lowCutoff = 500 // Hz
-// const highCutoff = 2000 // Hz
-// const order = 4
-
-// const filteredSignal = bandpassFilter(inputSignal, sampleRate, lowCutoff, highCutoff, order)
+/** Keep one filter per continuous segment, not per packet. For Trace display only. */
+export function createBandpassFilter(sampleRate: number, lowCutoff: number, highCutoff: number) {
+  if (!(0 < lowCutoff && lowCutoff < highCutoff && highCutoff < sampleRate / 2)) {
+    throw new RangeError('Cutoffs must be ordered and below the Nyquist frequency')
+  }
+  const highPass = section(sampleRate, lowCutoff, true)
+  const lowPass = section(sampleRate, highCutoff, false)
+  return (samples: number[]) => samples.map((value) => lowPass(highPass(value)))
+}

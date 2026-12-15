@@ -8,6 +8,7 @@ import useGetEventDetail from '@src/hooks/use-get-event-detail'
 import { Arrival } from '@src/types/arrival'
 import { EarthQuakeEvent } from '@src/types/event'
 import { Station } from '@src/types/station'
+import { eventLocation } from '@src/utils/event'
 import {
   formatDateTimeUTC,
   formatDepth,
@@ -90,7 +91,7 @@ watch(
 
 <template>
   <SidePanel
-    :title="event.sub_region ? `${event.sub_region}, ${event.region}` : event.region"
+    :title="eventLocation(event)"
     :subtitle="event.name"
     @close="$emit('close')">
     <template #actions>

@@ -1,6 +1,6 @@
 export interface PutUpdateStationStatusPayload {
   station_id: string
-  status: 'enabled' | 'disabled'
+  status: 'enable' | 'disable'
 }
 
 export interface GetStationListQuery {

@@ -3,27 +3,26 @@ import { WSEvent } from '@src/types/ws-event'
 
 export function playAlarmSound() {
   const audio = new Audio(soundFile)
-  // audio.addEventListener('ended', props.onEnded)
-  // audio.addEventListener('play', props.onPlay)
-  audio.play()
+  // A browser may require interaction before it permits audio. The map alert still works.
+  void audio.play().catch(() => {})
 }
 
 export function speakAlarm(event: WSEvent) {
   try {
     playAlarmSound()
-    const { sub_region, region } = event
+    const place = [event.sub_region, event.region].filter(Boolean).join(', ')
     const utterance = new SpeechSynthesisUtterance()
 
     const voices = window.speechSynthesis.getVoices()
     const bahasaVoice = voices.find((voice) => voice.lang === 'id-ID')
 
     if (bahasaVoice) {
-      utterance.text = `Terdeteksi gempa di ${sub_region}, ${region}`
+      utterance.text = place ? `Kandidat gempa terdeteksi di ${place}` : 'Kandidat gempa terdeteksi'
       utterance.lang = 'id-ID'
       utterance.voice = bahasaVoice
     } else {
-      utterance.text = `An earthquake was detected in ${sub_region}, ${region}`
-      utterance.lang = 'en-EN'
+      utterance.text = place ? `Possible earthquake detected in ${place}` : 'Possible earthquake detected'
+      utterance.lang = 'en-US'
     }
 
     window.speechSynthesis.speak(utterance)

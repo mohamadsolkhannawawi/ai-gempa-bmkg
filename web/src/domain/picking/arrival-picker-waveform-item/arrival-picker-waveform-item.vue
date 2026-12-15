@@ -4,24 +4,16 @@ import { TimestampAxis } from '@src/domain/trace-view/timestamp-axis'
 import { Arrival } from '@src/types/arrival'
 import { Station } from '@src/types/station'
 import { PhaseType } from '@src/types/waveform'
+import { newISODate } from '@src/utils/string'
 import { themeColor } from '@src/utils/theme-colors'
-import { downsampleWaveform } from '@src/utils/waveform'
 import * as d3 from 'd3'
-import { addSeconds } from 'date-fns'
-import { isEqual } from 'lodash'
-import { ref, watch } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
+
+import { drawRecord } from '../picking-arrival-waveform-item/record-chart'
 
 const WAVEFORM_HEIGHT = 140
 
-type ChannelWaveforms = Record<
-  string,
-  | (RecordStreamResponse & {
-      min: number
-      max: number
-      times: number[]
-    })
-  | null
->
+type ChannelWaveforms = Record<string, RecordStreamResponse | null | 'error' | undefined>
 type XScale = d3.ScaleTime<number, number, never>
 
 const props = defineProps<{
@@ -51,7 +43,7 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const canvasPicker = ref<HTMLCanvasElement | null>(null)
 const canvasContextRef = ref<CanvasRenderingContext2D | null>(null)
 const canvasPickerContextRef = ref<CanvasRenderingContext2D | null>(null)
-const channelWaveforms = ref<ChannelWaveforms>({})
+const channelWaveforms = shallowRef<ChannelWaveforms>({})
 const updatedXScale = ref(xScale)
 
 const drawPick = (
@@ -64,18 +56,11 @@ const drawPick = (
 ) => {
   const x = newXScale(position)
 
-  const getColor = () => {
-    if (phaseType === 'OT') {
-      return 'yellow'
-    }
-    if (isUpdated) {
-      return phaseType === 'P' ? '#DF2C2C' : '#38BDF8'
-    }
-    return phaseType === 'P' ? 'rgb(167, 21, 26, 0.9)' : 'rgb(56, 189, 248, 0.6)'
-  }
-
-  const color = getColor()
-
+  const color = themeColor(
+    phaseType === 'OT' ? '--pick-generic' : phaseType === 'P' ? '--pick-p' : '--pick-s',
+    'currentColor'
+  )
+  canvasContext.setLineDash(isUpdated ? [4, 2] : [])
   canvasContext.beginPath()
   canvasContext.moveTo(x, 0)
   canvasContext.lineWidth = 2
@@ -96,65 +81,6 @@ const drawPick = (
   }
 }
 
-const drawWaveform = (
-  canvasContext: CanvasRenderingContext2D,
-  channelWaveform: RecordStreamResponse & {
-    min: number
-    max: number
-    times: number[]
-  },
-  yStart: number,
-  newXScale: XScale
-) => {
-  const filledWaveform = channelWaveform.waveform as number[]
-  const min = channelWaveform.min!
-  const max = channelWaveform.max!
-
-  const yScale = d3.scaleLinear().domain([min, max]).range([WAVEFORM_HEIGHT, 0])
-
-  let firstIndex = true
-
-  canvasContext.clearRect(0, yStart, width, WAVEFORM_HEIGHT)
-
-  const chunkSize = 100
-
-  for (let i = 0; i < filledWaveform.length; i += chunkSize) {
-    const chunk = filledWaveform.slice(i, i + chunkSize)
-
-    chunk.forEach((waveform, chunkIndex) => {
-      const index = i + chunkIndex // Calculate the actual index
-      const time = channelWaveform.times[index]
-
-      const x = newXScale(time)
-      const y = yScale(waveform)
-
-      if (firstIndex) {
-        canvasContext.moveTo(x, y + yStart)
-        firstIndex = false
-      } else {
-        canvasContext.lineTo(x, y + yStart)
-      }
-    })
-  }
-
-  // filledWaveform.forEach((waveform, index) => {
-  //   const time = channelWaveform.times[index]
-
-  //   const x = newXScale(time)
-  //   const y = yScale(waveform)
-
-  //   if (firstIndex) {
-  //     canvasContext.moveTo(x, y + yStart)
-  //     firstIndex = false
-  //   } else {
-  //     canvasContext.lineTo(x, y + yStart)
-  //   }
-  // })
-
-  canvasContext.strokeStyle = themeColor('--wave-stroke', '#75ecb8')
-  canvasContext.stroke()
-}
-
 const drawChartDivider = (
   canvasContext: CanvasRenderingContext2D,
   newChannelWaveforms: ChannelWaveforms,
@@ -165,8 +91,18 @@ const drawChartDivider = (
     const y = index * WAVEFORM_HEIGHT
 
     const waveformData = newChannelWaveforms[channel]
-    if (waveformData) {
-      drawWaveform(canvasContext, waveformData, y, newXScale)
+    if (waveformData && waveformData !== 'error') {
+      drawRecord(canvasContext, waveformData, newXScale, y, WAVEFORM_HEIGHT)
+    } else {
+      const message =
+        waveformData === 'error'
+          ? 'Gagal memuat rekaman'
+          : waveformData === null
+            ? 'Rekaman belum tersedia'
+            : 'Memuat rekaman…'
+      canvasContext.fillStyle = themeColor('--wave-label', 'currentColor')
+      canvasContext.font = '12px sans-serif'
+      canvasContext.fillText(message, 46, y + WAVEFORM_HEIGHT / 2 + 10)
     }
 
     canvasContext.beginPath()
@@ -193,7 +129,7 @@ const drawPickers = (
     drawPick(
       canvasContext,
       newXScale,
-      new Date(arrival.timestamp),
+      newISODate(arrival.timestamp),
       arrival.phase_type as PhaseType,
       false,
       canvasHeight
@@ -201,7 +137,14 @@ const drawPickers = (
   })
 
   newUpdatedArrivals.forEach((arrival) => {
-    drawPick(canvasContext, newXScale, new Date(arrival.timestamp), arrival.phase_type as PhaseType, true, canvasHeight)
+    drawPick(
+      canvasContext,
+      newXScale,
+      newISODate(arrival.timestamp),
+      arrival.phase_type as PhaseType,
+      true,
+      canvasHeight
+    )
   })
 
   drawPick(canvasContext, newXScale, new Date(props.originTime), 'OT', true, canvasHeight)
@@ -279,12 +222,17 @@ const drawChartPicker = (
       const position = d3.pointer(event)
       const scale = newXScale
       const data = scale.invert(position[0])
+      const selected = newStation.channel[Math.floor(position[1] / WAVEFORM_HEIGHT)]
+      const record = channelWaveforms.value[selected]
+      if (!record || record === 'error') return
+      const index = Math.round((data.getTime() - newISODate(record.time_start).getTime()) / (1000 * record.delta))
+      if (!Number.isFinite(record.waveform[index])) return
 
       emits('change-phase', data)
     })
   }
 
-  const zoomed = (event: any) => {
+  const zoomed = (event: d3.D3ZoomEvent<HTMLCanvasElement, unknown>) => {
     const newXScale = event.transform.rescaleX(xScale)
     updatedXScale.value = newXScale
 
@@ -298,7 +246,7 @@ const drawChartPicker = (
     }
   }
   const zoom = d3
-    .zoom()
+    .zoom<HTMLCanvasElement, unknown>()
     .scaleExtent([1, 80])
     .extent([
       [0, 0],
@@ -310,7 +258,6 @@ const drawChartPicker = (
     ])
     .on('zoom', zoomed)
 
-  // @ts-expect-error
   d3Canvas.call(zoom)
 
   // disable zoom double click
@@ -341,66 +288,31 @@ const drawChart = (
   drawChartDivider(canvasContext, newChannelWaveforms, newStation, newXScale)
 }
 
-const fetchAllWaveforms = async (newStation: Station) => {
-  const result = await Promise.all(
-    newStation.channel.map(async (channel) => {
-      const response = await getRecordStreamAPI({
-        network: newStation.network,
-        station: newStation.code,
-        channel,
-        location: newStation.location,
-        originTime: props.originTime,
-        startTime: props.startTime,
-        endTime: props.endTime
-      })
-
-      return {
-        recordStream: typeof response === 'object' ? response : null,
-        channel
-      }
-    })
-  )
-
-  const newChannelWaveforms: typeof channelWaveforms.value = {}
-
-  result.forEach((r) => {
-    const recordStream = r.recordStream
-
-    if (recordStream) {
-      const filledWaveform = recordStream.waveform.map((waveform, index) => {
-        if (waveform === null) {
-          return recordStream.waveform[index - 1] ?? 0
-        }
-        return waveform
-      })
-
-      const { downsampledData, downsampleFactor } = downsampleWaveform(filledWaveform, recordStream.sampling_rate, 20)
-
-      const times = downsampledData.map((waveform, index) =>
-        addSeconds(props.startTime, downsampleFactor * recordStream.delta * index).getTime()
-      )
-
-      const min = Math.min(...downsampledData)
-      const max = Math.max(...downsampledData)
-
-      newChannelWaveforms[r.channel] = {
-        ...recordStream,
-        waveform: downsampledData,
-        min,
-        max,
-        times
-      }
-    }
-  })
-
-  channelWaveforms.value = newChannelWaveforms
-}
-
 watch(
-  () => props.station,
-  (newStation, oldStation) => {
-    if (isEqual(newStation, oldStation)) return
-    fetchAllWaveforms(newStation)
+  [() => props.station, () => props.startTime, () => props.endTime],
+  ([station, startTime, endTime], _, onCleanup) => {
+    const controller = new AbortController()
+    const { signal } = controller
+    onCleanup(() => controller.abort())
+    channelWaveforms.value = {}
+    for (const channel of station.channel) {
+      getRecordStreamAPI({
+        network: station.network,
+        station: station.code,
+        channel,
+        location: station.location,
+        originTime: props.originTime,
+        startTime,
+        endTime,
+        signal
+      })
+        .then((record) => {
+          if (!signal.aborted) channelWaveforms.value = { ...channelWaveforms.value, [channel]: record }
+        })
+        .catch(() => {
+          if (!signal.aborted) channelWaveforms.value = { ...channelWaveforms.value, [channel]: 'error' }
+        })
+    }
   },
   { immediate: true }
 )

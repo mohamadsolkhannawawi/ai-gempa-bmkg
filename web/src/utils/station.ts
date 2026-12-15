@@ -16,7 +16,10 @@ export const getStationByChannel = (stations: Station[], channels: string[]) => 
   })
 }
 
-export const getChannelFullName = (station: Station, channelName: string) => {
+export const getChannelFullName = (
+  station: Pick<Station, 'network' | 'code'> & { location: string | null },
+  channelName: string
+) => {
   // Normalize null/undefined location to empty string (matches backend behavior)
   const loc = station.location ?? ''
   return `${station.network}.${station.code}.${loc}.${channelName}`

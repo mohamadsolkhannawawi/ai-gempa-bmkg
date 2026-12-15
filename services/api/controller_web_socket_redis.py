@@ -1,133 +1,214 @@
-import os
-import json
-import time
-import datetime
+"""Authenticated Trace history and live SeedLink packets via Socket.IO."""
 import asyncio
-from typing import Dict, Any
-from fastapi import FastAPI
-from socketio import AsyncServer, ASGIApp
-from dotenv import load_dotenv
-import aioredis
+import json
 import logging
-import pandas as pd
-import numpy as np
-from concurrent.futures import ThreadPoolExecutor
-import gc
-# Load environment variables
+import math
+import os
+import re
+import time
+from datetime import datetime, timezone
+
+from dotenv import load_dotenv
+from fastapi import FastAPI
+from redis import asyncio as redis
+from socketio import ASGIApp, AsyncServer
+from socketio.exceptions import ConnectionRefusedError
+
+from module_websockets.access import station_keys
+
 load_dotenv()
+logger = logging.getLogger("uvicorn.error")
+redis_client = redis.Redis(
+    host=os.getenv("redis_host", "localhost"),
+    port=int(os.getenv("redis_port", 6379)),
+    decode_responses=True,
+    socket_connect_timeout=5,
+)
 
-# Initialize Redis with a connection pool
-redis_host = os.getenv('redis_host', 'localhost')
-redis_port = int(os.getenv('redis_port', 6379))
-redis_client = aioredis.from_url(f'redis://{redis_host}:{redis_port}', decode_responses=True)
-
-# Create a Socket.IO server
-sio = AsyncServer(async_mode='asgi', cors_allowed_origins='*', logger=True)
+sio = AsyncServer(async_mode="asgi", cors_allowed_origins="*")
 app = FastAPI()
-app.mount("/", ASGIApp(sio, socketio_path='socket.io'))
+app.mount("/", ASGIApp(sio, socketio_path="socket.io"))
 
-# Store connected clients and their tasks to manage disconnections
-clients = {}
-tasks = {}
-
-# Set up logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+CHANNEL = re.compile(r"[\w-]+\.[\w-]+\.[\w-]*\.[\w-]+", re.ASCII)
+HISTORY_SECONDS = 1800
+ACCESS_REFRESH_SECONDS = 10
 
 
-@sio.event
-async def connect(sid: str, environ: Dict[str, Any], auth=None):
-    """Clients send `auth: {token}` (the same bearer token as the REST API)."""
-    from auth import user_from_token  # imported here so this module loads without auth env in tests
-    from module_websockets.access import station_keys
-
+def _packet(raw: str, now: float):
+    """Use sample time as well as cache expiry. Never interpolate across invalid packets."""
     try:
-        user = user_from_token((auth or {}).get("token") or "")
-        stations = station_keys(user)
-    except Exception:
-        raise ConnectionRefusedError("unauthorized")
-    logger.info(f"Client connected: {sid}")
-    clients[sid] = True
-    await sio.save_session(sid, {"stations": stations})
+        packet = json.loads(raw)
+        if not float(packet["expiration_timestamp"]) > now or not isinstance(packet["starttime"], str):
+            return None
+        end = datetime.fromisoformat(packet["endtime"].replace("Z", "+00:00"))
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=timezone.utc)
+        if not now - HISTORY_SECONDS <= end.timestamp() <= now + 5:
+            return None
+        if not packet["waveform"] or not all(math.isfinite(x) for x in packet["waveform"]):
+            return None
+        return packet
+    except (TypeError, KeyError, ValueError, AttributeError, OverflowError):
+        return None
 
-@sio.event
-async def disconnect(sid: str):
-    logger.info(f"Client disconnected: {sid}")
-    try:
-        if sid in clients:
-            del clients[sid]
-        if sid in tasks:
-            tasks[sid].cancel()
-            del tasks[sid]
-        await sio.leave_room(sid, '*')
-    except Exception as e:
-        logger.error(f"Error during client disconnection for {sid}: {e}")
-    finally:
-        gc.collect()
-
-# Asynchronous event handler for 'waveform'
-@sio.event
-async def waveform(sid: str, data: str):
-    channel = data
-    stations = (await sio.get_session(sid)).get("stations")
-    if stations is not None and ".".join(str(channel).split(".")[:2]) not in stations:
-        return  # not one of the organization's stations
-    await sio.enter_room(sid, channel)  # Join the client to the room
-    task = asyncio.create_task(send_data(sid, channel))  # Create a subscription task
-    tasks[sid] = task  # Track the task
-
-# Helper function to parse datetime strings
-def parse_datetime(datetime_str: str) -> datetime.datetime:
-    return datetime.datetime.strptime(datetime_str, "%Y-%m-%dT%H:%M:%S.%fZ")
 
 async def fetch_valid_data(channel: str) -> list:
-    current_timestamp = int(time.time())
-    messages = await redis_client.lrange(f'{channel}_history', 0, 6000)  # Limit to the last 100 messages
+    messages = await redis_client.lrange(f"{channel}_history", -6000, -1)
+    now = time.time()
+    packets = [p for raw in messages if (p := _packet(raw, now))]
+    return sorted(packets, key=lambda p: p["starttime"])
 
-    # Parse JSON strings efficiently
-    data_list = json.loads('[' + ','.join(messages) + ']')  # Join messages and parse as a list
 
-    # Create DataFrame directly from the list of dictionaries
-    df = pd.DataFrame(data_list)
-    if channel == "IA.SNSI..SHZ":
-        print(df)
+class ChannelFeed:
+    """Share one Redis reader per channel in this worker, even across multiple tabs."""
 
-    def fill_with_mean(waveform):
-        arr = np.array(waveform, dtype=float)
-        mean = np.nanmean(arr)           # mean of only the non-NaN values
+    def __init__(self, channel, sid):
+        self.channel = channel
+        self.members = {sid}
+        self.task = asyncio.create_task(self.listen())
 
-        # replace NaN with mean
-        return np.where(np.isnan(arr), mean, arr)
+    async def send(self, event, packets):
+        for sid in tuple(self.members):
+            if sid in self.members:
+                await sio.emit(f"{event}-{self.channel}", packets, to=sid)
 
-    if df.empty:
-        return []
-
-    # Filter valid data
-    df['expiration_timestamp'] = pd.to_numeric(df['expiration_timestamp'], errors='coerce')
-    valid_df = df[df['expiration_timestamp'] > current_timestamp]
-
-    valid_df['waveform'] = valid_df['waveform'].apply(lambda w: list(fill_with_mean(w)))
-    if channel == "IA.SNSI..SHZ":
-        print(valid_df)
-    # Convert DataFrame back to list of dictionaries
-    valid_datas = valid_df.to_dict(orient='records')
-
-    return valid_datas
-
-# Send initial data from Redis to the client
-async def send_data(sid: str, channel: str):
-    async with asyncio.Lock():
-        valid_datas = await fetch_valid_data(channel)
-        sorted_valid_data = sorted(valid_datas, key=lambda x: parse_datetime(x['starttime']))
-        if valid_datas:
+    async def listen(self):
+        while self.members:
             try:
-                await sio.emit(f'data-{channel}', sorted_valid_data, room=channel)  # Emit to a specific client
-                logger.info(f"Initial data sent to {sid} for channel {channel}")
-            except Exception as e:
-                logger.error(f"Error sending initial data to {sid}: {e}")
+                async with redis_client.pubsub() as stream:
+                    await stream.subscribe(self.channel)
+                    async for msg in stream.listen():
+                        if msg["type"] == "subscribe":
+                            # Subscribe before reading history. Packets arriving during the read
+                            # queue up here and the UI de-duplicates the overlap by sample time.
+                            await self.send("data", await fetch_valid_data(self.channel))
+                        elif msg["type"] == "message":
+                            packet = _packet(msg["data"], time.time())
+                            if packet:
+                                await self.send("delta", [packet])
+            except Exception:
+                logger.warning("Waveform reader interrupted for %s, retrying", self.channel, exc_info=True)
+            await asyncio.sleep(2)
 
 
-# Run the server with Uvicorn
-if __name__ == '__main__':
+feeds: dict[str, ChannelFeed] = {}
+
+
+class WaveformSession:
+    """Recheck one tab's subscriptions together, independent of the packet rate."""
+
+    def __init__(self, sid, user):
+        self.sid = sid
+        self.identity = {"role": user.get("role"), "org_id": user.get("org_id")}
+        self.channels = set()
+        self.pending = set()
+        self.changed = asyncio.Event()
+        self.task = asyncio.create_task(self.monitor())
+
+    async def monitor(self):
+        while sessions.get(self.sid) is self:
+            if self.channels:
+                try:
+                    await asyncio.wait_for(self.changed.wait(), ACCESS_REFRESH_SECONDS)
+                except asyncio.TimeoutError:
+                    pass
+            else:
+                await self.changed.wait()
+            self.changed.clear()
+            pending, self.pending = self.pending, set()
+            channels = tuple(self.channels)
+            try:
+                stations = await asyncio.wait_for(asyncio.to_thread(station_keys, self.identity), timeout=5)
+            except Exception:
+                # Stop delivery when permissions cannot be checked. Retry the subscriptions
+                # with a fresh history once MongoDB is available again.
+                logger.warning("Waveform station lookup failed, pausing subscriptions")
+                self.pending.update(self.channels)
+                for channel in tuple(self.channels):
+                    await _leave(self.sid, channel)
+                continue
+            for channel in channels:
+                if stations is not None and channel.rsplit(".", 2)[0] not in stations:
+                    pending.discard(channel)
+                    await unwatch_waveform(self.sid, channel)
+            await asyncio.gather(*(self.join(channel) for channel in pending))
+
+    async def join(self, channel):
+        if channel not in self.channels:
+            return
+        feed = feeds.get(channel)
+        if feed is None:
+            feeds[channel] = ChannelFeed(channel, self.sid)
+            return
+        # A joining (or legacy polling) tab gets its own history, never the other tabs.
+        feed.members.add(self.sid)
+        try:
+            packets = await asyncio.wait_for(fetch_valid_data(channel), timeout=5)
+            if self.sid in feed.members:
+                await sio.emit(f"data-{channel}", packets, to=self.sid)
+        except Exception:
+            logger.warning("Waveform history interrupted for %s, retrying", channel)
+            if self.sid in feed.members:
+                self.pending.add(channel)
+
+
+sessions: dict[str, WaveformSession] = {}
+
+
+@sio.event
+async def connect(sid, environ, auth=None):
+    """Clients send auth.token, the same bearer token as the REST API."""
+    from auth import user_from_token
+
+    try:
+        user = await asyncio.to_thread(user_from_token, (auth or {}).get("token") or "")
+    except Exception:
+        raise ConnectionRefusedError("unauthorized")
+    sessions[sid] = WaveformSession(sid, user)
+
+
+@sio.event
+async def waveform(sid, channel):
+    session = sessions.get(sid)
+    if not session or not isinstance(channel, str) or not CHANNEL.fullmatch(channel):
+        return
+    session.channels.add(channel)
+    session.pending.add(channel)
+    session.changed.set()
+
+
+@sio.event
+async def unwatch_waveform(sid, channel):
+    if not isinstance(channel, str):
+        return
+    session = sessions.get(sid)
+    if session:
+        session.channels.discard(channel)
+        session.pending.discard(channel)
+    await _leave(sid, channel)
+
+
+async def _leave(sid, channel):
+    feed = feeds.get(channel)
+    if feed is None:
+        return
+    feed.members.discard(sid)
+    if not feed.members:
+        del feeds[channel]
+        feed.task.cancel()
+        await asyncio.gather(feed.task, return_exceptions=True)
+
+
+@sio.event
+async def disconnect(sid, reason=None):
+    session = sessions.pop(sid, None)
+    if session:
+        session.task.cancel()
+        await asyncio.gather(session.task, return_exceptions=True)
+        for channel in tuple(session.channels):
+            await _leave(sid, channel)
+
+
+if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8004)
