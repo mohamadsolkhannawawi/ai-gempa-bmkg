@@ -222,8 +222,19 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
   snapshot), lalu mem-publish potongan 5 s berbentuk pesan seedlink ke `waveform_seedlink`
   dengan `pipeline_ctx` (`source: sandbox`, `lane_id` = `run_id`). Laju diputar
   `RUNNER_SPEEDUP` (default 10×) agar buffer `redis-ai` sempat dibaca Phase Arrival.
+- FDSN dan snapshot meneruskan `station_id` pilihan pengguna pada pesan waveform. P-Pick mencocokkan
+  ID dengan jaringan, kode dan katalog organisasi atau katalog bersama. Unggahan tanpa ID
+  mendahulukan metadata organisasi pengunggah. Untuk live, hanya ID yang terpantau pada
+  `pipeline_lanes` dapat dipakai. Association dan LocMag membaca koordinat terkini berdasarkan
+  ID stasiun yang terlihat oleh organisasi terkait. Pesan lama tanpa ID memakai jaringan
+  dan kode dalam cakupan yang sama.
+- Runner mempertahankan celah FDSN. Untuk setiap stasiun, pilih satu lokasi dan kelompok
+  kanal dari data historis. Utamakan Z/N/E lengkap dan durasi terpanjang, kemudian BH, HH,
+  SH. Bila batas akhir inklusif menghasilkan satu sampel tersisa, sertakan di potongan sebelumnya
+  agar interpolasi ke 20 Hz tidak menerima potongan berisi satu sampel.
 - Alur E: `picks.csv`/`clusters.csv` dikirim langsung ke topic pick/cluster beserta jendela
-  waveform yang dipotong runner dari data unggahan.
+  waveform yang dipotong runner dari data unggahan. Baris P dengan ID stasiun dan waktu UTC
+  identik memakai satu ID pick per run. Jumlah stasiun menghitung ID unik.
 - Sebelum publish, runner menyimpan input (20 Hz) ke `/archive/runs/{run_id}/input.mseed`
   untuk `GET /runs/{id}/waveform`.
 - `waveform_seedlink` dibuat `kafka-init` dengan `waveform_partitions` partisi (default 4). Semua

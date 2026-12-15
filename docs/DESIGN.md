@@ -438,6 +438,19 @@ Run gagal → kredit dikembalikan oleh job `settle_runs`. Run selesai → `credi
 
 Ekstraksi zip menolak path traversal dan symlink.
 
+Untuk FDSN per stasiun, `EARTHSCOPE` dipetakan ke `https://service.earthscope.org`.
+Alias `GFZ` dan `AUSPASS` serta URL dasar penyedia tetap didukung. Jendela tanpa data
+pada satu stasiun dilewati jika stasiun lain menyediakan rekaman. Jika semua kosong
+atau penyedia gagal dihubungi, run gagal. Biaya run parsial yang selesai tetap
+mengikuti reservasi untuk semua stasiun pilihan. Saat stasiun mengirim beberapa instrumen,
+runner memilih satu kelompok kanal pada satu lokasi per stasiun agar komponen tidak tercampur.
+Komponen 1/2 tidak diubah menjadi N/E.
+
+Untuk berkas pelengkap yang menyertakan `picks.csv` dan `clusters.csv`, satu pick P
+diidentifikasi oleh pasangan stasiun dan waktu UTC dalam satu run. Jumlah anggota
+stasiun cluster berdasarkan ID stasiun unik. Dua organisasi dapat mengunggah
+kode jaringan dan stasiun yang sama tanpa memakai ID privat organisasi lain.
+
 ### 4.6 Hasil
 
 Endpoint hasil yang ada (`/pick/*`, `/arrival/*`, `/cluster/*`, `/event/*`, `/origin/*`)

@@ -1,5 +1,10 @@
 """F2.6-F2.10: credit ledger, quotes and invoices, organization stations."""
 from datetime import timedelta
+from unittest.mock import Mock
+from urllib.parse import urlparse
+
+import pytest
+from obspy.clients import fdsn
 
 from conftest import db, make_org, member
 from services import billing_service
@@ -140,6 +145,27 @@ def test_connection_test_blocks_internal_hosts(client):
     res = client.post("/api/v1/station/test-connection",
                       json={"network": "IA", "code": "X", "server_fdsn": "http://127.0.0.1:8080"}, headers=admin).json()["data"]
     assert res["fdsn"] == "error" and "internal" in res["fdsn_message"]
+
+
+@pytest.mark.parametrize(("server", "base"), [
+    ("earthscope", "https://service.earthscope.org"),
+    ("AUSPASS", "http://auspass.edu.au"),
+    ("GFZ", "https://geofon.gfz.de"),
+    ("https://station.example.org", "https://station.example.org"),
+    ("station.example.org:8002", "http://station.example.org:8002"),
+])
+def test_fdsn_probe_checks_the_resolved_host_before_connecting(monkeypatch, server, base):
+    from routes import station_org_routes as stations
+
+    check = Mock()
+    probe = Mock()
+    probe.return_value.get_stations.return_value = [[[Mock(code="BHZ")]]]
+    monkeypatch.setattr(stations, "_public_host", check)
+    monkeypatch.setattr(fdsn, "Client", probe)
+    assert stations._test_fdsn(server, "PS", "JAY") == ["BHZ"]
+    check.assert_called_once_with(urlparse(base).hostname)
+    probe.assert_called_once_with(base, timeout=stations.CONNECT_TIMEOUT)
+    probe.return_value.get_stations.assert_called_once_with(network="PS", station="JAY", level="channel")
 
 
 def test_member_station_list_and_profile_follow_the_organization(client):

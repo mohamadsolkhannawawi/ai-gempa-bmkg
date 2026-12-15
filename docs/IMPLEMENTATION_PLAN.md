@@ -317,6 +317,15 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 - [x] **F9.3** Cocokkan lokasi instrumen dengan berkas arsip stasiun dan periksa grafik detail kandidat. Selesai jika jendela tiga stasiun dapat dibaca tanpa menutup celah sampel.
 - [x] **F9.4** Verifikasi terbatas di riset-01. Catat status lima stasiun, hasil per tahap, tangkapan layar dan batas verifikasi.
 
+## F10 — Cakupan stasiun dan bahan uji Workbench (15 Desember 2026)
+
+- [x] **F10.1** Inventaris kanal regional per lokasi dan penyedia. Selesai jika paket nyata, umur, kelompok berdekatan dan CSV impor diperiksa terpisah dari metadata.
+- [x] **F10.2** Siapkan contoh unggahan dari rekaman asli dan resep FDSN. Selesai jika format, jendela data, pick dan asosiasi diuji dengan alur aplikasi.
+- [x] **F10.3** Pastikan sumber FDSN dapat dipakai dan tangani jendela kosong per stasiun. Selesai jika uji API dan runner lulus serta hasil dari jaringan kampus tercatat.
+- [x] **F10.4** Verifikasi kesiapan demo dan dokumentasikan cara menambah stasiun, batas hasil, biaya dan status penerapan.
+- [x] **F10.5** Atasi antrean P-Pick setelah aktivasi stasiun. Selesai jika regresi pemrosesan paket lulus dan selisih offset Kafka diukur kembali sesudah penerapan.
+- [x] **F10.6** Cocokkan identitas stasiun pada unggahan lintas organisasi dan sumber live. Selesai jika pengujian kode stasiun ganda lulus dan semua pick uji merujuk ke stasiun organisasi atau katalog bersama.
+
 ## Log progres
 
 | Tanggal | Tugas | Hasil / catatan |
@@ -362,3 +371,9 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 | 2026-12-15 | F9.2 | Arsip harian UTC, snapshot berbatas umur, pemantauan berdasarkan waktu sampel, riwayat pick, langganan Socket.IO, koneksi ulang, peta dan Trace aktif. Uji API, archiver, runner dan build web lulus. |
 | 2026-12-15 | F9.3 | Perbaiki pembacaan lokasi instrumen dan fase UTC. Lima uji arsip rekaman lulus. Tiga permintaan rekaman untuk kandidat asal 13:28:43 UTC sukses di browser dan celah rekaman tetap terlihat. |
 | 2026-12-15 | F9.4 | Uji terbatas riset-01 pukul 20:42:38–21:12:38 WIB. Lima kanal vertikal, 61 pemeriksaan, 305/305 usia ≤ 60 detik, P95 13,0 detik, maksimum 13,8 detik. Seluruh jalur live bertambah 90 pick dan 130 waktu tiba, tanpa kandidat baru pada jendela ini. Kandidat otomatis 20:28:43 WIB dipakai sebagai contoh riwayat. Login admin, operator, pengiriman delta, sambung ulang, peta, tampilan ponsel dan waktu tiba di Locator diperiksa. Bukti tersimpan lokal. |
+| 2026-12-15 | F10.1 | Dua pengamatan publik dari kampus mencatat 230 kanal unik dari 37 stasiun. Dua pengamatan menyepakati 13 tambahan dengan tiga komponen yang lolos pemeriksaan. Dua uji penyeleksi CSV lulus. |
+| 2026-12-15 | F10.2 | Delapan unggahan Palu dari rekaman asli dan contoh FDSN EarthScope serta GEOFON telah diuji. Pick impor yang sama di dua CSV memakai satu ID per run. Uji Standard di server untuk Palu menghasilkan 23 pick, 38 waktu tiba dan satu asosiasi. Tobelo menghasilkan 16 pick, 32 waktu tiba dan satu asosiasi. |
+| 2026-12-15 | F10.3 | Runner membaca FDSN per stasiun dan arsip lokal, memilih satu instrumen, mengabaikan respons tanpa data per stasiun dan mempertahankan celah. 189 uji API dan 23 uji runner lulus. |
+| 2026-12-15 | F10.4 | Superadmin mengaktifkan 13 stasiun untuk Seisra Default di riset-01. Seluruh 39 kanal tambahan online dalam 624 pemeriksaan. Tiga stasiun baru AU.KIM08, S1.AUBRM, AU.KIM05 membentuk asosiasi live pada 22.49 WIB. Rentang pick 18,57 detik, radius maksimum 281,88 km. Kandidat otomatis perlu verifikasi. |
+| 2026-12-15 | F10.5 | Hilangkan pengumpulan sampah penuh per paket dan parsing ulang waktu di luar jendela. Selisih offset partisi 0 turun dari 1.839 menjadi 20 pesan pada dua titik ukur. Jumlah berubah mengikuti trafik. |
+| 2026-12-15 | F10.6 | ID stasiun per organisasi dan jalur live diverifikasi pada P-Pick, Association dan LocMag. Uji duplikat lintas organisasi lulus dan analisis Palu diulang dengan ID stasiun yang tepat. 83 uji AI di Windows lulus, empat uji yang memerlukan fork lulus ketika dijalankan terpisah dengan fungsi pekerja Linux. |

@@ -18,10 +18,11 @@ STATION_IDS = {code: str(ObjectId()) for code in STATIONS}
 
 @pytest.fixture(autouse=True)
 def stations():
-    assoc._stations.clear()
+    assoc.db.station.delete_many({})
     assoc.redis_client.flushall()
     for code, (lat, lon) in STATIONS.items():
-        assoc.db.station.update_one({"network": "IA", "code": code}, {"$set": {"latitude": lat, "longitude": lon}}, upsert=True)
+        assoc.db.station.insert_one({"_id": ObjectId(STATION_IDS[code]), "network": "IA", "code": code,
+                                     "latitude": lat, "longitude": lon})
 
 
 def pick_message(the_ctx, code, second):
@@ -39,6 +40,34 @@ def test_low_makes_one_cluster_per_pick():
     clusters = sent_clusters()[before:]
     assert len(clusters) == 1 and clusters[0]["n_stations"] == 1
     assert clusters[0]["picks"][0]["window"]  # LocMag needs the window
+
+
+def test_sandbox_associates_exact_station_even_with_duplicate_codes():
+    run = ctx(lane="workbench", source="sandbox", run_id="workbench", p_pick="medium", association="medium")
+    station = {"network": "GE", "code": "AAA", "longitude": 140.0, "latitude": -3.0}
+    other = assoc.db.station.insert_one({**station, "owner_org_id": ObjectId()}).inserted_id
+    assoc.db.station.insert_one({**station, "owner_org_id": None})
+    own = assoc.db.station.insert_one({**station, "owner_org_id": ObjectId(run["org_ids"][0]),
+                                      "longitude": 110.0, "latitude": -7.0}).inserted_id
+    message = {**pick_message(run, "AAA", 10), "network": "GE", "station_id": str(own)}
+    for bad in (other, ObjectId(), "bad-id", STATION_IDS["AAA"]):
+        assert assoc.consume_pick({**message, "station_id": str(bad)}) == []
+    assert not assoc.redis_client.keys("*assoc:picks")
+    assoc.consume_pick(message)
+    assoc.consume_pick(pick_message(run, "BBB", 11))
+    assert len(assoc.consume_pick(pick_message(run, "CCC", 12))) == 1
+    assert str(own) in {p["station_id"] for p in sent_clusters()[-1]["picks"]}
+
+
+def test_legacy_pick_uses_visible_station_id_and_low_rejects_private_station():
+    run = ctx(lane="old", source="sandbox", run_id="old", p_pick="low", association="low")
+    msg = pick_message(run, "AAA", 10)
+    msg.pop("station_id")
+    assert len(assoc.consume_pick(msg)) == 1
+    assert sent_clusters()[-1]["picks"][0]["station_id"] == STATION_IDS["AAA"]
+    assoc.db.station.update_one({"code": "AAA"}, {"$set": {"owner_org_id": ObjectId()}})
+    assert assoc.consume_pick(msg) == []
+    assert assoc.consume_pick({**msg, "station_id": STATION_IDS["AAA"]}) == []
 
 
 def test_medium_waits_for_three_nearby_stations():
@@ -135,7 +164,8 @@ def test_high_clusters_real_epoch_picks_whatever_their_delay(association, delay)
     # to rounding in sklearn's distance (x^2 + y^2 - 2xy), so Presisi missed the Palu sample whenever
     # the picker's delay happened to hit it. A picker delay shifts every origin alike and must not matter.
     for code, (lat, lon) in PALU.items():
-        assoc.db.station.update_one({"network": "GE", "code": code}, {"$set": {"latitude": lat, "longitude": lon}}, upsert=True)
+        assoc.db.station.insert_one({"_id": ObjectId(PALU_IDS[code]), "network": "GE", "code": code,
+                                     "latitude": lat, "longitude": lon})
     the_ctx = ctx(p_pick="high", association=association, lane=f"lane-palu-{association}-{delay}")
     before = len(sent_clusters())
     for code in ("TOLI2", "LUWI", "BKB"):
@@ -161,7 +191,8 @@ def test_high_associates_the_palu_sample_picks(association, order):
     stations = {"TOLI2": PALU["TOLI2"], "LUWI": PALU["LUWI"], "SANI": SANI}
     ids = {code: str(ObjectId()) for code in stations}
     for code, (lat, lon) in stations.items():
-        assoc.db.station.update_one({"network": "GE", "code": code}, {"$set": {"latitude": lat, "longitude": lon}}, upsert=True)
+        assoc.db.station.insert_one({"_id": ObjectId(ids[code]), "network": "GE", "code": code,
+                                     "latitude": lat, "longitude": lon})
     the_ctx = ctx(p_pick="high", association=association, lane=f"lane-palu-picks-{association}-{''.join(order)}")
     before = len(sent_clusters())
     for code, clock in sorted(PRESISI_PICKS, key=lambda p: order.index(p[0])):
