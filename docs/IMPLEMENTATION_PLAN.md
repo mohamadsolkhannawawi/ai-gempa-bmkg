@@ -310,6 +310,13 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 | Plan Gratis disalahgunakan | Verifikasi email, satu org Gratis per email, kuota kecil | F1–F2 |
 | Server kampus terganggu | Tidak deploy ke `riset-01` tanpa permintaan eksplisit | semua |
 
+## F9 — Demo terbatas realtime (15 Desember 2026)
+
+- [x] **F9.1** Pulihkan ingest per sumber dan awasi pengiriman nyata ke Kafka dan Redis. Selesai jika reconnect lolos uji dan kedua replika mengirim data baru.
+- [x] **F9.2** Perbaiki arsip UTC, umur sampel, riwayat, dan pembaruan langsung. Selesai jika uji batas waktu, worker, dan build web lulus.
+- [x] **F9.3** Cocokkan lokasi instrumen dengan berkas arsip stasiun dan periksa grafik detail kandidat. Selesai jika jendela tiga stasiun dapat dibaca tanpa menutup celah sampel.
+- [x] **F9.4** Verifikasi terbatas di riset-01. Catat status lima stasiun, hasil per tahap, tangkapan layar dan batas verifikasi.
+
 ## Log progres
 
 | Tanggal | Tugas | Hasil / catatan |
@@ -351,3 +358,7 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 | 2026-12-06 | F7.E3–E6 | Dokumen difinalkan terhadap kode `efbd145`: uji fungsional 63 kasus (53 Lulus, 0 Gagal, 10 Tidak dapat diuji), security 60 butir (42 Y, 17 S, 1 T), FSD + NFR + keterlacakan, BRD, rencana uji performa. Pemeriksaan UI pratinjau `tests/ui/ui_check.py` 7/7. Masih terbuka (server riset-01): `run_server_tests.sh e2e`, `tests/perf/run_perf.sh`, `http_checks.sh`, `restore_test.sh`, ZAP/Trivy/gitleaks/pip-audit, uji Keycloak; E3 screenshot dari server rilis. |
 | 2026-12-11 | F8.1–F8.4 | Integrasi Synerra di branch lokal `integration/synerra` (belum di-push). `public-api` membalas JSON bila `format` kosong atau tidak dikenal (sebelumnya `KeyError` → 500). nginx membuka `/feed/autogempa` dan `/feed/gempaterkini` read-only (GET, 60/menit per IP). API: `GET /platform/config` (publik) dan `GET /weather/near` yang meneruskan `GET <SYNERRA_URL>/api/weather/near` dari server (timeout 5 s, 400 `VALIDATION_ERROR`, 503 `SYNERRA_UNAVAILABLE`, `url` hanya ke `SYNERRA_URL`). Frontend: `SynerraLink`, `EventWeather`, mock preview `?synerra=station\|nowcast\|none\|error\|off`. Realm uji ditambah client confidential `synerra-web`. pytest API 148, public-api 6; typecheck, lint (0 error), build lulus; cek visual preview light/dark/ponsel. F8.5 menunggu Synerra sisi lain siap. |
 | 2026-12-12 | F8.6 | Login SSO di samping password (PRD D14). `services/sso_service.py`: `POST /auth/sso/exchange` memverifikasi access token Keycloak dengan `auth/oidc.py` (RS256, `iss`, `aud` `seisra-api`, `exp`, `azp` `seisra-web`), mencocokkan `preferred_username` lalu email ke satu akun lokal aktif, dan menerbitkan token aplikasi lewat `issue_login` yang kini dipakai bersama `/user/login`. `/auth/config` menambah `sso` bila `SSO_LOGIN=true`. nginx: rate limit login juga untuk exchange. Frontend: `src/auth/sso.ts` (keycloak-js dimuat saat dipakai, penukaran token sebelum mount, pesan gagal di halaman login, logout mengakhiri sesi Keycloak); preview `?sso=0`. Realm hanya dari `OIDC_ISSUER`; Keycloak bersama di repo terpisah memakai realm `multihazard`. pytest API 163; typecheck, lint (0 error), build lulus. |
+| 2026-12-15 | F9.1 | Pulihkan koneksi SeedLink per sumber, tunggu konfirmasi Kafka dan Redis, pantau replika dari waktu sampel dan atur ulang koneksi ketika terputus. Sepuluh uji ingest lulus. |
+| 2026-12-15 | F9.2 | Arsip harian UTC, snapshot berbatas umur, pemantauan berdasarkan waktu sampel, riwayat pick, langganan Socket.IO, koneksi ulang, peta dan Trace aktif. Uji API, archiver, runner dan build web lulus. |
+| 2026-12-15 | F9.3 | Perbaiki pembacaan lokasi instrumen dan fase UTC. Lima uji arsip rekaman lulus. Tiga permintaan rekaman untuk kandidat asal 13:28:43 UTC sukses di browser dan celah rekaman tetap terlihat. |
+| 2026-12-15 | F9.4 | Uji terbatas riset-01 pukul 20:42:38–21:12:38 WIB. Lima kanal vertikal, 61 pemeriksaan, 305/305 usia ≤ 60 detik, P95 13,0 detik, maksimum 13,8 detik. Seluruh jalur live bertambah 90 pick dan 130 waktu tiba, tanpa kandidat baru pada jendela ini. Kandidat otomatis 20:28:43 WIB dipakai sebagai contoh riwayat. Login admin, operator, pengiriman delta, sambung ulang, peta, tampilan ponsel dan waktu tiba di Locator diperiksa. Bukti tersimpan lokal. |

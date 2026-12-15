@@ -113,9 +113,11 @@ def load_stream(run) -> Stream:
         for station in inputs["stations"]:
             stream += archive.get_waveforms(station["network"], station["code"], "*", "?H?",
                                             end - 60 * (minutes + SNAPSHOT_LOOKBACK_MIN), end)
-        window = snapshot_window(stream, minutes)
+        stream = Stream([t for t in stream if t.stats.channel.upper().startswith(CHANNEL_PREFIXES)])
+        window = snapshot_window(stream, minutes, as_of=end)
         if window:
             db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.window": window}})
+        return stream
     stream = Stream([t for t in stream if t.stats.channel.upper().startswith(CHANNEL_PREFIXES)])
     stream.merge(method=1, fill_value="interpolate")
     return stream
@@ -132,16 +134,23 @@ ARCHIVER_FMTSTR = ("{year}/{network}/{station}/{channel}.{sds_type}/"
 SNAPSHOT_LOOKBACK_MIN = 30
 
 
-def snapshot_window(stream, minutes):
+def snapshot_window(stream, minutes, *, as_of=None):
     """Trim `stream` in place to the `minutes` before its newest sample; returns the window
     ({start, end} ISO strings) or None for an empty stream."""
+    if as_of is not None:
+        stream.trim(endtime=as_of, nearest_sample=False)
     if len(stream) == 0:
         return None
     end = max(tr.stats.endtime for tr in stream)
+    if as_of is not None and as_of - end > 60 * SNAPSHOT_LOOKBACK_MIN:
+        raise ValueError(f"Data arsip terakhir lebih lama dari {SNAPSHOT_LOOKBACK_MIN} menit.")
     start = end - 60 * minutes
     stream.trim(start, end)
     for trace in [tr for tr in stream if tr.stats.npts == 0]:
         stream.remove(trace)
+    # Leave missing intervals empty. Interpolation across an outage would synthesize
+    # observations in a snapshot of the live archive.
+    stream.merge(method=-1)
     return {"start": str(start), "end": str(end)}
 
 

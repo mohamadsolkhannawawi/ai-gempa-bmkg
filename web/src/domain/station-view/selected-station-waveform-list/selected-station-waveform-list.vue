@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import useArrivalSocket from '@src/hooks/use-arrival-socket'
-import { Station } from '@src/types/station'
 import { getChannelFullName } from '@src/utils/station'
+import type { MapStation as Station } from '@src/utils/station-map'
 import { createWaveformSocket } from '@src/utils/waveform-socket'
+import { useElementSize, useNow } from '@vueuse/core'
 import * as d3 from 'd3'
-import { addMinutes, subMinutes } from 'date-fns'
-import { defineProps, onMounted, onUnmounted, ref, watch } from 'vue'
+import { subMinutes } from 'date-fns'
+import { computed, onUnmounted, ref } from 'vue'
 
 import { StationWaveItem } from '../../trace-view/station-wave-item'
 
@@ -22,14 +23,13 @@ useArrivalSocket()
 
 const CHANNEL_NAME_WIDTH = 50
 
-const isConnected = ref(false)
-const width = ref(100)
-const endDate = ref(new Date())
-const startDate = ref(subMinutes(endDate.value, 30))
-const interval = ref<number | null>(null)
+const isConnected = ref(socket.connected)
+const endDate = useNow({ interval: 1000 })
+const startDate = computed(() => subMinutes(endDate.value, 30))
 const containerRef = ref<HTMLDivElement | null>(null)
-const traceViewContainer = ref<HTMLDivElement | null>(null)
-const xScale = ref(d3.scaleUtc().domain([startDate.value.getTime(), endDate.value.getTime()]).range([0, width.value]))
+const { width: containerWidth } = useElementSize(containerRef)
+const width = computed(() => Math.max(1, containerWidth.value - CHANNEL_NAME_WIDTH))
+const xScale = computed(() => d3.scaleUtc().domain([startDate.value, endDate.value]).range([0, width.value]))
 
 const channelNames = station.channel.map((channel) => getChannelFullName(station, channel))
 
@@ -41,54 +41,12 @@ socket.on('connect', () => {
   isConnected.value = true
 })
 
-const startInterval = () => {
-  interval.value = setInterval(() => {
-    const newEndDate = new Date()
-    const newStartDate = subMinutes(newEndDate, 30)
-    xScale.value = d3.scaleUtc().domain([newStartDate.getTime(), newEndDate.getTime()]).range([0, width.value])
-    endDate.value = newEndDate
-    startDate.value = newStartDate
-  }, 2000)
-}
-
-const onVisibilityChange = () => {
-  if (document.hidden && interval.value) {
-    clearInterval(interval.value)
-    interval.value = null
-  } else if (!document.hidden && !interval.value) {
-    startInterval()
-  }
-}
-
-const onResize = () => {
-  width.value = window.innerWidth
-}
-
-onMounted(() => {
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('resize', onResize)
-  startInterval()
+socket.on('disconnect', () => {
+  isConnected.value = false
 })
 
 onUnmounted(() => {
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('resize', onResize)
-  if (interval.value) {
-    clearInterval(interval.value)
-    interval.value = null
-  }
   socket.disconnect()
-})
-
-watch(containerRef, (newRef) => {
-  if (newRef) {
-    const newWidth = newRef.clientWidth - CHANNEL_NAME_WIDTH
-    width.value = newWidth
-    xScale.value = d3
-      .scaleUtc()
-      .domain([subMinutes(startDate.value, 0).getTime(), addMinutes(endDate.value, 30).getTime()])
-      .range([0, newWidth])
-  }
 })
 </script>
 
@@ -98,7 +56,9 @@ watch(containerRef, (newRef) => {
       <span class="loading loading-spinner loading-xs" /> Menghubungkan ke stream…
     </div>
     <div v-else class="flex border-y border-base-300">
-      <div class="border-r border-base-300" :style="{ width: `${CHANNEL_NAME_WIDTH}px`, minWidth: `${CHANNEL_NAME_WIDTH}px` }">
+      <div
+        class="border-r border-base-300"
+        :style="{ width: `${CHANNEL_NAME_WIDTH}px`, minWidth: `${CHANNEL_NAME_WIDTH}px` }">
         <div
           v-for="channelName in station.channel"
           :key="channelName"
@@ -107,7 +67,7 @@ watch(containerRef, (newRef) => {
           {{ channelName }}
         </div>
       </div>
-      <div ref="traceViewContainer" class="overflow-x-hidden">
+      <div class="min-w-0 flex-1 overflow-x-hidden">
         <StationWaveItem
           v-for="channelName in channelNames"
           :key="channelName"

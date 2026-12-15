@@ -1,242 +1,154 @@
-import sys
-import logging
-import os
-import math
+"""Drain original waveform packets to SDS by UTC sample day, once per entrypoint tick."""
 import json
-import redis
-import numpy as np
-from datetime import datetime
-from dotenv import load_dotenv
-from obspy import Stream, Trace, read
-from filelock import FileLock
-import threading
-import obspy
-import gc
-import multiprocessing
-import asyncio
-import signal
-import time
-from configuration.docker_conf import get_replica_id
-from configuration.database import get_database_connection
-from bson.objectid import ObjectId
-import pandas as pd
-from obspy.core import Stream, Trace
+import logging
+import math
+import os
+import re
+import tempfile
+import zlib
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
-load_dotenv("./.env")
+import numpy as np
+from filelock import FileLock
+from obspy import Stream, Trace, UTCDateTime, read
 
-MAX_PROCESS = 10
-REPLICA_ID = get_replica_id()
-REPLICA_COUNT = int(os.getenv('archive_replica_count'))
 
-kafka_host = os.getenv('kafka_host')
-kafka_port = os.getenv('kafka_port')
-seedlink_url = os.getenv('seedlink_url')
-regional = os.getenv('regional')
-SSH_HOST = os.getenv('ssh_host')
-SSH_PORT = int(os.getenv('ssh_port'))
-SSH_USERNAME = os.getenv('ssh_username')
-SSH_PASSWORD = os.getenv('ssh_password')
-MONGO_HOST = os.getenv('database_host')
-MONGO_DB = os.getenv('database_name')
-LOCAL_BIND_PORT = int(os.getenv('database_port'))
-REMOTE_BIND_PORT = int(os.getenv('database_port'))
+def owns_key(key, replica_id, replica_count):
+    # Partition by the key, not by position in a changing list of pending channels.
+    return replica_id is None or zlib.crc32(key.encode()) % replica_count == int(replica_id) - 1
 
-db = get_database_connection(
-    SSH_HOST,
-    SSH_PORT,
-    SSH_USERNAME,
-    SSH_PASSWORD,
-    MONGO_HOST,
-    MONGO_DB,
-    LOCAL_BIND_PORT,
-    REMOTE_BIND_PORT,
-)
 
-redis_connected = False
-redis_host = os.getenv('redis_host', 'localhost')
-redis_port = int(os.getenv('redis_port', 6379))
-print(f"Redis: {redis_host}:{redis_port}")
-print(f"MongoDB: {MONGO_HOST}:{LOCAL_BIND_PORT}")
+def packet_trace(raw):
+    message = json.loads(raw)
+    return Trace(np.asarray(message["waveform"], dtype=np.int32), header={
+        "network": message["network"], "station": message["station"],
+        "location": message.get("location") or "", "channel": message["channel"],
+        "starttime": UTCDateTime(message["starttime"]), "sampling_rate": message["sampling_rate"],
+    })
 
-RETRY_AFTER = 100
-for retry in range(1, RETRY_AFTER+1):
-    try:
-        redis_client = redis.from_url(f'redis://{redis_host}:{redis_port}', decode_responses=True)
-    except Exception as e:
-        time.sleep(5)
-        if retry % 5 == 0:
-            print(f"Redis connection failed. Retrying... ({e})")
-        
-        if retry == RETRY_AFTER:
-            raise e            
-    else:
-        print(f"Redis connected successfully after {retry} retry")
-        break        
-    
-def process_data(data):
-    try:
-        
-        current_timestamp = int(time.time())
-        today = datetime.utcnow().date()
-        channel = data["network"] + "." + data["station"] + "." + data["location"] + "." + data["channel"]
 
-        list_len = redis_client.llen(f'ori_{channel}')
-        messages = redis_client.lrange(f'ori_{channel}', 0, list_len)
+def daily_parts(trace):
+    """Assign every sample to exactly one day, even for packets spanning midnight."""
+    start, rate = trace.stats.starttime, trace.stats.sampling_rate
+    if rate <= 0 or not len(trace):
+        raise ValueError("invalid waveform rate or empty packet")
+    first = 0
+    while first < len(trace):
+        t = start + first / rate
+        midnight = UTCDateTime(t.year, t.month, t.day) + 86400
+        stop = min(len(trace), math.ceil((midnight - start) * rate - 1e-7))
+        if stop <= first:
+            raise ValueError("invalid UTC sample boundary")
+        if first == 0 and stop == len(trace):
+            yield (t.year, t.julday), trace
+        else:
+            part = Trace(header=trace.stats.copy())
+            part.data = trace.data[first:stop]  # also sets npts for the new record
+            part.stats.starttime = t
+            yield (t.year, t.julday), part
+        first = stop
 
-        data_list = json.loads('[' + ','.join(messages) + ']')
-        valid_df = pd.DataFrame(data_list)
-        
-        if not valid_df.empty:
-            current_year = today.year
-            julian_day = today.timetuple().tm_yday
 
-            fmtstr = f"/{current_year}/{data['network']}/{data['station']}/{data['channel']}.D"
-            directory = f"/archive{fmtstr}"
-            os.makedirs(directory, exist_ok=True)
-
-            filename = f"{directory}/{data['network']}.{data['station']}.{data['location']}.{data['channel']}.D.{current_year}.{julian_day}.mseed"
-            
-            stream = Stream()
-
-            if os.path.exists(filename):
-                stream = obspy.read(filename)
-            else:
-                stream = Stream()
-
-            waveform_data = valid_df['waveform'].values
-            stations = valid_df['station'].values
-            networks = valid_df['network'].values
-            locations = valid_df['location'].values
-            channels = valid_df['channel'].values
-            starttimes = valid_df['starttime'].values
-            sampling_rates = valid_df['sampling_rate'].values
-
-            for i in range(len(valid_df)):
-                trace = Trace(data=np.array(waveform_data[i]))
-                trace.stats.station = stations[i]
-                trace.stats.network = networks[i]
-                trace.stats.location = locations[i]
-                trace.stats.channel = channels[i]
-                trace.stats.starttime = obspy.UTCDateTime(starttimes[i])
-                trace.stats.sampling_rate = sampling_rates[i]
-                trace.data = trace.data.astype(np.int32)
-                if len(stream)>0:
-                    if int(trace.stats.starttime.timestamp) >= int(stream[-1].stats.endtime.timestamp):
-                        stream.append(trace)
+def write_day(path, day, additions):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stream = Stream()
+    misplaced = False
+    if path.exists():
+        for trace in read(str(path), format="MSEED"):
+            for actual_day, part in daily_parts(trace):
+                if actual_day == day:
+                    stream.append(part)
                 else:
-                    stream.append(trace)                    
+                    misplaced = True
+        # Older archivers repeatedly wrote the last packet into the current wall-clock
+        # day. Preserve the original outside the SDS filename pattern before correcting it.
+        if misplaced:
+            backup = path.with_suffix(".mseed.before-utc-fix")
+            if not backup.exists():
+                os.link(path, backup)
+    prior_samples = sum(len(trace) for trace in stream)
+    stream.extend(additions)
+    # Cleanup only. Keep gaps and do not interpolate missing observations.
+    stream.merge(method=-1)
+    if not misplaced and sum(len(trace) for trace in stream) == prior_samples:
+        return False  # replay after a successful file replace, before the queue was trimmed
 
-            if stream:
-                stream.write(filename, format='MSEED')
-                
-            redis_client.ltrim(f'ori_{channel}', list_len-1, -1)
+    # Readers can continue to use the last complete file during a write.
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        temp_path = Path(tmp.name)
+    try:
+        with temp_path.open("wb") as output:
+            stream.write(output, format="MSEED")
+            output.flush()
+            os.fsync(output.fileno())
+        temp_path.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o644)
+        os.replace(temp_path, path)
+    finally:
+        temp_path.unlink(missing_ok=True)
+    return True
 
 
-    except Exception as e:
-        print("error "+str(e))
-        
-def process_in_parallel(data):
-    for result_chunk in data:
-        asyncio.create_task(process_data(result_chunk))
+def archive_channel(client, key, root):
+    if not re.fullmatch(r"ori_[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+", key):
+        raise ValueError("invalid waveform key")
+    channel_id = key[4:]
+    network, station, _, channel = channel_id.split(".")
+    # Readers also use the station's configured location in the SDS path. Each
+    # miniSEED trace retains the actual instrument location sent by SeedLink.
+    locks = root / ".locks"
+    locks.mkdir(parents=True, exist_ok=True)
+    with FileLock(str(locks / f"{channel_id}.lock"), timeout=30):
+        messages = client.lrange(key, 0, 2047)
+        if not messages:
+            return 0
+        by_day = defaultdict(list)
+        for raw in messages:
+            trace = packet_trace(raw)
+            if (trace.stats.network, trace.stats.station, trace.stats.channel) != (network, station, channel):
+                raise ValueError("waveform and Redis channel do not match")
+            for day, part in daily_parts(trace):
+                by_day[day].append(part)
+        for day, additions in by_day.items():
+            year, doy = day
+            directory = root / str(year) / network / station / f"{channel}.D"
+            write_day(directory / f"{channel_id}.D.{year}.{doy}.mseed", day, additions)
+        # Only acknowledge the prefix read above. RPUSH may have appended new data,
+        # or the cache may have evicted and recreated the entire key while we wrote.
+        with client.pipeline() as pipe:
+            pipe.watch(key)
+            if pipe.lindex(key, 0) != messages[0] or pipe.lindex(key, len(messages) - 1) != messages[-1]:
+                return 0
+            pipe.multi()
+            pipe.ltrim(key, len(messages), -1)
+            pipe.execute()
+        return len(messages)
 
-    return data  # Returning data to capture progress
 
-async def get_data_from_redis():
-    station_datas = db["station"]
-    now = datetime.now()
-    if regional:
-        user_data = db["user"].find_one({"username": regional})
-        if user_data is None or not user_data.get("stations"):
-            # Same fallback as the seedlink scheduler: archive every station.
-            print(f"Regional user '{regional}' not found or has no stations, archiving all stations")
-            station_datas = list(db["station"].find({}))
-        else:
-            station_ids = user_data["stations"]
-            station_datas = [db["station"].find_one({'_id': ObjectId(station_id)}) for station_id in station_ids]
+def main():
+    from dotenv import load_dotenv
+    from redis import Redis
+    from configuration.docker_conf import get_replica_id
 
-        df_database_station = pd.DataFrame(station_datas)
-        print(df_database_station)
-
-        seedlink_urls = df_database_station['server_seedlink'].unique().tolist()
-        channel_ready_to_get_datas = []
-        for seedlink_url in seedlink_urls:
-            df_filtered = df_database_station[df_database_station["server_seedlink"] == seedlink_url]
-            for _, row in df_filtered.iterrows():
-                for channel in row["channel"]:
-                    channel_ready_to_get_datas.append(
-                        {
-                            "seedlink_url": seedlink_url,
-                            "network": row["network"],
-                            "station": row["code"],
-                            "channel": channel,
-                            "location": row["location"]
-                        }
-                    )
-                    
-        print(f"Processing total of {len(channel_ready_to_get_datas)} channels")
-        
-        # Check redis connection and get all keys
-        RETRY_AFTER = 100
-        for retry in range(1, RETRY_AFTER+1):
+    load_dotenv("./.env")
+    replica = get_replica_id()
+    count = int(os.getenv("archive_replica_count", "3"))
+    root = Path("/archive")
+    client = Redis(host=os.getenv("redis_host", "redis"), port=int(os.getenv("redis_port", "6379")),
+                   decode_responses=True)
+    keys = sorted({key for key in client.scan_iter(match="ori_*") if owns_key(key, replica, count)})
+    archived = failed = 0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        tasks = {pool.submit(archive_channel, client, key, root): key for key in keys}
+        for task, key in tasks.items():
             try:
-                all_keys = redis_client.keys("ori_*")
-            except Exception as e:
-                time.sleep(5)
-                if retry % 5 == 0:
-                    print(f"Redis connection failed. Retrying... ({e})")
-                
-                if retry == RETRY_AFTER:
-                    raise e            
-            else:
-                print(f"Redis connected successfully after {retry} retry")
-                break        
-            
-        # all_keys = redis_client.keys("ori_*")
-        # if len(all_keys) > len(channel_ready_to_get_datas):
-        
-        # Preprocess key into list of dictionary containing seedlink_url, network, station, channel, location
-        channel_ready_to_get_datas = []
-        for key in all_keys:
-            channel = key.replace("ori_","")
-            channel_ready_to_get_datas.append(
-                {
-                    "network": channel.split(".")[0],
-                    "station": channel.split(".")[1],
-                    "location": channel.split(".")[2],
-                    "channel": channel.split(".")[3],
-                }
-            )
-        print("Final:")
-        print(f"{len(all_keys)=} vs {len(channel_ready_to_get_datas)=}")
-                            
-        # If service is replicated, run only part of all channels according to replica id
-        if REPLICA_ID != None:
-            print("Detected as replica number", REPLICA_ID)
-            channel_per_replica = math.ceil(len(channel_ready_to_get_datas) / REPLICA_COUNT)
-            start = (int(REPLICA_ID)-1) * channel_per_replica
-            end = int(REPLICA_ID) * channel_per_replica
-            channel_ready_to_get_datas = channel_ready_to_get_datas[start:end]
-            print(f"Channel per replica: {channel_per_replica}")
-            print(f"Processing total of {end-start} from index {start} to {end}")
-        else:
-            print("No replica, processing all channels")
-            
-        print("start " + str(now))
-        arr_results = split_array(channel_ready_to_get_datas, 1)
-        with ThreadPoolExecutor(max_workers=channel_per_replica) as executor:
-            # Submit all tasks to the executor
-            futures = [executor.submit(process_in_parallel, data) for data in arr_results]
+                archived += task.result()
+            except Exception:
+                logging.exception("archive failed for %s, leaving buffered samples for retry", key)
+                failed += 1
+    print(f"archiver replica={replica} channels={len(keys)} packets={archived} failures={failed}")
 
-        now = datetime.now()
-        print("finish " + str(now))
 
-def split_array(arr, chunk_size):
-    return [arr[i:i + chunk_size] for i in range(0, len(arr), chunk_size)]
-
-async def main():
-    await get_data_from_redis()
-
-# Run the main function
-asyncio.run(main())
+if __name__ == "__main__":
+    main()

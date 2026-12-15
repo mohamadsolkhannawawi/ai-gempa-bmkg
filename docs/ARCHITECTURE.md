@@ -35,9 +35,9 @@ atau `entrypoint.sh`-nya. Telusuri entrypoint sebelum menyebut kode "tidak dipak
 ## 2. Alur data (saat ini)
 
 ```
- stations ──SeedLink──▶ seedlink ──▶ [waveform_seedlink] ──┬──▶ archiver ──▶ /archive (miniSEED, SDS)
-                                                           │
-                                                           └──▶ p-pick-consumer ──HTTP──▶ p-pick-lb ──▶ p-pick ×N
+ stations ──SeedLink──▶ seedlink ──▶ Redis ori_* ─────────────▶ archiver ──▶ /archive (miniSEED, SDS)
+                        │
+                        └──────────▶ [waveform_seedlink] ─────▶ p-pick-consumer ──HTTP──▶ p-pick-lb ──▶ p-pick ×N
                                                                                                           │
                                        ┌──────────────────────────────[pick]◀─────────────────────────────┤
                                        ▼                                                                  ▼
@@ -54,8 +54,21 @@ atau `entrypoint.sh`-nya. Telusuri entrypoint sebelum menyebut kode "tidak dipak
                            └── /ws{event,picking,arrivalpick,cluster} ▶ ws-general :8005  event & pick live
 ```
 
-Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Pengecualian:
-`services/seedlink` meng-hardcode `waveform_seedlink` (`seedlink_scheduler_roy.py:67`).
+Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Nama bawaan untuk gelombang
+adalah `waveform_seedlink`. Setiap koneksi SeedLink berjalan di worker terpisah dan mengulang
+koneksi setelah 15 detik. Klien memiliki batas waktu jaringan 60 detik. Replika membaca ulang
+konfigurasi tiap 60 detik. Pengawas memeriksa bukti pengiriman ke Kafka **dan** Redis, dengan
+umur sampel maksimum 60 detik. Docker menilai tanda pengiriman setelah 90 detik. Jika semua
+worker dalam satu replika tidak mengirim selama 180 detik atau satu worker mati, proses
+berhenti agar Compose memulai ulang replika itu. Saat tidak ada tugas, replika tetap siaga.
+
+Paket lebih tua dari 300 detik hanya masuk antrean arsip. Paket lebih dari 5 detik di masa
+depan ditolak. Arsip menyimpan resolusi asli, sedangkan Trace menerima versi 5 Hz bila laju
+asal di atas 5 Hz. Archiver membagi sampel pada tengah malam UTC dan mengunci setiap kanal.
+Penggantian berkas dilakukan secara atomik sebelum memangkas awalan antrean yang sudah
+tersimpan. Berkas lama yang berisi rekaman dari hari lain disalin lewat hard link dengan
+akhiran `.before-utc-fix` sebelum dikoreksi. Snapshot lima menit berhenti pada sampel arsip
+terakhir yang tersedia dan ditolak bila sampel terakhir lebih tua dari 30 menit.
 
 | Service | Folder | Fungsi |
 |---|---|---|

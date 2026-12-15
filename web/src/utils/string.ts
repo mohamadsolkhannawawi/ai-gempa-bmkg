@@ -13,15 +13,14 @@ export const formatDate = (date: string | Date) => {
 }
 
 export const newISODate = (date: string) => {
-  return new Date(date.includes('T') && !date.includes('Z') ? `${date}Z` : date)
+  return new Date(date.includes('T') && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(date) ? `${date}Z` : date)
 }
 
 export const getDefaultMagnitude = (magnitudes: Magnitude[]) =>
   magnitudes.find((magnitude) => magnitude.type.toLowerCase() === 'mw')
 
 /** Mw when present, otherwise the first magnitude the event has. */
-export const getDisplayMagnitude = (magnitudes: Magnitude[] = []) =>
-  getDefaultMagnitude(magnitudes) ?? magnitudes[0]
+export const getDisplayMagnitude = (magnitudes: Magnitude[] = []) => getDefaultMagnitude(magnitudes) ?? magnitudes[0]
 
 const toDate = (date: string | Date) => (typeof date === 'string' ? newISODate(date) : date)
 const pad = (n: number, width = 2) => String(n).padStart(width, '0')

@@ -1,11 +1,15 @@
 import { API_STREAM_URL } from '@src/constants/env'
+import { APIResponse } from '@src/types/api'
 import { StationWaveForm } from '@src/types/waveform'
 import api from '@src/utils/api'
-import { getDayOfYear } from 'date-fns'
+import { newISODate } from '@src/utils/string'
 
 import { GetRecordStreamAPIProps } from './types'
 
-export interface RecordStreamResponse extends Omit<StationWaveForm, 'starttime' | 'endtime' | 'waveform'> {
+export interface RecordStreamResponse extends Pick<
+  StationWaveForm,
+  'network' | 'station' | 'location' | 'channel' | 'delta' | 'sampling_rate' | 'npts'
+> {
   time_start: string
   time_end: string
   waveform: Array<number | null>
@@ -18,27 +22,35 @@ export const getRecordStreamAPI = async ({
   location,
   originTime,
   startTime,
-  endTime
-}: GetRecordStreamAPIProps) => {
-  const year = originTime.getFullYear()
-  const doy = getDayOfYear(originTime)
-
-  const { data } = await api<{ data: RecordStreamResponse }>({
-    method: 'GET',
+  endTime,
+  signal
+}: GetRecordStreamAPIProps): Promise<RecordStreamResponse | null> => {
+  const year = originTime.getUTCFullYear()
+  const doy = 1 + Math.floor((originTime.getTime() - Date.UTC(year, 0, 1)) / 86_400_000)
+  const { data } = await api.get<APIResponse<RecordStreamResponse> | []>('/recordstream/get', {
     baseURL: API_STREAM_URL,
-    url: '/recordstream/get',
+    signal,
+    timeout: 30_000,
     params: {
       year,
       network,
       station,
-      location,
+      // The route requires location= even for the empty SDS location. Axios omits null parameters.
+      location: location ?? '',
       channel,
       sds_type: 'D',
       doy,
-      starttime: startTime,
-      endtime: endTime
+      starttime: startTime.toISOString(),
+      endtime: endTime.toISOString()
     }
   })
-
-  return data.data
+  // record-stream returns [] for a successful read without samples.
+  if (Array.isArray(data)) return null
+  if (!data.status) throw new Error('Gagal mengambil rekaman stasiun')
+  const record = data.data
+  if (!record?.waveform?.some(Number.isFinite)) return null
+  if (!(record.delta > 0) || !Number.isFinite(newISODate(record.time_start).getTime())) {
+    throw new Error('Waktu sampel tidak valid')
+  }
+  return record
 }

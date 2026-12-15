@@ -3,7 +3,7 @@
 import { DateFilter } from '@src/components/date-filter'
 import { EmptyState } from '@src/components/empty-state'
 import { EarthQuakeEvent } from '@src/types/event'
-import { getDepthColor } from '@src/utils/event'
+import { eventLocation, getDepthColor } from '@src/utils/event'
 import {
   formatDepth,
   formatMagnitude,
@@ -49,7 +49,7 @@ const strongest = computed(() =>
     <header class="flex flex-col gap-3 border-b border-base-300 p-4">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <h1 class="text-base font-semibold text-base-content">Gempa terkini</h1>
+          <h1 class="text-base font-semibold text-base-content">Kandidat gempa</h1>
           <p class="text-xs text-base-content/60">
             {{ events.length }} kejadian
             <template v-if="strongest !== null"> · terbesar M {{ formatMagnitude(strongest) }}</template>
@@ -65,7 +65,7 @@ const strongest = computed(() =>
     <EmptyState v-if="loading && !events.length" title="Memuat kejadian…" loading />
     <EmptyState
       v-else-if="!events.length"
-      title="Tidak ada gempa"
+      title="Belum ada kandidat"
       description="Belum ada kejadian pada rentang tanggal ini. Coba perluas rentangnya."
       icon="la-dot-circle" />
 
@@ -86,7 +86,7 @@ const strongest = computed(() =>
           <span class="min-w-0 flex-1">
             <span class="flex items-center gap-2">
               <span class="truncate text-sm font-medium text-base-content">
-                {{ event.sub_region ? `${event.sub_region}, ${event.region}` : event.region }}
+                {{ eventLocation(event) }}
               </span>
               <span v-if="index === 0" class="app-chip-primary shrink-0 !px-1.5 !py-0 text-[10px]">Terbaru</span>
             </span>

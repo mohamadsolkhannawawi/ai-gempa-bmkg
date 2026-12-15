@@ -10,7 +10,7 @@ import {
 import VectorLayer from 'ol/layer/Vector'
 import { transform } from 'ol/proj'
 import VectorSource from 'ol/source/Vector'
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 const {
   event,
@@ -23,6 +23,9 @@ const {
 }>()
 
 const mapRef = ref<HTMLDivElement | null>(null)
+
+let dispose: (() => void) | undefined
+onUnmounted(() => dispose?.())
 
 onMounted(() => {
   const latLng = transform([event.longitude, event.latitude], 'EPSG:4326', 'EPSG:3857')
@@ -54,6 +57,7 @@ onMounted(() => {
   })
 
   const { map } = createOpenLayerMap(mapRef.value!)
+  dispose = () => map.setTarget(undefined)
   const view = map.getView()
 
   map.addLayer(linesLayer)

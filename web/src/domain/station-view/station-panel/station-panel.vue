@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Left-hand station roster on the Stations map: network health at a glance, then a searchable list.
-import { getOrgStations } from '@src/api-service/platform'
 import { EmptyState } from '@src/components/empty-state'
-import { CatalogStation } from '@src/types/platform'
-import { Station } from '@src/types/station'
+import useStationHealth from '@src/hooks/use-station-health'
 import { STATION_STATUS_CLASS, STATION_STATUS_LABEL } from '@src/utils/platform'
-import { computed, onMounted, ref } from 'vue'
+import type { MapStation as Station } from '@src/utils/station-map'
+import { formatDateTimeUTC, formatTimeUTC } from '@src/utils/string'
+import { computed, ref } from 'vue'
 
 const props = defineProps<{
   stations: Station[]
@@ -21,40 +21,35 @@ defineEmits<{
   (e: 'collapse'): void
 }>()
 
-type Filter = 'all' | 'active' | 'inactive' | 'picked'
+type Filter = 'all' | 'online' | 'other' | 'picked'
 
 const keyword = ref('')
 const filter = ref<Filter>('all')
 
 const keyOf = (station: Station) => `${station.network}-${station.code}`
-const isInactive = (station: Station) => station.status === 'disabled' || props.disabledIds.includes(station._id)
+const isInactive = (station: Station) => props.disabledIds.includes(station._id)
 const isPicked = (station: Station) => props.pickedKeys.includes(keyOf(station))
 
-// Connection status (Online/Terlambat/Mati) comes from the organization's station list.
-const connection = ref(new Map<string, CatalogStation['status']>())
-onMounted(async () => {
-  try {
-    connection.value = new Map((await getOrgStations()).map((s) => [s._id, s.status]))
-  } catch {
-    // status stays unknown; the roster itself still works
-  }
-})
-const connectionOf = (station: Station) => connection.value.get(station._id) ?? 'unknown'
+const { byId, unavailable, isPending, sampleAge } = useStationHealth()
+const connectionOf = (station: Station) => byId.value.get(station._id)?.status ?? 'unknown'
+const statusDot = { online: 'bg-success', late: 'bg-warning', offline: 'bg-error', unknown: 'bg-base-content/30' }
 
 const counts = computed(() => {
-  const inactive = props.stations.filter(isInactive).length
+  const monitored = props.stations.filter((station) => byId.value.has(station._id))
   return {
     all: props.stations.length,
-    active: props.stations.length - inactive,
-    inactive,
+    monitored: monitored.length,
+    online: monitored.filter((s) => connectionOf(s) === 'online').length,
+    late: monitored.filter((s) => connectionOf(s) === 'late').length,
+    offline: monitored.filter((s) => connectionOf(s) === 'offline').length,
     picked: props.stations.filter(isPicked).length
   }
 })
 
 const FILTERS: Array<{ id: Filter; label: string }> = [
   { id: 'all', label: 'Semua' },
-  { id: 'active', label: 'Aktif' },
-  { id: 'inactive', label: 'Nonaktif' },
+  { id: 'online', label: 'Online' },
+  { id: 'other', label: 'Lainnya' },
   { id: 'picked', label: 'Ada pick' }
 ]
 
@@ -63,10 +58,10 @@ const visible = computed(() => {
   return [...props.stations]
     .sort((a, b) => Number(isPicked(b)) - Number(isPicked(a)) || a.code.localeCompare(b.code))
     .filter((s) => {
-      if (filter.value === 'active' && isInactive(s)) return false
-      if (filter.value === 'inactive' && !isInactive(s)) return false
+      if (filter.value === 'online' && connectionOf(s) !== 'online') return false
+      if (filter.value === 'other' && connectionOf(s) === 'online') return false
       if (filter.value === 'picked' && !isPicked(s)) return false
-      return !q || s.code.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)
+      return !q || s.code.toLowerCase().includes(q) || s.name?.toLowerCase().includes(q)
     })
 })
 </script>
@@ -77,25 +72,38 @@ const visible = computed(() => {
       <div class="flex items-start justify-between gap-2">
         <div>
           <h1 class="text-base font-semibold text-base-content">Jaringan stasiun</h1>
-          <p class="text-xs text-base-content/60">{{ counts.active }} aktif dari {{ counts.all }} stasiun</p>
+          <p v-if="unavailable" class="text-xs text-error">Status stasiun gagal diperbarui</p>
+          <p v-else-if="isPending" class="text-xs text-base-content/60">Memeriksa sinyal…</p>
+          <p v-else class="text-xs text-base-content/60">
+            {{ counts.monitored }} dipantau · {{ counts.picked }} dengan pick dalam 30 dtk
+          </p>
         </div>
-        <button class="btn btn-ghost btn-sm btn-square text-base-content/60" aria-label="Sembunyikan daftar" @click="$emit('collapse')">
+        <button
+          class="btn btn-ghost btn-sm btn-square text-base-content/60"
+          aria-label="Sembunyikan daftar"
+          @click="$emit('collapse')">
           <v-icon name="ri-arrow-left-s-line" class="max-md:rotate-[-90deg]" />
         </button>
       </div>
 
       <div class="grid grid-cols-3 gap-2 text-center">
         <div class="rounded-lg border border-base-300 px-2 py-1.5">
-          <div class="text-lg font-semibold tabular-nums text-success">{{ counts.active }}</div>
-          <div class="text-[11px] text-base-content/60">Aktif</div>
+          <div class="text-lg font-semibold tabular-nums text-success">
+            {{ counts.monitored ? counts.online : '—' }}
+          </div>
+          <div class="text-[11px] text-base-content/60">Online</div>
         </div>
         <div class="rounded-lg border border-base-300 px-2 py-1.5">
-          <div class="text-lg font-semibold tabular-nums text-base-content/70">{{ counts.inactive }}</div>
-          <div class="text-[11px] text-base-content/60">Nonaktif</div>
+          <div class="text-lg font-semibold tabular-nums text-warning">{{ counts.monitored ? counts.late : '—' }}</div>
+          <div class="text-[11px] text-base-content/60">Terlambat</div>
         </div>
         <div class="rounded-lg border border-base-300 px-2 py-1.5">
-          <div class="text-lg font-semibold tabular-nums text-warning">{{ counts.picked }}</div>
-          <div class="text-[11px] text-base-content/60">Pick 30 dtk</div>
+          <div
+            class="text-lg font-semibold tabular-nums"
+            :class="counts.offline ? 'text-error' : 'text-base-content/70'">
+            {{ counts.monitored ? counts.offline : '—' }}
+          </div>
+          <div class="text-[11px] text-base-content/60">Mati</div>
         </div>
       </div>
 
@@ -118,6 +126,16 @@ const visible = computed(() => {
 
     <EmptyState v-if="loading && !stations.length" title="Memuat stasiun…" loading />
     <EmptyState
+      v-else-if="unavailable && !stations.length"
+      title="Daftar stasiun tidak tersedia"
+      description="Menunggu koneksi pulih…"
+      icon="ri-base-station-line" />
+    <EmptyState
+      v-else-if="!stations.length"
+      title="Belum ada stasiun aktif"
+      description="Stasiun yang diaktifkan di Pengaturan akan muncul di sini."
+      icon="ri-base-station-line" />
+    <EmptyState
       v-else-if="!visible.length"
       title="Tidak ada stasiun"
       description="Tidak ada stasiun yang cocok dengan pencarian atau filter ini."
@@ -131,23 +149,33 @@ const visible = computed(() => {
           @click="$emit('select', station)">
           <span
             class="h-2.5 w-2.5 shrink-0 rounded-full"
-            :class="isPicked(station) ? 'animate-pulse bg-warning' : isInactive(station) ? 'bg-base-content/30' : 'bg-success'"
-            :aria-label="isPicked(station) ? 'Ada pick' : isInactive(station) ? 'Nonaktif' : 'Aktif'" />
+            :class="isPicked(station) ? 'animate-pulse bg-warning' : statusDot[connectionOf(station)]"
+            :aria-label="isPicked(station) ? 'Ada pick' : STATION_STATUS_LABEL[connectionOf(station)]" />
           <span class="min-w-0 flex-1">
             <span class="flex items-baseline gap-2">
               <span class="font-mono text-sm font-semibold text-base-content">{{ station.code }}</span>
               <span class="text-xs text-base-content/50">{{ station.network }}</span>
+              <span v-if="isInactive(station)" class="text-[10px] text-base-content/60">Trace nonaktif</span>
             </span>
-            <span class="block truncate text-xs text-base-content/60">{{ station.name }}</span>
+            <span
+              v-if="byId.get(station._id)?.last_sample_at"
+              class="block truncate text-xs tabular-nums text-base-content/60"
+              :title="formatDateTimeUTC(byId.get(station._id)?.last_sample_at)">
+              {{ byId.get(station._id)?.sample_channel }} ·
+              {{ formatTimeUTC(byId.get(station._id)!.last_sample_at!) }} UTC
+            </span>
+            <span v-else class="block truncate text-xs text-base-content/60">{{
+              station.name || 'Belum ada sampel'
+            }}</span>
           </span>
           <span class="flex shrink-0 flex-col items-end gap-0.5">
-            <span
-              v-if="connectionOf(station) !== 'unknown'"
-              class="badge badge-outline badge-xs"
-              :class="STATION_STATUS_CLASS[connectionOf(station)]">
-              {{ STATION_STATUS_LABEL[connectionOf(station)] }}
+            <span class="badge badge-outline badge-xs" :class="STATION_STATUS_CLASS[connectionOf(station)]">
+              {{ connectionOf(station) === 'unknown' ? 'Tak diketahui' : STATION_STATUS_LABEL[connectionOf(station)] }}
             </span>
-            <span class="text-xs text-base-content/50">{{ station.channel.length }} kanal</span>
+            <span v-if="byId.get(station._id)?.last_sample_at" class="text-xs tabular-nums text-base-content/60"
+              >{{ sampleAge(byId.get(station._id)) }} lalu</span
+            >
+            <span v-else class="text-xs text-base-content/50">{{ station.channel.length }} kanal</span>
           </span>
         </button>
       </li>

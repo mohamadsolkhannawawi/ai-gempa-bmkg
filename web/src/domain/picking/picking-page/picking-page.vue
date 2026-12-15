@@ -71,7 +71,7 @@ const selectedStation = computed<Station | null>(() => {
 
 const getMinDateBetween = (dateA: number, dateB?: string) => {
   if (!dateB) return dateA
-  return new Date(dateB).getTime() < dateA ? new Date(dateB).getTime() : dateA
+  return newISODate(dateB).getTime() < dateA ? newISODate(dateB).getTime() : dateA
 }
 
 const firstPoint = computed(() => {
@@ -147,12 +147,12 @@ const getStartTimeByPhase = (stationAndArrival: StationAndArrival) => {
   const arrivalS = stationAndArrival.arrivals.s?.timestamp
 
   if (orderPhase.value === 'P' && firstP !== Infinity && arrivalP && diffTime.value) {
-    const diffStartTime = differenceInMilliseconds(new Date(arrivalP), new Date(firstP))
+    const diffStartTime = differenceInMilliseconds(newISODate(arrivalP), new Date(firstP))
     return subMinutes(addMilliseconds(firstP, diffStartTime), diffTime.value / 3)
   }
 
   if (orderPhase.value === 'S' && firstS !== Infinity && arrivalS && diffTime.value) {
-    const diffStartTime = differenceInMilliseconds(new Date(arrivalS), new Date(firstS))
+    const diffStartTime = differenceInMilliseconds(newISODate(arrivalS), new Date(firstS))
     return subMinutes(addMilliseconds(firstS, diffStartTime), diffTime.value / 3)
   }
 
@@ -168,10 +168,10 @@ watch([container, startTime, endTime], ([newContainer, newStartTime, newEndTime]
 })
 
 watch(
-  [arrivals, pickerStore.events[event._id]],
+  [arrivals, () => pickerStore.events[event._id]],
   ([newArrivals, updatedPicker]) => {
     if (newArrivals.length > 0) {
-      const allTimestamps = newArrivals.map((arrival) => new Date(arrival.timestamp).getTime())
+      const allTimestamps = newArrivals.map((arrival) => newISODate(arrival.timestamp).getTime())
       const max = Math.max(...allTimestamps)
       const min = Math.min(...allTimestamps)
 
@@ -249,7 +249,7 @@ watch(
         <div v-if="selectedArrivalByPickId && !!selectedStation" class="w-full border-b border-base-300">
           <div class="flex items-center justify-between px-4 pt-3 text-xs text-base-content/60">
             <span class="app-section-title">Editor fase · {{ selectedStation.code }}</span>
-            <span>Klik pada waveform untuk memindahkan pick {{ selectedPhase }}</span>
+            <span>Klik dua kali pada waveform untuk memindahkan pick {{ selectedPhase }}</span>
           </div>
           <ArrivalPickerWaveformItem
             :width="width"
