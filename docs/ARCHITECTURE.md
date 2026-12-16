@@ -35,9 +35,9 @@ atau `entrypoint.sh`-nya. Telusuri entrypoint sebelum menyebut kode "tidak dipak
 ## 2. Alur data (saat ini)
 
 ```
- stations ──SeedLink──▶ seedlink ──▶ [waveform_seedlink] ──┬──▶ archiver ──▶ /archive (miniSEED, SDS)
-                                                           │
-                                                           └──▶ p-pick-consumer ──HTTP──▶ p-pick-lb ──▶ p-pick ×N
+ stations ──SeedLink──▶ seedlink ──▶ Redis ori_* ─────────────▶ archiver ──▶ /archive (miniSEED, SDS)
+                        │
+                        └──────────▶ [waveform_seedlink] ─────▶ p-pick-consumer ──HTTP──▶ p-pick-lb ──▶ p-pick ×N
                                                                                                           │
                                        ┌──────────────────────────────[pick]◀─────────────────────────────┤
                                        ▼                                                                  ▼
@@ -54,8 +54,21 @@ atau `entrypoint.sh`-nya. Telusuri entrypoint sebelum menyebut kode "tidak dipak
                            └── /ws{event,picking,arrivalpick,cluster} ▶ ws-general :8005  event & pick live
 ```
 
-Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Pengecualian:
-`services/seedlink` meng-hardcode `waveform_seedlink` (`seedlink_scheduler_roy.py:67`).
+Nama topic berasal dari `.env` (`waveform_topic`, `pick_topic`, …). Nama bawaan untuk gelombang
+adalah `waveform_seedlink`. Setiap koneksi SeedLink berjalan di worker terpisah dan mengulang
+koneksi setelah 15 detik. Klien memiliki batas waktu jaringan 60 detik. Replika membaca ulang
+konfigurasi tiap 60 detik. Pengawas memeriksa bukti pengiriman ke Kafka **dan** Redis, dengan
+umur sampel maksimum 60 detik. Docker menilai tanda pengiriman setelah 90 detik. Jika semua
+worker dalam satu replika tidak mengirim selama 180 detik atau satu worker mati, proses
+berhenti agar Compose memulai ulang replika itu. Saat tidak ada tugas, replika tetap siaga.
+
+Paket lebih tua dari 300 detik hanya masuk antrean arsip. Paket lebih dari 5 detik di masa
+depan ditolak. Arsip menyimpan resolusi asli, sedangkan Trace menerima versi 5 Hz bila laju
+asal di atas 5 Hz. Archiver membagi sampel pada tengah malam UTC dan mengunci setiap kanal.
+Penggantian berkas dilakukan secara atomik sebelum memangkas awalan antrean yang sudah
+tersimpan. Berkas lama yang berisi rekaman dari hari lain disalin lewat hard link dengan
+akhiran `.before-utc-fix` sebelum dikoreksi. Snapshot lima menit berhenti pada sampel arsip
+terakhir yang tersedia dan ditolak bila sampel terakhir lebih tua dari 30 menit.
 
 | Service | Folder | Fungsi |
 |---|---|---|
@@ -209,8 +222,19 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
   snapshot), lalu mem-publish potongan 5 s berbentuk pesan seedlink ke `waveform_seedlink`
   dengan `pipeline_ctx` (`source: sandbox`, `lane_id` = `run_id`). Laju diputar
   `RUNNER_SPEEDUP` (default 10×) agar buffer `redis-ai` sempat dibaca Phase Arrival.
+- FDSN dan snapshot meneruskan `station_id` pilihan pengguna pada pesan waveform. P-Pick mencocokkan
+  ID dengan jaringan, kode dan katalog organisasi atau katalog bersama. Unggahan tanpa ID
+  mendahulukan metadata organisasi pengunggah. Untuk live, hanya ID yang terpantau pada
+  `pipeline_lanes` dapat dipakai. Association dan LocMag membaca koordinat terkini berdasarkan
+  ID stasiun yang terlihat oleh organisasi terkait. Pesan lama tanpa ID memakai jaringan
+  dan kode dalam cakupan yang sama.
+- Runner mempertahankan celah FDSN. Untuk setiap stasiun, pilih satu lokasi dan kelompok
+  kanal dari data historis. Utamakan Z/N/E lengkap dan durasi terpanjang, kemudian BH, HH,
+  SH. Bila batas akhir inklusif menghasilkan satu sampel tersisa, sertakan di potongan sebelumnya
+  agar interpolasi ke 20 Hz tidak menerima potongan berisi satu sampel.
 - Alur E: `picks.csv`/`clusters.csv` dikirim langsung ke topic pick/cluster beserta jendela
-  waveform yang dipotong runner dari data unggahan.
+  waveform yang dipotong runner dari data unggahan. Baris P dengan ID stasiun dan waktu UTC
+  identik memakai satu ID pick per run. Jumlah stasiun menghitung ID unik.
 - Sebelum publish, runner menyimpan input (20 Hz) ke `/archive/runs/{run_id}/input.mseed`
   untuk `GET /runs/{id}/waveform`.
 - `waveform_seedlink` dibuat `kafka-init` dengan `waveform_partitions` partisi (default 4). Semua

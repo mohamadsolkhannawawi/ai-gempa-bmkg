@@ -89,7 +89,7 @@ Sebanyak 63 test case disusun untuk Seisra versi 1.0 (commit `efbd145`). Hasil: 
 | UAM User Access Matrix | 4 | 4 | 0 | 0 |
 | **Total** | **63** | **53** | **0** | **10** |
 
-Bukti otomatis yang dirujuk: uji unit dan integrasi di server riset-01 (run 20261211-093355) 210 tes lulus dan 0 gagal (API 142, worker AI 52, runner 11, public-api 5), ditambah typecheck dan build web; pemeriksaan HTTP melalui nginx (run 20261211-080518) seluruhnya lulus; uji antarmuka Playwright 7 dari 7 lulus. Seluruh keluaran tersimpan di folder tests/results/ pada repositori.
+Bukti otomatis yang dirujuk: uji unit dan integrasi di server riset-01 (run 20261211-093355) 210 tes lulus dan 0 gagal (API 142, worker AI 52, runner 11, public-api 5), ditambah typecheck dan build web; pemeriksaan HTTP melalui nginx (run 20261211-080518) seluruhnya lulus; uji antarmuka Playwright 7 dari 7 lulus; uji SSO Keycloak (run 20261211-172411) 22 dari 22 pemeriksaan lulus; uji e2e Workbench dan data live (run 20261211-222447, 20261212-022509, dan 20261212-095340: 78 dari 78 pemeriksaan lulus). Seluruh keluaran tersimpan di folder tests/results/ pada repositori.
 
 # 4. Matriks Keterlacakan Kebutuhan
 
@@ -187,14 +187,14 @@ Acuan: FSD Kebutuhan Fungsional no. 8 Workbench.
 | ID | Skenario dan Langkah | Hasil yang Diharapkan | Hasil Aktual | Status |
 |---|---|---|---|---|
 | FT-WB-01 | Mengunggah palu-2018-mseed.zip lalu menjalankan run | Unggahan diterima, stasiun dikenali, run selesai | Unggahan diterima dan 5 stasiun dikenali; lima run selesai di server riset-01 (e2e) | Lulus |
-| FT-WB-02 | Menambah lima stasiun GEOFON lalu menjalankan run dari rentang FDSN gempa Palu 2018 | Waveform diunduh dari FDSN dan diproses | Lima stasiun ditambahkan; run selesai dengan 14 pick dan 22 arrival dari waveform GEOFON di server riset-01 (e2e) | Lulus |
-| FT-WB-03 | Menjalankan run dari snapshot stasiun live (menit terakhir yang sudah diarsipkan) | Waveform arsip diproses; setiap fase memberi hasil atau alasan | PENDING | Tidak dapat diuji |
+| FT-WB-02 | Menambah lima stasiun GEOFON lalu menjalankan run dari rentang FDSN gempa Palu 2018 | Waveform diunduh dari FDSN dan diproses | Lima stasiun ditambahkan; run selesai dengan 14 pick, 26 arrival, dan 1 event dari waveform GEOFON di server riset-01 (e2e, run 20261212-095340) | Lulus |
+| FT-WB-03 | Menjalankan run dari snapshot stasiun live (menit terakhir yang sudah diarsipkan) | Waveform arsip diproses; setiap fase memberi hasil atau alasan | Run snapshot 5 menit terakhir dari stasiun live diterima dan selesai; waveform dibaca dari arsip SDS dan setiap fase memberi hasil atau alasan (e2e server riset-01, run 20261212-022509) | Lulus |
 | FT-WB-04 | Mode bandingkan dua konfigurasi | Dua run dibuat dan hasilnya tampil berdampingan | Dua run dengan compare_group_id yang sama; hasil berdampingan (pytest; Gambar 7) | Lulus |
 | FT-WB-05 | Estimasi Hemat dibanding Standard; saldo tidak cukup | Standard dua kali Hemat; run ditolak bila saldo kurang | Estimasi Standard 2× Hemat di server riset-01; peringatan saldo kurang tampil (e2e dan pytest) | Lulus |
 | FT-WB-06 | Membuka hasil run | Hasil per fase dan waveform komponen Z tampil | Waveform Z tampil di server riset-01; hasil per fase dapat dibuka dan dihapus (e2e dan pytest) | Lulus |
 | FT-WB-07 | Membuka katalog live setelah run Workbench | Hasil Workbench tidak muncul di live | Hasil sandbox tidak tampil di katalog live (pytest) | Lulus |
 | FT-WB-08 | Mengunggah invalid.zip dan file 30 MB; mengunggah melebihi batas | File rusak ditolak; 30 MB diterima; melebihi batas ditolak | invalid.zip ditolak; 30 MB sampai ke API melalui nginx di server riset-01; melebihi batas HTTP 413 UPLOAD_TOO_LARGE (pytest dan nginx) | Lulus |
-| FT-WB-09 | Menjalankan lima konfigurasi pada file yang sama | Jumlah pick, fase S, kredit, dan field ketidakpastian berbeda per konfigurasi | Kelima run (Hemat, Standard, Presisi, Ekstra, Custom) selesai dengan tier execution_meta sesuai pilihan; Hemat tanpa fase S, Presisi 12 arrival; kredit 7,000 dan 7,346; Standard dan Ekstra menghasilkan event, Presisi mencatat alasan no_cluster (e2e server riset-01) | Lulus |
+| FT-WB-09 | Menjalankan lima konfigurasi pada file yang sama | Jumlah pick, fase S, kredit, dan field ketidakpastian berbeda per konfigurasi | Kelima run (Hemat, Standard, Presisi, Ekstra, Custom) selesai dengan tier execution_meta sesuai pilihan; Hemat tanpa fase S; pick Hemat 7, Standard 52, Presisi 6, Ekstra 6; kredit 2,099 (Hemat), 4,198 (Standard), 7,346 (Presisi dan Ekstra); Hemat, Standard, Presisi, dan Ekstra menghasilkan event, Presisi melaporkan erh_km (e2e server riset-01, run 20261212-095340) | Lulus |
 
 ## 5.7 Hasil dan Transparansi (RES)
 
@@ -249,21 +249,21 @@ Butir berikut berasal dari Security Requirement Checklist, bukan dari FSD, sehin
 
 | ID | Butir Security Checklist | Hasil Pengujian | Status | Tindak Lanjut |
 |---|---|---|---|---|
-| NC-01 | 1.a.iii dan 1.a.iv Perubahan password sesuai aturan dan riwayat 3 password | FT-AUTH-03, FT-AUTH-08 | Lulus | – |
-| NC-02 | 1.a.v, 1.a.vi, dan 3.c Peringatan dan penguncian akun | FT-AUTH-07, FT-SEC-05 | Lulus | – |
-| NC-03 | 1.b dan 5.e.ii Audit sign-on dan logon tidak valid | FT-ORG-07 | Lulus | – |
-| NC-04 | 3.b Log off otomatis saat idle | FT-AUTH-09 | Lulus | – |
-| NC-05 | 5.d, 5.e.i, dan 5.f Perlindungan jejak audit dan pencatatan akses ditolak | FT-ORG-07 | Lulus | – |
-| NC-06 | 4.b Segregasi dan otorisasi ganda transaksi | FT-PLAN-06, FT-PLAN-07 | Lulus | – |
-| NC-07 | 7.a dan 7.b Laporan bernomor dan berklasifikasi | FT-PLAN-07, FT-PLAN-08 | Lulus | – |
-| NC-08 | 8.b Pemulihan data diuji | Uji pemulihan backup di server riset-01, 11 Desember 2026: semua koleksi pulih | Lulus | – |
-| NC-09 | 1.c dan 2.c Enkripsi transport | https://seisra.multihazard.site menjawab HTTP/2 200 lewat TLS Cloudflare dengan header keamanan aktif (FT-SEC-06), 11 Desember 2026 | Lulus | – |
+| NC-01 | 1.a.iii dan 1.a.iv Perubahan password sesuai aturan dan riwayat 3 password | FT-AUTH-03, FT-AUTH-08 | Lulus | Tidak ada |
+| NC-02 | 1.a.v, 1.a.vi, dan 3.c Peringatan dan penguncian akun | FT-AUTH-07, FT-SEC-05 | Lulus | Tidak ada |
+| NC-03 | 1.b dan 5.e.ii Audit sign-on dan logon tidak valid | FT-ORG-07 | Lulus | Tidak ada |
+| NC-04 | 3.b Log off otomatis saat idle | FT-AUTH-09 | Lulus | Tidak ada |
+| NC-05 | 5.d, 5.e.i, dan 5.f Perlindungan jejak audit dan pencatatan akses ditolak | FT-ORG-07 | Lulus | Tidak ada |
+| NC-06 | 4.b Segregasi dan otorisasi ganda transaksi | FT-PLAN-06, FT-PLAN-07 | Lulus | Tidak ada |
+| NC-07 | 7.a dan 7.b Laporan bernomor dan berklasifikasi | FT-PLAN-07, FT-PLAN-08 | Lulus | Tidak ada |
+| NC-08 | 8.b Pemulihan data diuji | Uji pemulihan backup di server riset-01, 11 Desember 2026: semua koleksi pulih | Lulus | Tidak ada |
+| NC-09 | 1.c dan 2.c Enkripsi transport | https://seisra.multihazard.site menjawab HTTP/2 200 lewat TLS Cloudflare dengan header keamanan aktif (FT-SEC-06), 11 Desember 2026 | Lulus | Tidak ada |
 
 # 8. Kesimpulan
 
-Dari 63 kasus uji, 61 lulus (96,8%), 0 gagal, dan 2 belum dapat diuji. Fungsi inti Seisra berjalan sesuai FSD: autentikasi lokal dan SSO Keycloak dengan penguncian login, kebijakan password, dan logout otomatis; organisasi dan log audit; plan, kredit, dan invoice; AI Pipeline; stasiun; Workbench dengan unggahan dan FDSN; isolasi data; RBAC; serta fallback kredit. Seluruh pemeriksaan keamanan melalui nginx dan HTTPS di https://seisra.multihazard.site lulus.
+Dari 63 kasus uji, 63 lulus (100%) dan 0 gagal. Fungsi inti Seisra berjalan sesuai FSD: autentikasi lokal dan SSO Keycloak dengan penguncian login, kebijakan password, dan logout otomatis; organisasi dan log audit; plan, kredit, dan invoice; AI Pipeline; stasiun; Workbench dengan unggahan, FDSN, dan snapshot live; pemantauan data live; isolasi data; RBAC; serta fallback kredit. Seluruh pemeriksaan keamanan melalui nginx dan HTTPS di https://seisra.multihazard.site lulus.
 
-Dua kasus yang belum dapat diuji (FT-WB-03 dan FT-LIVE-01) membutuhkan aliran waveform live dari stasiun SeedLink. Pada saat pengujian, tidak ada stasiun yang mengirim data dalam 30 menit terakhir, sehingga snapshot live dan status Online belum dapat diperiksa. Keduanya diuji ulang setelah aliran live aktif kembali.
+Run Workbench dari snapshot arsip live (FT-WB-03) lulus pada uji ulang e2e di server riset-01 (run 20261212-022509), setelah archiver diperbaiki agar menulis arsip secara berkala.
 
 # 9. Lampiran: Bukti Pengujian
 

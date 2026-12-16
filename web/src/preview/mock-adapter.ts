@@ -158,9 +158,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     ({ body }) => {
       const user = currentUser()
       const disabled = new Set(user.disable_stations)
-      // Mirrors the backend: only 'enable' removes; anything else disables.
-      if (body?.status !== 'enable') disabled.add(body.station_id)
-      else disabled.delete(body?.station_id)
+      if (body?.status === 'disable') disabled.add(body.station_id)
+      else if (body?.status === 'enable') disabled.delete(body.station_id)
+      else return ok(null, { status: false, message: 'Status tidak valid' })
       user.disable_stations = [...disabled]
       return ok(user)
     }
@@ -192,8 +192,8 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       return ok(null)
     }
   ],
-  ['get', /^\/station\/([^/]+)\/pick$/, () => [200, []]],
-  ['get', /^\/arrival\/getbystation$/, () => [200, []]],
+  ['get', /^\/pick\/getbystation$/, () => ok([])],
+  ['get', /^\/arrival\/getbystation$/, () => ok([])],
 
   // events
   [

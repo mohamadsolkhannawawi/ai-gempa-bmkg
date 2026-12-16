@@ -11,7 +11,6 @@ import volcanoesJson from '@src/geo-json/volcanoes.json'
 import { EarthQuakeEvent } from '@src/types/event'
 import { Magnitude } from '@src/types/magnitude'
 import { CatalogStation } from '@src/types/platform'
-import { Station } from '@src/types/station'
 import { WSEvent } from '@src/types/ws-event'
 import { Feature, Graticule, Map, MapBrowserEvent, View } from 'ol'
 import { OverviewMap } from 'ol/control'
@@ -35,7 +34,8 @@ import Style, { StyleFunction } from 'ol/style/Style'
 import Text from 'ol/style/Text'
 
 import { hexToRGB } from './color'
-import { getDepthColor, getMagnitudeWidth } from './event'
+import { getDepthColor, getMagnitudeWidth, mappedArrivals } from './event'
+import { clusterSignal, type MapStation, type Signal, STATION_COLORS } from './station-map'
 
 const BASE_LAYER = 'https://server.arcgisonline.com/ArcGIS/rest/services/NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}'
 // const BASE_LAYER =
@@ -231,11 +231,15 @@ export const createEventMarker = (event: WSEvent) => {
   return feature
 }
 
-export const createStationCluster = (stations: Station[]) => {
+export const createStationCluster = (
+  stations: MapStation[],
+  signalOf: (station: MapStation) => Signal,
+  picked: (station: MapStation) => boolean
+) => {
   const features = stations.map((station) => {
     const feature = new Feature(new Point(transform([station.longitude, station.latitude], 'EPSG:4326', 'EPSG:3857')))
     feature.setProperties({ station })
-    feature.setId(`${station.network}-${station.code}`)
+    feature.setId(station._id)
     return feature
   })
 
@@ -255,17 +259,17 @@ export const createStationCluster = (stations: Station[]) => {
     source: clusterSource,
     style: function (feature) {
       const childFeatures = feature.get('features') as FeatureLike[]
-      const hasPick = childFeatures.some((childFeature) => childFeature.getProperties()?.hasPick ?? false)
-      const size = childFeatures.length
-      const station = size === 1 ? (childFeatures[0]?.getProperties()?.station as Station) : undefined
-      const text = station?.code ?? size.toString()
-      const key = `${text}-${hasPick}`
+      const members = childFeatures.map((child) => child.get('station') as MapStation)
+      const hasPick = members.some(picked)
+      const signal = clusterSignal(members.map(signalOf))
+      const text = members.length === 1 ? members[0].code : members.length.toString()
+      const key = `${text}-${hasPick}-${signal}`
 
       if (styleCache[key]) {
         return styleCache[key]
       }
 
-      const style = createStationIcon(text, hasPick)
+      const style = createStationIcon(text, hasPick, STATION_COLORS[signal])
 
       styleCache[key] = style
       return style
@@ -309,7 +313,7 @@ export const createErrorEllipseFeature = (event: EarthQuakeEvent) => {
 }
 
 export const createSelectedEventStationFeatures = (event: EarthQuakeEvent) => {
-  const features = event.arrivals.map((arrival) => {
+  const features = mappedArrivals(event.arrivals).map((arrival) => {
     const station = arrival.station_details
     const latLng = transform([station.longitude, station.latitude], 'EPSG:4326', 'EPSG:3857')
     const feature = new Feature(new Point(latLng))
@@ -322,7 +326,7 @@ export const createSelectedEventStationFeatures = (event: EarthQuakeEvent) => {
 
 export const createEventStationLine = (event: EarthQuakeEvent) => {
   const eventLatLng = transform([event.longitude, event.latitude], 'EPSG:4326', 'EPSG:3857')
-  const features = event.arrivals.map((arrival) => {
+  const features = mappedArrivals(event.arrivals).map((arrival) => {
     const station = arrival.station_details
     const latLng = transform([station.longitude, station.latitude], 'EPSG:4326', 'EPSG:3857')
     const coordinates = [eventLatLng, latLng]

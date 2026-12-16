@@ -267,7 +267,8 @@ Profil lane **tidak** di Redis: worker membaca koleksi `pipeline_lanes` (cache 1
 | `arrival_pick:{pick_id}` | Hasil Phase Arrival untuk LocMag (pick id sudah unik per lane) | 60 s |
 | `{lane_id}:assoc:picks` | Sorted set pick yang menunggu asosiasi (medium/high); dipangkas menurut waktu data (900 s; stasiun di partisi lain bisa tertinggal beberapa menit); kandidat = pick dalam ± `window_sec` dari pick baru | 900 s |
 | `{lane_id}:assoc:emitted` | Sorted set cluster yang sudah dikirim lane ini (member = cluster id, skor = waktu asal); grup baru yang waktu asalnya dalam ± `window_sec` dari salah satunya diserap, tidak dikirim lagi (medium/high) | 900 s |
-| `{N.S.L.C}_history` | Waveform terbaru dari seedlink (sudah ada) | dikelola flusher |
+| `{N.S.L.C}_history` | Gelombang Trace. RPUSH, EXPIRE dan PUBLISH ke kanal `N.S.L.C` dalam satu transaksi | 1.800 dtk sejak paket terakhir + flusher |
+| `ori_{N.S.L.C}` | Antrean sampel asli ke SDS berdasarkan lokasi konfigurasi. Kode lokasi instrumen tetap ada dalam paket | dipangkas setelah arsip berhasil ditulis |
 
 ### 3.5 Profil tier bersama (`shared/tier-profiles.json`)
 
@@ -398,7 +399,7 @@ menyimpan mili-kredit.
 | Method & path | Role | Fungsi |
 |---|---|---|
 | `GET /station/catalog?q&network&page&limit` | semua | Katalog bersama + stasiun milik org |
-| `GET /station/org` | semua | Stasiun org + `enabled` + status koneksi |
+| `GET /station/org` | semua | Stasiun org, `enabled`, `status` dan bila tersedia `sample_channel`, `last_sample_at` (UTC), `sample_age_sec` |
 | `PUT /station/org/{station_id}` | org_admin | `{enabled}`; cek kuota (`STATION_QUOTA_EXCEEDED`) |
 | `POST /station` / `PUT /station/{id}` / `DELETE /station/{id}` | org_admin (milik org), superadmin (katalog) | Field: `name, code, network, location, channel[], latitude, longitude, elevation, server_seedlink, server_fdsn` |
 | `POST /station/test-connection` | org_admin | `{server_seedlink?, server_fdsn?, network, code}` → `{seedlink: ok\|timeout\|error, fdsn: …, channels[]}` (timeout 5 s) |
@@ -437,6 +438,19 @@ Run gagal → kredit dikembalikan oleh job `settle_runs`. Run selesai → `credi
 
 Ekstraksi zip menolak path traversal dan symlink.
 
+Untuk FDSN per stasiun, `EARTHSCOPE` dipetakan ke `https://service.earthscope.org`.
+Alias `GFZ` dan `AUSPASS` serta URL dasar penyedia tetap didukung. Jendela tanpa data
+pada satu stasiun dilewati jika stasiun lain menyediakan rekaman. Jika semua kosong
+atau penyedia gagal dihubungi, run gagal. Biaya run parsial yang selesai tetap
+mengikuti reservasi untuk semua stasiun pilihan. Saat stasiun mengirim beberapa instrumen,
+runner memilih satu kelompok kanal pada satu lokasi per stasiun agar komponen tidak tercampur.
+Komponen 1/2 tidak diubah menjadi N/E.
+
+Untuk berkas pelengkap yang menyertakan `picks.csv` dan `clusters.csv`, satu pick P
+diidentifikasi oleh pasangan stasiun dan waktu UTC dalam satu run. Jumlah anggota
+stasiun cluster berdasarkan ID stasiun unik. Dua organisasi dapat mengunggah
+kode jaringan dan stasiun yang sama tanpa memakai ID privat organisasi lain.
+
 ### 4.6 Hasil
 
 Endpoint hasil yang ada (`/pick/*`, `/arrival/*`, `/cluster/*`, `/event/*`, `/origin/*`)
@@ -471,7 +485,23 @@ lokasi di `origin` (`preferred_origin_id`) diratakan: field origin hanya mengisi
 - Payload: pesan asli + `execution_meta`.
 - `ws-waveform` (Socket.IO `/socket.io/`): token di paket connect (`auth: {token}`), ditolak
   tanpa token valid. Event `waveform` hanya untuk kanal stasiun yang aktif di org user
-  (superadmin semua).
+  (superadmin semua). Saat berlangganan dan tiap 10 detik selama aktif, server memeriksa
+  ulang izin stasiun. Bila izin tidak dapat dibaca, pengiriman berhenti sementara.
+- Klien mengirim `waveform` berisi kode kanal `N.S.L.C`. Server mengirim `data-{kanal}`
+  untuk riwayat maksimum 30 menit dan `delta-{kanal}` untuk paket baru. Payload keduanya
+  berupa larik paket. Klien menggabungkan paket berdasarkan waktu awal, menyambung ulang
+  dan meminta riwayat fase lagi jika koneksi terputus. `unwatch_waveform` melepas kanal.
+- Halaman Trace menerima `stasiun=DRS,DPH,KDU,COEN,MTN` atau kode jaringan lengkap,
+  serta `menit=1|5|10|30`. Tanda P awal, P dan S mengikuti waktu pengamatan UTC.
+- Status stasiun menggunakan waktu akhir terbaru yang valid dari delapan paket terakhir
+  kanal vertikal. Tanpa kanal vertikal dipakai kanal pertama. Status `online` berlaku hingga
+  60 detik, `late` hingga 300 detik, `offline` jika lebih lama atau kosong, dan `unknown`
+  jika pemeriksaan gagal. Peta dan dasbor memeriksa ulang tiap 5 detik.
+- Rekaman detail menggabungkan antrean dengan berkas UTC dari nama kanal konfigurasi.
+  Lokasi kosong pada nama berkas boleh memuat satu kode instrumen seperti `00`.
+  Beberapa instrumen berbeda ditolak. Sampel kosong tetap `null`. Grafik menggunakan
+  `time_start`, `delta` dan waktu fase UTC. Locator menampilkan selisih waktu tiba
+  terhadap waktu asal. Magnitudo tunggal ditampilkan tanpa distribusi buatan.
 
 ### 4.8 Error
 
@@ -581,7 +611,7 @@ Tanpa komponen horizontal, semua tier hanya melaporkan P (S tidak dikirim).
 |---|---|---|---|
 | low | Per-pick (perilaku lama): cluster 1 stasiun | `n_stations` = 1 | available |
 | medium | Pick dalam 30 s dari stasiun ≤ 500 km dari stasiun pertama (jarak antarstasiun broadband di luar Jawa 300–500 km), min. 3 stasiun | `n_stations`, `station_ids` | available |
-| high | Grid search kasar-ke-halus (kotak stasiun kandidat + 2°, 3 level, 4 titik terbaik per level) mencari titik sumber tempat estimasi waktu asal t − d/Vp paling banyak sepakat; DBSCAN pada estimasi dari titik itu (Vp 7,7 km/s, eps 2 s), min. 3 stasiun ≤ 500 km | + `azimuth_gap` (dari titik sumber), `rms_residual` | available |
+| high | Grid search kasar-ke-halus (kotak stasiun kandidat + 2°, 3 level, 4 titik terbaik per level) mencari titik sumber tempat estimasi waktu asal t − d/Vp paling banyak sepakat; DBSCAN pada estimasi dari titik itu (Vp 7,7 km/s, eps 2 s), min. 3 stasiun ≤ 600 km | + `azimuth_gap` (dari titik sumber), `rms_residual` | available |
 | extra_high | Sama dengan high, lebih rapat (eps 1,5 s, jendela 60 s, ≤ 600 km). Pengganti sementara model probabilistik (GaMMA/PyOcto, F6) | + `association_score` (fraksi pick dalam eps dari median waktu asal) | preview |
 
 Satu gempa = satu cluster per lane (medium/high/extra_high): pick per kanal (Z/N/E) satu stasiun

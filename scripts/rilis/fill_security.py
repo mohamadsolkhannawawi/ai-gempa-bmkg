@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import OUT, front_matter  # noqa: E402
+from docxfill import italicize_foreign  # noqa: E402
 from docxfill import Body, add_after, inline_tables, open_template, set_cell, update_fields_on_open, _unique_cells  # noqa: E402
 from mdsrc import Draft, plain  # noqa: E402
 
@@ -42,6 +43,7 @@ def build(out):
             set_cell(cells[2], r)
             set_cell(cells[3], plain(remarks))
     inline_tables(doc)
+    italicize_foreign(doc)
     update_fields_on_open(doc)
     doc.save(out)
     return out

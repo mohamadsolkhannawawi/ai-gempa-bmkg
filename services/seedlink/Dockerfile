@@ -21,15 +21,9 @@ RUN apt-get update 2>/dev/null || true && \
 # Copy other files
 COPY . .
 
-# Add chmod and mkdir logs
-RUN chmod +x /app/start_seedlink.sh && \
-    mkdir -p /app/logs/ && \
-    mkdir -p /app/data/ && \
-    touch /app/logs/seedlink.log
-
-# Create an entrypoint script
-COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod 0755 /app/entrypoint.sh
 
-# Command to run on container start
+# Only a newly delivered sample updates this marker, not a log line or an open socket.
+HEALTHCHECK --interval=20s --timeout=5s --start-period=60s --retries=3 \
+  CMD python -c "import os, time, sys; sys.exit(time.time() - os.stat('/tmp/seedlink-delivered').st_mtime > 90)"
 ENTRYPOINT ["/app/entrypoint.sh"]

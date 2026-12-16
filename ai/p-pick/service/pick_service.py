@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 from kafka import KafkaConsumer, KafkaProducer
 from multiprocessing.pool import ThreadPool
 from flask import Flask, request, jsonify
+from bson import ObjectId
 
 from utils.messaging import json_serializer, \
                             send_picks_to_kafka, \
@@ -22,7 +23,7 @@ from utils.preprocessing import trace_processing,\
                                 single_channel_processing
 from utils.tiers import StationBuffer, enrich_pick
 
-from seisra_pipeline.context import LaneDirectory, ctx_from_lane, enabled, stage_params
+from seisra_pipeline.context import LaneDirectory, ctx_from_lane, enabled, result_fields, stage_params
 from seisra_pipeline.registry import keras_path
 from config import *
 
@@ -80,6 +81,21 @@ def _load_model(tier):
         models[path] = tf.keras.models.load_model(path, compile=False)
     return models[path]
 
+def waveform_station(data):
+    """Resolve the input station, including when another org uploaded the same NET.STA."""
+    query = {'network': data['network'], 'code': data['station']}
+    ctx = data.get('pipeline_ctx')
+    if ctx and ctx.get('source') == 'sandbox':
+        owners = result_fields(ctx)['org_ids']
+        if data.get('station_id'):
+            query['_id'] = ObjectId(data['station_id'])
+        # A selected FDSN station is explicit. ZIP metadata is private to the uploading org.
+        return station_col.find_one({**query, 'owner_org_id': {'$in': owners}}) or station_col.find_one(
+            {**query, 'owner_org_id': None})
+    watched = [sid for lane in lanes.lanes() for sid in lane.get('stations', [])]
+    return station_col.find_one({**query, '_id': {'$in': watched}})
+
+
 def task(message):
     try:
         data = json_serializer(message)
@@ -89,10 +105,7 @@ def task(message):
         station_as_key = ".".join(station_metadata.values())
         
         # Filter out missing station
-        db_station = station_col.find_one({
-            'network': station_metadata['network'],
-            'code': station_metadata['station'],
-        })
+        db_station = waveform_station(data)
 
         if db_station == None:
             print("Station not found:", station_metadata)
@@ -137,7 +150,8 @@ def task(message):
             if enabled(ctx, 'phase_arrival'):
                 send_arrival_picks(db_station, picks, pick_ids, producer, ctx, scope)
 
-        gc.collect()
+        # Let Python collect normally. A full scan of the TensorFlow worker
+        # for each waveform blocks the synchronous Kafka partition consumer.
         return 0
     except Exception as e:
         print("Error: ", e)

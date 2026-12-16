@@ -9,6 +9,7 @@ from docx.text.paragraph import Paragraph
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import IMG, OUT, front_matter  # noqa: E402
+from docxfill import italicize_foreign  # noqa: E402
 from docxfill import Body, fill_paragraphs, inline_tables, fill_table, open_template, set_picture, set_text, update_fields_on_open  # noqa: E402
 from mdsrc import Draft, plain  # noqa: E402
 
@@ -126,7 +127,7 @@ def build(out):
     uam_table = body.table_after("User Access Matrix")
     fill_table(uam_table, rows)
     legend = next_paragraph(uam_table, doc)
-    set_text(legend, "Keterangan: C = buat, R = lihat, U = ubah, D = hapus, – = tidak ada akses. Hak akses diterapkan "
+    set_text(legend, "Keterangan: C = buat, R = lihat, U = ubah, D = hapus, tanda - = tidak ada akses. Hak akses diterapkan "
                      "di dua sisi: menu dan halaman di dashboard (meta.roles pada router) dan setiap endpoint API "
                      "(require_role). Peran viewer ditolak untuk semua permintaan yang mengubah data, kecuali ganti "
                      "password, compile, estimasi, dan tandai notifikasi dibaca.")
@@ -195,6 +196,7 @@ def build(out):
     fill_table(body.table_after("Security"), [[n, plain(f), plain(a), plain(k)] for n, f, a, k in sec])
 
     inline_tables(doc)
+    italicize_foreign(doc)
     update_fields_on_open(doc)
     doc.save(out)
     return out

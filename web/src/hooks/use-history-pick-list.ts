@@ -1,73 +1,57 @@
-import { API_BFF_URL } from '@src/constants/env'
+import { APIResponse } from '@src/types/api'
 import { RealtimeArrival, RealtimePick } from '@src/types/waveform'
 import api from '@src/utils/api'
 import { useQuery } from '@tanstack/vue-query'
-import { subMinutes } from 'date-fns'
 import { watch } from 'vue'
 
+// Mongo datetimes in REST history can be UTC without a suffix. WebSocket times may already have one.
+export const markerTime = (value: string) => Date.parse(/(Z|[+-]\d\d:\d\d)$/i.test(value) ? value : value + 'Z')
+
 const useHistoryPickList = (stationId: string, channelName: string) => {
-  const endDate = new Date()
-  const startDate = subMinutes(endDate, 30)
-
-  const params = {
-    startDate: startDate.toISOString(),
-    endDate: endDate.toISOString()
-  }
-
-  const { data: arrivalListData } = useQuery({
-    queryKey: ['history-arrival-list', stationId],
-    queryFn: () =>
-      api.get<RealtimeArrival[]>(`/arrival/getbystation?station_id=${stationId}`, {
-        baseURL: API_BFF_URL,
-        params
-      })
-  })
-
-  const { data: pickListData, refetch: refetchPickList } = useQuery({
-    enabled: false,
-    queryKey: ['history-pick-list', stationId],
-    queryFn: () =>
-      api.get<RealtimePick[]>(`/station/${stationId}/pick`, {
-        baseURL: API_BFF_URL,
-        params
-      })
-  })
-
-  watch(arrivalListData, (newData) => {
-    const arrivals = (newData?.data ?? []).filter(
-      (arrival) => new Date(arrival.timestamp).getTime() > subMinutes(Date.now(), 30).getTime()
-    )
-    const windowArrivals: Record<string, RealtimeArrival[]> = {}
-
-    for (const arrival of arrivals) {
-      if (!windowArrivals[arrival.pick_source_id]) {
-        windowArrivals[arrival.pick_source_id] = [arrival]
-      } else {
-        windowArrivals[arrival.pick_source_id].push(arrival)
+  const { data, refetch, isError } = useQuery({
+    queryKey: ['trace-markers', stationId],
+    staleTime: 0,
+    refetchInterval: 120_000,
+    queryFn: async ({ signal }) => {
+      const end = Date.now()
+      const start = end - 30 * 60_000
+      const params = {
+        station_id: stationId,
+        start_date: new Date(start).toISOString(),
+        end_date: new Date(end).toISOString()
       }
-    }
-
-    if (!window.socketData[channelName]) {
-      window.socketData[channelName] = {
-        picks: {},
-        arrivals: windowArrivals
-      }
-    } else {
-      window.socketData[channelName].arrivals = windowArrivals
-    }
-
-    refetchPickList()
-  })
-
-  watch(pickListData, (newData) => {
-    const picks = newData?.data ?? []
-
-    for (const pick of picks) {
-      if (!window.socketData[channelName].arrivals[pick._id]) {
-        window.socketData[channelName].picks[pick._id] = pick
-      }
+      const [picks, arrivals] = await Promise.all([
+        api.get<APIResponse<RealtimePick[]>>('/pick/getbystation', { params, signal }),
+        api.get<APIResponse<RealtimeArrival[]>>('/arrival/getbystation', { params, signal })
+      ])
+      return { start, picks: picks.data.data ?? [], arrivals: arrivals.data.data ?? [] }
     }
   })
+
+  watch(
+    data,
+    (history) => {
+      if (!history) return
+      // A WS message can arrive while history is in flight. Merge by id rather than replacing it.
+      const stream = (window.socketData[channelName] ??= { picks: {}, arrivals: {} })
+      for (const arrival of history.arrivals) {
+        const group = (stream.arrivals[arrival.pick_source_id] ??= [])
+        if (!group.some((item) => item._id === arrival._id)) group.push(arrival)
+      }
+      for (const pick of history.picks) stream.picks[pick._id] = pick
+      for (const [id, arrivals] of Object.entries(stream.arrivals)) {
+        const recent = arrivals.filter((a) => markerTime(a.timestamp) >= history.start)
+        if (recent.length) stream.arrivals[id] = recent
+        else delete stream.arrivals[id]
+      }
+      for (const [id, pick] of Object.entries(stream.picks)) {
+        if (stream.arrivals[id] || markerTime(pick.timestamp) < history.start) delete stream.picks[id]
+      }
+    },
+    { immediate: true }
+  )
+
+  return { refetch, isError }
 }
 
 export default useHistoryPickList

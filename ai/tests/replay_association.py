@@ -19,6 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 from conftest import ctx, load_worker  # noqa: E402
+from bson import ObjectId  # noqa: E402
 from kafka.partitioner.default import murmur2  # noqa: E402
 from obspy import UTCDateTime  # noqa: E402
 
@@ -50,11 +51,10 @@ for tier in sys.argv[1:] or ["medium"]:
     the_ctx = ctx(lane="run-1", source="sandbox", run_id="run-1", p_pick="medium", association=tier)
     exact_one, false_total, real_hist, worst_ms = 0, 0, Counter(), 0.0
     for order in orders:
-        assoc._stations.clear()
         assoc.redis_client.flushall()
         assoc.db.station.delete_many({})
         for r in rows:
-            assoc.db.station.insert_one({"network": r["network"], "code": r["code"],
+            assoc.db.station.insert_one({"_id": ObjectId(ids[r["code"]]), "network": r["network"], "code": r["code"],
                                          "latitude": float(r["latitude"]), "longitude": float(r["longitude"])})
         before = len(assoc.producer.sent)
         for m in order:

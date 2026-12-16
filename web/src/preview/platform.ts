@@ -673,7 +673,13 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
     const limit = Number(params.limit ?? 50)
     return ok({ stations: list.slice((page - 1) * limit, page * limit), total: list.length })
   }],
-  ['get', /^\/station\/org$/, () => ok(state.catalog.filter((s) => state.orgStations.has(s._id)).map((s) => ({ ...s, enabled: true })))],
+  ['get', /^\/station\/org$/, () => ok(state.catalog.filter((s) => state.orgStations.has(s._id)).map((s, index) => ({
+    ...s, enabled: true,
+    ...(s.status === 'online' && {
+      last_sample_at: new Date(Date.now() - (index + 2) * 1000).toISOString(),
+      sample_age_sec: index + 2, sample_channel: s.channel.find((channel) => channel.endsWith('Z'))
+    })
+  })))],
   ['put', /^\/station\/org\/([^/]+)$/, ({ match, body }) => {
     if (!isAdmin()) return forbidden()
     if (body?.enabled && !state.orgStations.has(match[1]) && stationsUsed() >= plan().station_quota)

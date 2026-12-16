@@ -1,0 +1,214 @@
+phase-arrival-1  | [PhaseArrival] lane run_d5b7f01a0b39b997 pick 6b1cb0966ada76d08561dc21: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_d5b7f01a0b39b997 pick 6b1cb0976ada76d08561dc22: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_d5b7f01a0b39b997 pick 6b1cb0976ada76d08561dc23: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_d5b7f01a0b39b997 pick 6b1cb098ae4e2cac82ac9412: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_d5b7f01a0b39b997 pick 6b1cb0a16ada76d08561dc24: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_d5b7f01a0b39b997 pick 6b1cb0a86ada76d08561dc25: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_d5b7f01a0b39b997 pick 6b1cb0a9c893e08e49f5b487: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb0dbc893e08e49f5b488: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb1286ada76d08561dc26: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb13abd3d867f925b24d3: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb14aae4e2cac82ac9413: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb14dae4e2cac82ac9414: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb174ae4e2cac82ac9416: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb173ae4e2cac82ac9415: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb1706ada76d08561dc27: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb177ae4e2cac82ac9417: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb17b6ada76d08561dc29: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb177c893e08e49f5b489: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb17bc893e08e49f5b48a: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb1776ada76d08561dc28: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb17ec893e08e49f5b48c: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb17b6ada76d08561dc2a: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb17f6ada76d08561dc2b: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb17bc893e08e49f5b48b: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb17fc893e08e49f5b48d: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb1836ada76d08561dc2c: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb17fbd3d867f925b24d4: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1916ada76d08561dc2d: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb191bd3d867f925b24d5: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb190c893e08e49f5b48e: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1916ada76d08561dc2e: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1916ada76d08561dc2f: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1926ada76d08561dc30: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1956ada76d08561dc31: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb196ae4e2cac82ac9418: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb199c893e08e49f5b48f: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19bae4e2cac82ac9419: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19bbd3d867f925b24d7: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19bbd3d867f925b24d6: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19cae4e2cac82ac941c: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19bbd3d867f925b24d8: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19cae4e2cac82ac941b: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19bae4e2cac82ac941a: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19dc893e08e49f5b491: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19cc893e08e49f5b490: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb19fc893e08e49f5b492: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb1a6bd3d867f925b24d9: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1ab6ada76d08561dc32: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1af6ada76d08561dc33: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b2c893e08e49f5b493: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b0ae4e2cac82ac941d: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b1bd3d867f925b24da: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b0ae4e2cac82ac941e: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b26ada76d08561dc34: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b3c893e08e49f5b494: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b2bd3d867f925b24db: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b3c893e08e49f5b495: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b6bd3d867f925b24dc: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b6c893e08e49f5b496: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b8bd3d867f925b24dd: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1b9c893e08e49f5b497: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1babd3d867f925b24de: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1ba6ada76d08561dc35: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1bac893e08e49f5b498: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1baae4e2cac82ac941f: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1bac893e08e49f5b499: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1bbae4e2cac82ac9420: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1c26ada76d08561dc36: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1c3bd3d867f925b24e0: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1c46ada76d08561dc37: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1c56ada76d08561dc38: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1cb6ada76d08561dc39: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1bbbd3d867f925b24df: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1cb6ada76d08561dc3a: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb1c6c893e08e49f5b49a: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1e2c893e08e49f5b49b: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1f0c893e08e49f5b49d: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1e5ae4e2cac82ac9421: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1e2c893e08e49f5b49c: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1e16ada76d08561dc3b: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane run_cf4f9d601647cecb pick 6b1cb1f6bd3d867f925b24e1: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb227c893e08e49f5b49e: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb227ae4e2cac82ac9423: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb228bd3d867f925b24e2: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb22a6ada76d08561dc3c: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb222ae4e2cac82ac9422: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb2586ada76d08561dc3d: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_acf7114c5bf51ead pick 6b1cb2a5c893e08e49f5b49f: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_acf7114c5bf51ead pick 6b1cb2a5c893e08e49f5b4a0: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_acf7114c5bf51ead pick 6b1cb2ae6ada76d08561dc3e: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_acf7114c5bf51ead pick 6b1cb2ae6ada76d08561dc3f: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_acf7114c5bf51ead pick 6b1cb2cdbd3d867f925b24e3: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_acf7114c5bf51ead pick 6b1cb2cdc893e08e49f5b4a1: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb303bd3d867f925b24e4: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb33c6ada76d08561dc40: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb35dae4e2cac82ac9424: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb35b6ada76d08561dc41: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb35fbd3d867f925b24e5: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb362ae4e2cac82ac9425: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb3646ada76d08561dc42: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb362c893e08e49f5b4a2: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb3a1c893e08e49f5b4a3: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb39bbd3d867f925b24e6: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb3a3ae4e2cac82ac9426: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_eac498ea933ef8b3 pick 6b1cb3b0bd3d867f925b24e7: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_eac498ea933ef8b3 pick 6b1cb3b0c893e08e49f5b4a4: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_eac498ea933ef8b3 pick 6b1cb3baae4e2cac82ac9427: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_eac498ea933ef8b3 pick 6b1cb3ba6ada76d08561dc44: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb3b56ada76d08561dc43: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb3d7c893e08e49f5b4a5: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_eac498ea933ef8b3 pick 6b1cb3fcae4e2cac82ac9428: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_eac498ea933ef8b3 pick 6b1cb3fd6ada76d08561dc45: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb3f0bd3d867f925b24e8: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb4206ada76d08561dc47: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb4206ada76d08561dc46: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb447bd3d867f925b24e9: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb4816ada76d08561dc48: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb4aaae4e2cac82ac9429: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb4bdc893e08e49f5b4a6: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb4e56ada76d08561dc49: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb536ae4e2cac82ac9434: ['P', 'S']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb585c893e08e49f5b4b4: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb5d6ae4e2cac82ac9439: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb696c893e08e49f5b4b6: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb696bd3d867f925b24fb: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6a1c893e08e49f5b4b7: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6a16ada76d08561dc52: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6a2c893e08e49f5b4b8: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6a16ada76d08561dc51: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6a1ae4e2cac82ac943a: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6a2ae4e2cac82ac943b: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6d7bd3d867f925b24fc: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6d66ada76d08561dc54: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6d86ada76d08561dc55: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6d86ada76d08561dc57: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6d66ada76d08561dc53: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_3f329a848611fae6 pick 6b1cb6d86ada76d08561dc56: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb6f6ae4e2cac82ac943e: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb6f5ae4e2cac82ac943d: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb6edae4e2cac82ac943c: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb701c893e08e49f5b4b9: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb70aae4e2cac82ac943f: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb778bd3d867f925b24fe: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb78cae4e2cac82ac9441: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb79eae4e2cac82ac9442: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb766bd3d867f925b24fd: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb788ae4e2cac82ac9440: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb7cfae4e2cac82ac9443: ['P']
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 256)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb7cebd3d867f925b24ff: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_93b1986b0682851f pick 6b1cb7efae4e2cac82ac9444: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_93b1986b0682851f pick 6b1cb7efc893e08e49f5b4ba: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_93b1986b0682851f pick 6b1cb7efae4e2cac82ac9445: ['P', 'S']
+phase-arrival-1  | [PhaseArrival] lane run_93b1986b0682851f pick 6b1cb7ef6ada76d08561dc58: ['P']
+phase-arrival-1  | [PhaseArrival] lane run_93b1986b0682851f pick 6b1cb7f0bd3d867f925b2501: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb7e9bd3d867f925b2500: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb83bc893e08e49f5b4bb: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb83bbd3d867f925b2502: ['P']
+phase-arrival-1  | double free or corruption (!prev)
+phase-arrival-1  | [PhaseArrival] ar_pick failed for band 1.0-9.0: AR picker aborted on this window (wait status 134)
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb86fbd3d867f925b2503: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb882bd3d867f925b2504: ['P']
+phase-arrival-1  | [PhaseArrival] lane std-1fea02 pick 6b1cb882bd3d867f925b2505: ['P', 'S']

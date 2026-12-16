@@ -1,0 +1,29 @@
+runner-1  | [runner] run_f2f4e1967b0e70b1 done
+runner-1  | [runner] run_63a4319df04dfd80 done
+runner-1  | [runner] run_8a5c97c72fdd1980 done
+runner-1  | [runner] run_3419bf70e06009ef done
+runner-1  | [runner] run_0dce1fda572d7076 done
+runner-1  | [runner] run_cd205eb07f5c1a7c done
+runner-1  | [runner] run_8ef55c7ede996180 done
+runner-1  | [runner] run_2269d6c05835c51a done
+runner-1  | [runner] run_d798bc3ed7be40b6 done
+runner-1  | [runner] run_c494ec903f0fc1cd done
+runner-1  | [runner] run_1f135225f01c4bb0 done
+runner-1  | /usr/local/lib/python3.10/site-packages/obspy/io/mseed/core.py:770: UserWarning: The encoding specified in trace.stats.mseed.encoding does not match the dtype of the data.
+runner-1  | A suitable encoding will be chosen.
+runner-1  |   warnings.warn(msg, UserWarning)
+runner-1  | [runner] run_b80eac180f7a9485 done
+runner-1  | [runner] run_e72862bd8fd92543 done
+runner-1  | [runner] run_d33c4f224f8f279d done
+runner-1  | [runner] run_45b8d197fbae89c4 done
+runner-1  | [runner] run_d74944ff94e176de done
+runner-1  | [runner] run_95493a5c6d0613e7 done
+runner-1  | [runner] run_24dac5544589fce2 done
+runner-1  | Traceback (most recent call last):
+runner-1  |   File "/app/runner.py", line 398, in process
+runner-1  |     raise ValueError("no waveform data for the requested stations and time")
+runner-1  | ValueError: no waveform data for the requested stations and time
+runner-1  | Traceback (most recent call last):
+runner-1  |   File "/app/runner.py", line 398, in process
+runner-1  |     raise ValueError("no waveform data for the requested stations and time")
+runner-1  | ValueError: no waveform data for the requested stations and time

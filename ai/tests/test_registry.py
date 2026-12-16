@@ -52,7 +52,8 @@ def test_association_extra_high_computes_its_score():
                                           {"$set": {"latitude": -7.0 - 0.2 * i, "longitude": 110.0 + 0.2 * i}}, upsert=True)
     the_ctx = ctx(source="sandbox", run_id="run-x", lane="run-x", p_pick="medium", association="extra_high")
     for i, code in enumerate(("AAA", "BBB", "CCC")):
-        association.consume_pick({"station_id": str(ObjectId()), "network": "IA", "station": code, "pipeline_ctx": the_ctx,
+        station_id = association.db.station.find_one({"network": "IA", "code": code})["_id"]
+        association.consume_pick({"station_id": str(station_id), "network": "IA", "station": code, "pipeline_ctx": the_ctx,
                                   "picks": [{"_id": str(ObjectId()), "timestamp": f"2026-12-04T01:00:{10 + i:02d}Z"}]})
     saved = association.cluster_col.find_one({"run_id": "run-x"})
     # DBSCAN chains neighbours, so the outer picks can lie beyond eps of the median origin

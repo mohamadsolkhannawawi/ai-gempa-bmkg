@@ -1,62 +1,69 @@
 <script setup lang="ts">
 import { OLMap } from '@src/components/ol-map'
 import useGetProfile from '@src/hooks/use-get-profile'
-import useGetStationList from '@src/hooks/use-get-station-list'
 import usePickingSocket from '@src/hooks/use-picking-socket'
-import { Station } from '@src/types/station'
-import { WebsocketPickingResponse } from '@src/types/waveform'
+import useStationHealth from '@src/hooks/use-station-health'
+import type { WebsocketPickingResponse } from '@src/types/waveform'
 import { createStationCluster } from '@src/utils/ol-map'
-import { useMediaQuery, useToggle } from '@vueuse/core'
-import { addSeconds, isAfter } from 'date-fns'
-import { Feature, Map, MapBrowserEvent } from 'ol'
-import { FeatureLike } from 'ol/Feature'
-import { Geometry, Point } from 'ol/geom'
-import VectorLayer from 'ol/layer/Vector'
+import { STATION_STATUS_LABEL } from '@src/utils/platform'
+import { type MapStation, STATION_COLORS, stationRoster, stationTraceRoute } from '@src/utils/station-map'
+import { useMediaQuery, useNow, useToggle } from '@vueuse/core'
+import type { Map as OLMapInstance, MapBrowserEvent } from 'ol'
+import type { FeatureLike } from 'ol/Feature'
 import { fromLonLat } from 'ol/proj'
-import { Cluster } from 'ol/source'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { SelectedStationClusterDrawer } from '../selected-station-cluster-drawer'
 import { SelectedStationDrawer } from '../selected-station-drawer'
 import { StationPanel } from '../station-panel'
 
-const map = ref<Map | null>(null)
-const selectedStation = ref<Station | null>(null)
-const selectedStations = ref<Station[] | null>(null)
-const clusterLayer = ref<VectorLayer<Feature<Geometry>> | null>(null)
-const clusterSource = ref<Cluster<Feature<Point>> | null>(null)
+const map = shallowRef<OLMapInstance>()
+const selectedStation = shallowRef<MapStation | null>(null)
+const selectedStations = shallowRef<MapStation[] | null>(null)
 const [isSettingOpen, toggleSettingOpen] = useToggle()
 const router = useRouter()
-const pickStations = ref<Record<string, Date>>({})
-const interval = ref<number | null>(null)
-
-usePickingSocket((newPick) => handleNewPick(newPick))
-const { data: stationResponse, isLoading: isStationsLoading, refetch: fetchStations } = useGetStationList()
 const { data: profile } = useGetProfile()
-const stationList = computed(() => stationResponse.value?.data ?? [])
+const { stations, byId, isPending: isStationsLoading, unavailable } = useStationHealth()
 const disabledIds = computed(() => profile.value?.disable_stations ?? [])
-const pickedKeys = computed(() => Object.keys(pickStations.value))
 const isDesktop = useMediaQuery('(min-width: 768px)')
 const isListOpen = ref(isDesktop.value)
+const stationList = shallowRef<MapStation[]>([])
+const signalOf = (station: MapStation) => byId.value.get(station._id)?.status ?? 'unknown'
+const stationKey = (station: MapStation) => `${station.network}-${station.code}`
 
-const blinkState: Record<string, number> = {}
+// Keep the last known positions during a short outage. Health still switches to unknown.
+watch(
+  [stations, unavailable],
+  ([rows, failed]) => {
+    stationList.value = stationRoster(stationList.value, rows, failed)
+  },
+  { immediate: true }
+)
 
-const closeSelectedStationDrawer = () => {
-  selectedStation.value = null
-}
+const now = useNow({ interval: 1000 })
+const picks = ref<Record<string, number>>({})
+const pickedKeys = computed(() => Object.keys(picks.value))
+const picked = (station: MapStation) => !!picks.value[stationKey(station)] && now.value.getSeconds() % 2 === 0
 
-const closeSelectedStationClusteDrawer = () => {
-  selectedStations.value = null
-}
+usePickingSocket(({ station, network }: WebsocketPickingResponse) => {
+  const key = `${network}-${station}`
+  if (stationList.value.some((s) => stationKey(s) === key)) picks.value[key] = Date.now() + 30_000
+})
 
-const onSelectStation = (station: Station) => {
+let clusterLayer: ReturnType<typeof createStationCluster>['clusters'] | undefined
+watch(now, (current) => {
+  if (!pickedKeys.value.length) return
+  for (const key of pickedKeys.value) {
+    if (picks.value[key] <= current.getTime()) delete picks.value[key]
+  }
+  clusterLayer?.changed()
+})
+watch(byId, () => clusterLayer?.changed())
+
+const focusStation = (station: MapStation) => {
   selectedStations.value = null
   selectedStation.value = station
-}
-
-const focusStation = (station: Station) => {
-  onSelectStation(station)
   if (!isDesktop.value) isListOpen.value = false
   map.value?.getView().animate({
     center: fromLonLat([station.longitude, station.latitude]),
@@ -65,155 +72,42 @@ const focusStation = (station: Station) => {
   })
 }
 
-const onSelectCluster = (stations: Station[]) => {
-  selectedStation.value = null
-  selectedStations.value = stations
-}
-
 const navigateToWaveform = () => {
-  router.push('/trace-view')
+  router.push(selectedStation.value ? stationTraceRoute(selectedStation.value) : '/trace-view')
 }
 
-const renderStations = async (mapCanvas: Map) => {
-  const { data } = await fetchStations()
-  const stations = data?.data ?? []
-
-  const createdCluster = createStationCluster(stations)
-
-  mapCanvas.addLayer(createdCluster.clusters)
-
-  clusterLayer.value = createdCluster.clusters
-  clusterSource.value = createdCluster.clusterSource
-}
-
-const onMapCreated = (mapCanvas: Map) => {
-  map.value = mapCanvas
-  renderStations(mapCanvas)
-}
-
-const onMapClick = (event: MapBrowserEvent<any>) => {
-  if (!clusterLayer.value) return
-
-  const clusters = clusterLayer.value
-
-  clusters.getFeatures(event.pixel).then((clickedFeatures) => {
-    if (!clickedFeatures.length) return
-
-    const features = clickedFeatures[0].get('features') as FeatureLike[]
-    const stations = features.map((feature) => feature.getProperties()?.station as Station | undefined)
-    const isStationMarkers = stations.every((station) => !!station)
-
-    if (!isStationMarkers) return
-    if (!stations.length) return
-
-    if (stations.length > 1) {
-      setTimeout(() => {
-        onSelectCluster(stations)
-      }, 100)
-    } else {
-      onSelectStation(stations[0])
-    }
-  })
-}
-
-const removeBlinkFromFeature = (fullStationName: string, feature: Feature<Point>) => {
-  if (blinkState[fullStationName]) {
-    clearInterval(blinkState[fullStationName])
-  }
-
-  feature.setProperties({ hasPick: false })
-}
-
-const addBlinkToFeature = (fullStationName: string, feature: Feature<Point>) => {
-  if (blinkState[fullStationName]) {
-    clearInterval(blinkState[fullStationName])
-
-    const stationList = document.querySelector(`#${fullStationName}`)
-    stationList?.classList.remove('has-pick')
-  }
-
-  blinkState[fullStationName] = setInterval(() => {
-    const hasPick = feature.getProperties()?.hasPick ?? false
-    feature.setProperties({ hasPick: !hasPick })
-
-    const stationList = document.querySelector(`#${fullStationName}`)
-    if (hasPick) {
-      stationList?.classList.add('has-pick')
-    } else {
-      stationList?.classList.remove('has-pick')
-    }
-  }, 1000)
-}
-
-const getFeatureByStationName = (fullStationName: string) => {
-  if (!clusterSource.value) return
-
-  const features = clusterSource.value.getFeatures()
-
-  for (const feature of features) {
-    const childFeatures = (feature.getProperties()?.features as Feature<Point>[]) ?? []
-    for (const childFeature of childFeatures) {
-      if (childFeature.getId() === fullStationName) {
-        return childFeature
-      }
-    }
-  }
-
-  return null
-}
-
-const handleNewPick = ({ station, network }: WebsocketPickingResponse) => {
-  const fullStationName = `${network}-${station}`
-
-  pickStations.value = {
-    ...pickStations.value,
-    [fullStationName]: addSeconds(new Date(), 30)
-  }
-
-  const feature = getFeatureByStationName(fullStationName)
-
-  if (feature) {
-    addBlinkToFeature(fullStationName, feature)
-  }
-}
-
-const checkPickExpiration = () => {
-  let hasDeletedPick = false
-  const newPicksStations = { ...pickStations.value }
-  for (const stationName of Object.keys(newPicksStations)) {
-    if (isAfter(new Date(), newPicksStations[stationName])) {
-      delete newPicksStations[stationName]
-      const feature = getFeatureByStationName(stationName)
-      if (feature) {
-        removeBlinkFromFeature(stationName, feature)
-      }
-      hasDeletedPick = true
-    }
-  }
-
-  if (hasDeletedPick) {
-    pickStations.value = newPicksStations
-  }
-}
-
-onMounted(() => {
-  interval.value = setInterval(() => {
-    checkPickExpiration()
-  }, 10_000)
-})
-
-onUnmounted(() => {
-  if (interval.value) {
-    clearInterval(interval.value)
+let fitted = false
+watch([map, stationList], ([canvas, roster]) => {
+  if (!canvas) return
+  if (clusterLayer) canvas.removeLayer(clusterLayer)
+  selectedStations.value = null
+  selectedStation.value = roster.find((s) => s._id === selectedStation.value?._id) ?? null
+  const { clusters, clusterSource } = createStationCluster(roster, signalOf, picked)
+  clusterLayer = clusters
+  canvas.addLayer(clusters)
+  const extent = clusterSource.getSource()?.getExtent()
+  if (!fitted && roster.length && extent?.every(Number.isFinite)) {
+    canvas.getView().fit(extent, { maxZoom: 7, padding: [64, 70, 76, isDesktop.value ? 392 : 48] })
+    fitted = true
   }
 })
+
+const onMapClick = async (event: MapBrowserEvent<PointerEvent>) => {
+  const features = await clusterLayer?.getFeatures(event.pixel)
+  const members = features?.[0]?.get('features') as FeatureLike[] | undefined
+  if (!members?.length) return
+  const matches = members.map((feature) => feature.get('station') as MapStation)
+  if (!isDesktop.value) isListOpen.value = false
+  selectedStation.value = matches.length === 1 ? matches[0] : null
+  selectedStations.value = matches.length > 1 ? matches : null
+}
 </script>
 
 <template>
   <div class="relative h-full w-full overflow-hidden">
     <OLMap
       :is-settings-open="isSettingOpen"
-      @map-created="onMapCreated"
+      @map-created="map = $event"
       @map-click="onMapClick"
       @close-settings="toggleSettingOpen" />
 
@@ -254,22 +148,31 @@ onUnmounted(() => {
 
     <div
       v-if="!selectedStation && !selectedStations"
-      class="app-float absolute bottom-3 right-3 z-[998] flex items-center gap-4 px-3 py-2 text-xs text-base-content/80 max-md:hidden">
-      <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rotate-[30deg] rounded-[3px] bg-[green]" /> Stasiun</span>
-      <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-[3px] border-2 border-[yellow] bg-[green]" /> Ada pick</span>
-      <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-[3px] bg-[green] text-center text-[8px] leading-3 text-white">3</span> Klaster</span>
+      class="app-float absolute bottom-3 right-3 z-[998] flex max-w-[calc(100%-380px)] flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-xs text-base-content/80 max-md:hidden">
+      <span v-for="(color, status) in STATION_COLORS" :key="status" class="inline-flex items-center gap-1.5">
+        <span class="h-3 w-3 rotate-[30deg] rounded-[3px]" :style="{ backgroundColor: color }" />
+        {{ status === 'unknown' ? 'Tak diketahui' : STATION_STATUS_LABEL[status] }}
+      </span>
+      <span class="inline-flex items-center gap-1.5"
+        ><span class="h-3 w-3 rounded-[3px] border-2 border-[yellow]" /> Ada pick</span
+      >
+      <span class="inline-flex items-center gap-1.5" title="Warna klaster mengikuti status terburuk">
+        <span class="h-3 w-3 rounded-[3px] bg-base-content/75 text-center text-[8px] leading-3 text-base-100">3</span>
+        Klaster
+      </span>
     </div>
 
     <SelectedStationDrawer
       v-if="selectedStation"
       :key="selectedStation._id"
       :station="selectedStation"
-      @close="closeSelectedStationDrawer" />
+      :trace-disabled="disabledIds.includes(selectedStation._id)"
+      @close="selectedStation = null" />
 
     <SelectedStationClusterDrawer
       v-if="selectedStations"
       :stations="selectedStations"
       @select-channel="focusStation"
-      @close="closeSelectedStationClusteDrawer" />
+      @close="selectedStations = null" />
   </div>
 </template>

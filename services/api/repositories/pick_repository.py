@@ -27,9 +27,10 @@ def pick_find_by_station_id_repository(
         if end_date != None:
             query["timestamp"]["$lte"] = parser.parse(end_date)
 
-    document = pick_collection.find(query).sort("timestamp", -1).limit(1)
-
-    return document
+    # Trace requests the complete visible window. Keep the single latest pick
+    # for callers that do not specify a window.
+    picks = pick_collection.find(query).sort("timestamp", -1)
+    return picks if start_date and end_date else picks.limit(1)
 
 
 def pick_find_all_repository(db):

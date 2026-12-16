@@ -310,6 +310,22 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 | Plan Gratis disalahgunakan | Verifikasi email, satu org Gratis per email, kuota kecil | F1–F2 |
 | Server kampus terganggu | Tidak deploy ke `riset-01` tanpa permintaan eksplisit | semua |
 
+## F9 — Demo terbatas realtime (15 Desember 2026)
+
+- [x] **F9.1** Pulihkan ingest per sumber dan awasi pengiriman nyata ke Kafka dan Redis. Selesai jika reconnect lolos uji dan kedua replika mengirim data baru.
+- [x] **F9.2** Perbaiki arsip UTC, umur sampel, riwayat, dan pembaruan langsung. Selesai jika uji batas waktu, worker, dan build web lulus.
+- [x] **F9.3** Cocokkan lokasi instrumen dengan berkas arsip stasiun dan periksa grafik detail kandidat. Selesai jika jendela tiga stasiun dapat dibaca tanpa menutup celah sampel.
+- [x] **F9.4** Verifikasi terbatas di riset-01. Catat status lima stasiun, hasil per tahap, tangkapan layar dan batas verifikasi.
+
+## F10 — Cakupan stasiun dan bahan uji Workbench (15 Desember 2026)
+
+- [x] **F10.1** Inventaris kanal regional per lokasi dan penyedia. Selesai jika paket nyata, umur, kelompok berdekatan dan CSV impor diperiksa terpisah dari metadata.
+- [x] **F10.2** Siapkan contoh unggahan dari rekaman asli dan resep FDSN. Selesai jika format, jendela data, pick dan asosiasi diuji dengan alur aplikasi.
+- [x] **F10.3** Pastikan sumber FDSN dapat dipakai dan tangani jendela kosong per stasiun. Selesai jika uji API dan runner lulus serta hasil dari jaringan kampus tercatat.
+- [x] **F10.4** Verifikasi kesiapan demo dan dokumentasikan cara menambah stasiun, batas hasil, biaya dan status penerapan.
+- [x] **F10.5** Atasi antrean P-Pick setelah aktivasi stasiun. Selesai jika regresi pemrosesan paket lulus dan selisih offset Kafka diukur kembali sesudah penerapan.
+- [x] **F10.6** Cocokkan identitas stasiun pada unggahan lintas organisasi dan sumber live. Selesai jika pengujian kode stasiun ganda lulus dan semua pick uji merujuk ke stasiun organisasi atau katalog bersama.
+
 ## Log progres
 
 | Tanggal | Tugas | Hasil / catatan |
@@ -351,3 +367,13 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 | 2026-12-06 | F7.E3–E6 | Dokumen difinalkan terhadap kode `efbd145`: uji fungsional 63 kasus (53 Lulus, 0 Gagal, 10 Tidak dapat diuji), security 60 butir (42 Y, 17 S, 1 T), FSD + NFR + keterlacakan, BRD, rencana uji performa. Pemeriksaan UI pratinjau `tests/ui/ui_check.py` 7/7. Masih terbuka (server riset-01): `run_server_tests.sh e2e`, `tests/perf/run_perf.sh`, `http_checks.sh`, `restore_test.sh`, ZAP/Trivy/gitleaks/pip-audit, uji Keycloak; E3 screenshot dari server rilis. |
 | 2026-12-11 | F8.1–F8.4 | Integrasi Synerra di branch lokal `integration/synerra` (belum di-push). `public-api` membalas JSON bila `format` kosong atau tidak dikenal (sebelumnya `KeyError` → 500). nginx membuka `/feed/autogempa` dan `/feed/gempaterkini` read-only (GET, 60/menit per IP). API: `GET /platform/config` (publik) dan `GET /weather/near` yang meneruskan `GET <SYNERRA_URL>/api/weather/near` dari server (timeout 5 s, 400 `VALIDATION_ERROR`, 503 `SYNERRA_UNAVAILABLE`, `url` hanya ke `SYNERRA_URL`). Frontend: `SynerraLink`, `EventWeather`, mock preview `?synerra=station\|nowcast\|none\|error\|off`. Realm uji ditambah client confidential `synerra-web`. pytest API 148, public-api 6; typecheck, lint (0 error), build lulus; cek visual preview light/dark/ponsel. F8.5 menunggu Synerra sisi lain siap. |
 | 2026-12-12 | F8.6 | Login SSO di samping password (PRD D14). `services/sso_service.py`: `POST /auth/sso/exchange` memverifikasi access token Keycloak dengan `auth/oidc.py` (RS256, `iss`, `aud` `seisra-api`, `exp`, `azp` `seisra-web`), mencocokkan `preferred_username` lalu email ke satu akun lokal aktif, dan menerbitkan token aplikasi lewat `issue_login` yang kini dipakai bersama `/user/login`. `/auth/config` menambah `sso` bila `SSO_LOGIN=true`. nginx: rate limit login juga untuk exchange. Frontend: `src/auth/sso.ts` (keycloak-js dimuat saat dipakai, penukaran token sebelum mount, pesan gagal di halaman login, logout mengakhiri sesi Keycloak); preview `?sso=0`. Realm hanya dari `OIDC_ISSUER`; Keycloak bersama di repo terpisah memakai realm `multihazard`. pytest API 163; typecheck, lint (0 error), build lulus. |
+| 2026-12-15 | F9.1 | Pulihkan koneksi SeedLink per sumber, tunggu konfirmasi Kafka dan Redis, pantau replika dari waktu sampel dan atur ulang koneksi ketika terputus. Sepuluh uji ingest lulus. |
+| 2026-12-15 | F9.2 | Arsip harian UTC, snapshot berbatas umur, pemantauan berdasarkan waktu sampel, riwayat pick, langganan Socket.IO, koneksi ulang, peta dan Trace aktif. Uji API, archiver, runner dan build web lulus. |
+| 2026-12-15 | F9.3 | Perbaiki pembacaan lokasi instrumen dan fase UTC. Lima uji arsip rekaman lulus. Tiga permintaan rekaman untuk kandidat asal 13:28:43 UTC sukses di browser dan celah rekaman tetap terlihat. |
+| 2026-12-15 | F9.4 | Uji terbatas riset-01 pukul 20:42:38–21:12:38 WIB. Lima kanal vertikal, 61 pemeriksaan, 305/305 usia ≤ 60 detik, P95 13,0 detik, maksimum 13,8 detik. Seluruh jalur live bertambah 90 pick dan 130 waktu tiba, tanpa kandidat baru pada jendela ini. Kandidat otomatis 20:28:43 WIB dipakai sebagai contoh riwayat. Login admin, operator, pengiriman delta, sambung ulang, peta, tampilan ponsel dan waktu tiba di Locator diperiksa. Bukti tersimpan lokal. |
+| 2026-12-15 | F10.1 | Dua pengamatan publik dari kampus mencatat 230 kanal unik dari 37 stasiun. Dua pengamatan menyepakati 13 tambahan dengan tiga komponen yang lolos pemeriksaan. Dua uji penyeleksi CSV lulus. |
+| 2026-12-15 | F10.2 | Delapan unggahan Palu dari rekaman asli dan contoh FDSN EarthScope serta GEOFON telah diuji. Pick impor yang sama di dua CSV memakai satu ID per run. Uji Standard di server untuk Palu menghasilkan 23 pick, 38 waktu tiba dan satu asosiasi. Tobelo menghasilkan 16 pick, 32 waktu tiba dan satu asosiasi. |
+| 2026-12-15 | F10.3 | Runner membaca FDSN per stasiun dan arsip lokal, memilih satu instrumen, mengabaikan respons tanpa data per stasiun dan mempertahankan celah. 189 uji API dan 23 uji runner lulus. |
+| 2026-12-15 | F10.4 | Superadmin mengaktifkan 13 stasiun untuk Seisra Default di riset-01. Seluruh 39 kanal tambahan online dalam 624 pemeriksaan. Tiga stasiun baru AU.KIM08, S1.AUBRM, AU.KIM05 membentuk asosiasi live pada 22.49 WIB. Rentang pick 18,57 detik, radius maksimum 281,88 km. Kandidat otomatis perlu verifikasi. |
+| 2026-12-15 | F10.5 | Hilangkan pengumpulan sampah penuh per paket dan parsing ulang waktu di luar jendela. Selisih offset partisi 0 turun dari 1.839 menjadi 20 pesan pada dua titik ukur. Jumlah berubah mengikuti trafik. |
+| 2026-12-15 | F10.6 | ID stasiun per organisasi dan jalur live diverifikasi pada P-Pick, Association dan LocMag. Uji duplikat lintas organisasi lulus dan analisis Palu diulang dengan ID stasiun yang tepat. 83 uji AI di Windows lulus, empat uji yang memerlukan fork lulus ketika dijalankan terpisah dengan fungsi pekerja Linux. |

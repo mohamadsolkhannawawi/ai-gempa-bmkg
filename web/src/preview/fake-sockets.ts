@@ -69,7 +69,7 @@ export class PreviewSocketIO {
 
 const STREAM_URL = /\/ws(event|picking|arrivalpick)(\?|$)/
 
-/** Opens immediately and never sends messages; used for the alert/picking streams. */
+/** Acknowledge the connection like ws-general, without injecting events or phase markers. */
 class PreviewWebSocket extends EventTarget {
   static readonly CONNECTING = 0
   static readonly OPEN = 1
@@ -94,6 +94,9 @@ class PreviewWebSocket extends EventTarget {
       const ev = new Event('open')
       this.dispatchEvent(ev)
       this.onopen?.(ev)
+      const ack = new MessageEvent('message', { data: JSON.stringify({ status: 'connected' }) })
+      this.dispatchEvent(ack)
+      this.onmessage?.(ack)
     }, 200)
   }
 

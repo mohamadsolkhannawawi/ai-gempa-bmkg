@@ -12,19 +12,20 @@ const { event } = defineProps<{
 
 const selectedMagnitudeIndex = ref('')
 
-const { magnitudes } = event
 const magnitudeList = computed(() =>
-  magnitudes.reduce(
-    (prev, magnitude) => {
-      if (!prev[magnitude.type]) {
-        prev[magnitude.type] = [magnitude]
-      } else {
-        prev[magnitude.type].push(magnitude)
-      }
-      return prev
-    },
-    {} as Record<string, Magnitude[]>
-  )
+  (event.magnitudes ?? [])
+    .filter((m) => Number.isFinite(m.value))
+    .reduce(
+      (prev, magnitude) => {
+        if (!prev[magnitude.type]) {
+          prev[magnitude.type] = [magnitude]
+        } else {
+          prev[magnitude.type].push(magnitude)
+        }
+        return prev
+      },
+      {} as Record<string, Magnitude[]>
+    )
 )
 const magnitudeTypes = computed(() => Object.keys(magnitudeList.value))
 const selectedMagnitudes = computed(() => magnitudeList.value[selectedMagnitudeIndex.value])
@@ -42,7 +43,7 @@ watch(
 
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-center gap-3">
+    <div v-if="magnitudeTypes.length > 1" class="flex flex-wrap items-center gap-3">
       <span class="text-sm text-base-content/60">Jenis magnitudo</span>
       <div class="app-segmented" role="tablist">
         <button
@@ -67,10 +68,10 @@ watch(
       <MagnitudeDetail
         v-if="selectedMagnitudes?.length"
         :key="selectedMagnitudeIndex"
-        class="lg:col-span-8"
+        :class="selectedMagnitudes.length > 1 ? 'lg:col-span-8' : 'lg:col-span-12'"
         :event="event"
         :magnitudes="selectedMagnitudes" />
-      <section class="app-card overflow-hidden lg:col-span-4">
+      <section v-if="selectedMagnitudes?.length > 1" class="app-card overflow-hidden lg:col-span-4">
         <h2 class="app-section-title border-b border-base-300 px-4 py-3">Nilai {{ selectedMagnitudeIndex }}</h2>
         <MagnitudeList :magnitudes="selectedMagnitudes ?? []" />
       </section>
