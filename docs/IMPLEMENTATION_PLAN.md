@@ -326,6 +326,18 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 - [x] **F10.5** Atasi antrean P-Pick setelah aktivasi stasiun. Selesai jika regresi pemrosesan paket lulus dan selisih offset Kafka diukur kembali sesudah penerapan.
 - [x] **F10.6** Cocokkan identitas stasiun pada unggahan lintas organisasi dan sumber live. Selesai jika pengujian kode stasiun ganda lulus dan semua pick uji merujuk ke stasiun organisasi atau katalog bersama.
 
+## F11 — Perluasan stasiun live dan bukti asosiasi (16 Desember 2026)
+
+Tujuan: lebih banyak aliran waveform yang benar-benar aktif dan berdekatan, supaya asosiasi
+fase lebih sering terbentuk saat demo. Kredit mengikuti lewat plan organisasi demo; aturan
+kredit tidak diubah.
+
+- [x] **F11.1** Survei SeedLink dengan kotak wilayah dan penyedia yang dapat diatur. Selesai jika satu penyedia yang gagal tidak menghentikan survei dan uji seleksi lulus.
+- [x] **F11.2** Peringkat stasiun menurut jumlah tetangga dalam jarak aturan Association. Selesai jika `kelompok-asosiasi.csv` dan `impor-padat.csv` terbentuk dari parameter `shared/tier-profiles.json`.
+- [x] **F11.3** Skrip bukti asosiasi: rentang waktu, jarak dan jumlah stasiun tiap kelompok live dibandingkan dengan aturan tier-nya. Selesai jika uji aturan lulus.
+- [ ] **F11.4** Inventaris kanal aktif (regional dan Selandia Baru) tersimpan di `docs/laporan/data/` beserta ringkasannya.
+- [ ] **F11.5** Aktivasi bertahap di riset-01 dan uji demo ulang. Butuh persetujuan pengguna untuk setiap penulisan ke server. Selesai jika kelompok baru online, antrean P-Pick tidak tumbuh, dan bukti asosiasi tercatat.
+
 ## Log progres
 
 | Tanggal | Tugas | Hasil / catatan |
@@ -377,3 +389,4 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 | 2026-12-15 | F10.4 | Superadmin mengaktifkan 13 stasiun untuk Seisra Default di riset-01. Seluruh 39 kanal tambahan online dalam 624 pemeriksaan. Tiga stasiun baru AU.KIM08, S1.AUBRM, AU.KIM05 membentuk asosiasi live pada 22.49 WIB. Rentang pick 18,57 detik, radius maksimum 281,88 km. Kandidat otomatis perlu verifikasi. |
 | 2026-12-15 | F10.5 | Hilangkan pengumpulan sampah penuh per paket dan parsing ulang waktu di luar jendela. Selisih offset partisi 0 turun dari 1.839 menjadi 20 pesan pada dua titik ukur. Jumlah berubah mengikuti trafik. |
 | 2026-12-15 | F10.6 | ID stasiun per organisasi dan jalur live diverifikasi pada P-Pick, Association dan LocMag. Uji duplikat lintas organisasi lulus dan analisis Palu diulang dengan ID stasiun yang tepat. 83 uji AI di Windows lulus, empat uji yang memerlukan fork lulus ketika dijalankan terpisah dengan fungsi pekerja Linux. |
+| 2026-12-16 | F11.1–F11.3 | Survei menerima `--bbox`, `--server` dan `--top`; kotak bawaan 25° LS–25° LU, 85°–160° BT. Penyedia yang gagal dicatat dan survei berlanjut; GeoNet menolak `includerestricted` sehingga permintaan diulang tanpa parameter itu. Batas tunggu mengikuti jumlah stasiun dan daftar INFO dicoba dua kali. `kelompok-asosiasi.csv` dan `impor-padat.csv` memakai `max_distance_km` dan `min_stations` preset bawaan. `tests/server/association_evidence.py` membandingkan kelompok live dengan aturan tier-nya (hanya membaca). Pemeriksaan INFO dari jaringan lokal: 88 stasiun dengan Z/N/E segar di kotak baru dan 102 di Selandia Baru (GeoNet); GE Indonesia tidak mengirim data. 5 uji survei dan 5 uji bukti asosiasi lulus; API 194, runner 23, AI 83 di Windows (4 uji `fork` tidak jalan di Windows). F11.4 menunggu survei paket; F11.5 menunggu persetujuan penulisan ke riset-01. |
