@@ -7,7 +7,7 @@ from fastapi import APIRouter, Body, Depends, Request
 
 from auth import ADMIN_ROLES, get_current_user, require_role
 from configuration.database import get_db
-from services import billing_service
+from services import billing_service, midtrans
 from services.lane_service import sync_lanes
 from services.org_service import create_org
 from services.pricing_service import profiles, tiers, to_credits
@@ -25,10 +25,13 @@ ERRORS = {
     "DUPLICATE": (409, "Penawaran ini sudah dibuatkan invoice"),
     "PLAN_NOT_AVAILABLE": (400, "Plan tidak tersedia untuk dibeli"),
     "PLAN_ALREADY_ACTIVE": (400, "Plan ini sudah aktif"),
-    "TOPUP_MULTIPLE_OF_10000": (400, "Top-up harus kelipatan 10.000 kredit"),
+    "NEXT_PERIOD_ALREADY_PAID": (409, "Paket untuk periode berikutnya sudah dibayar"),
+    "PLAN_INVOICE_PENDING": (409, "Masih ada invoice paket yang belum selesai. Selesaikan pembayarannya di halaman Invoice."),
+    "TOPUP_MULTIPLE_OF_10000": (400, "Top-up harus kelipatan 10.000 kredit, maksimal 1.000.000 kredit"),
     "EMPTY_QUOTE": (400, "Pilih plan atau jumlah top-up"),
     "INVOICE_NOT_PENDING": (409, "Invoice sudah diproses"),
     "SELF_APPROVAL": (403, "Invoice tidak boleh ditandai oleh akun yang membuatnya"),
+    "GATEWAY_MANAGED": (409, "Status invoice ini dikonfirmasi oleh Midtrans Sandbox"),
     "VALIDATION_ERROR": (400, "Data tidak valid"),
 }
 
@@ -53,7 +56,7 @@ def _oid(value):
 
 
 def _invoice(doc):
-    return {**{k: v for k, v in doc.items() if k not in ("_id", "org_id", "marked_by", "created_by")},
+    return {**{k: v for k, v in doc.items() if k not in ("_id", "org_id", "marked_by", "created_by", "snap_url", "fulfillment")},
             "_id": str(doc["_id"]), "org_id": str(doc["org_id"])}
 
 
@@ -64,8 +67,18 @@ def summary(user: dict = Depends(get_current_user)):
 
 @router.get("/plans")
 def plans(user: dict = Depends(get_current_user)):
-    rows = get_db().plans.find({"active": True, "plan_id": {"$ne": "topup"}}).sort("sort", 1)
-    return get_response(True, "ok", [billing_service.public_plan(p) for p in rows])
+    """Plans on offer; `action` says what buying each one means for the caller's organization."""
+    db = get_db()
+    sub = billing_service.subscription(db, user["org_id"]) if user.get("org_id") else None
+    rows = db.plans.find({"active": True, "plan_id": {"$ne": "topup"}}).sort("sort", 1)
+    return get_response(True, "ok", [
+        {**billing_service.public_plan(p), "action": billing_service.plan_action(db, sub, p) if sub else "unavailable"}
+        for p in rows])
+
+
+@router.get("/topup")
+def topup(user: dict = Depends(get_current_user)):
+    return get_response(True, "ok", billing_service.topup_terms(get_db()))
 
 
 @router.get("/usage")
@@ -91,6 +104,8 @@ def quote(body: dict = Body(...), user: dict = Depends(require_role("org_admin")
     except ValueError as err:
         _raise(err)
     q.pop("_id", None)
+    if q["total_idr"] > 0 and midtrans.allowed(q["org_id"]):
+        q["sandbox"] = "ready" if midtrans.enabled(q["org_id"]) else "unconfigured"
     q["org_id"] = str(q["org_id"])
     return get_response(True, "ok", q)
 
@@ -99,12 +114,13 @@ def quote(body: dict = Body(...), user: dict = Depends(require_role("org_admin")
 def checkout(request: Request, body: dict = Body(...), user: dict = Depends(require_role("org_admin"))):
     db = get_db()
     try:
-        invoice = billing_service.checkout(db, _org_id(user), body.get("quote_id"), user["_id"])
+        invoice = billing_service.checkout(db, _org_id(user), body.get("quote_id"), user["_id"], body.get("provider"))
     except ValueError as err:
         audit.record(db, request, user, "billing.checkout", "quote", body.get("quote_id"), "failure", {"code": str(err)})
         _raise(err)
     audit.record(db, request, user, "billing.checkout", "invoice", invoice["_id"], detail={
-        "number": invoice["number"], "amount_idr": invoice["amount_idr"], "items": [i["type"] for i in invoice["items"]]})
+        "number": invoice["number"], "provider": invoice["provider"], "amount_idr": invoice["amount_idr"],
+        "items": [i["type"] for i in invoice["items"]]})
     return get_response(True, "invoice dibuat", _invoice(invoice))
 
 
@@ -146,10 +162,35 @@ def read_notification(notification_id: str, user: dict = Depends(get_current_use
     return get_response(True, "ok", None)
 
 
-@router.post("/webhook/{provider}", dependencies=[Depends(get_current_user)])
-def webhook(provider: str):
-    """Reserved for a payment gateway (PRD §9: not active yet)."""
-    raise ApiError(501, "NOT_IMPLEMENTED", "Payment gateway belum aktif")
+@router.post("/invoices/{invoice_id}/pay")
+def pay(request: Request, invoice_id: str, user: dict = Depends(require_role("org_admin"))):
+    db = get_db()
+    doc = midtrans.invoice_for(db, _oid(invoice_id), _org_id(user))
+    url = midtrans.redirect(db, doc)
+    audit.record(db, request, user, "billing.snap", "invoice", doc["_id"])
+    return get_response(True, "ok", {"redirect_url": url})
+
+
+def _sync(db, request, user, doc):
+    result = billing_service.sync_sandbox(db, doc)
+    audit.record(db, request, user, "billing.midtrans", "invoice", doc["_id"], org_id=doc["org_id"],
+                 detail={"status": result["status"], "source": "refresh" if user else "notification"})
+    return result
+
+
+@router.post("/invoices/{invoice_id}/sync")
+def sync_payment(request: Request, invoice_id: str, user: dict = Depends(require_role("org_admin"))):
+    db = get_db()
+    doc = midtrans.invoice_for(db, _oid(invoice_id), _org_id(user))
+    return get_response(True, "ok", _invoice(_sync(db, request, user, doc)))
+
+
+@router.post("/webhook/midtrans")
+def webhook(request: Request, body: dict = Body(...)):
+    db = get_db()
+    doc = midtrans.notification_invoice(db, body)
+    _sync(db, request, None, doc)
+    return get_response(True, "ok", None)
 
 
 # ------------------------------------------------------------------ superadmin catalog

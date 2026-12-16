@@ -326,6 +326,10 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 - [x] **F10.5** Atasi antrean P-Pick setelah aktivasi stasiun. Selesai jika regresi pemrosesan paket lulus dan selisih offset Kafka diukur kembali sesudah penerapan.
 - [x] **F10.6** Cocokkan identitas stasiun pada unggahan lintas organisasi dan sumber live. Selesai jika pengujian kode stasiun ganda lulus dan semua pick uji merujuk ke stasiun organisasi atau katalog bersama.
 
+## F11 — Midtrans Sandbox
+
+- [x] **F11.1** Hubungkan Plan & Kredit dan Invoice ke Snap Redirect untuk organisasi demo. Uji verifikasi server, pemisahan organisasi, notifikasi ganda dan penolakan konfirmasi manual.
+
 ## Log progres
 
 | Tanggal | Tugas | Hasil / catatan |
@@ -377,3 +381,18 @@ Rancangan: ARCHITECTURE §4.10, DESIGN §4.9 dan §6.8, `docs/keycloak-integrati
 | 2026-12-15 | F10.4 | Superadmin mengaktifkan 13 stasiun untuk Seisra Default di riset-01. Seluruh 39 kanal tambahan online dalam 624 pemeriksaan. Tiga stasiun baru AU.KIM08, S1.AUBRM, AU.KIM05 membentuk asosiasi live pada 22.49 WIB. Rentang pick 18,57 detik, radius maksimum 281,88 km. Kandidat otomatis perlu verifikasi. |
 | 2026-12-15 | F10.5 | Hilangkan pengumpulan sampah penuh per paket dan parsing ulang waktu di luar jendela. Selisih offset partisi 0 turun dari 1.839 menjadi 20 pesan pada dua titik ukur. Jumlah berubah mengikuti trafik. |
 | 2026-12-15 | F10.6 | ID stasiun per organisasi dan jalur live diverifikasi pada P-Pick, Association dan LocMag. Uji duplikat lintas organisasi lulus dan analisis Palu diulang dengan ID stasiun yang tepat. 83 uji AI di Windows lulus, empat uji yang memerlukan fork lulus ketika dijalankan terpisah dengan fungsi pekerja Linux. |
+| 2026-12-16 | F11.1 | Sembilan uji API Midtrans lulus. Snap Sandbox merespons HTTP 201 tanpa pembayaran uang asli. |
+
+### F12 — Cakupan global
+- [x] F12.1 Verifikasi kanal, konfigurasi asosiasi per tier, nama wilayah Locator dan pilihan stasiun Workbench.
+
+| 2026-12-16 | F12.1 | 44 stasiun tambahan, 85 uji terarah lulus. Dua replay Standard menghasilkan asosiasi. Lihat docs/laporan/2026-12-16-ring-of-fire.md untuk batas validasi. |
+
+### F13 — Harga, periode berbayar, dan ketentuan layanan
+- [x] F13.1 Riset pembanding dan keputusan harga (PRD D15).
+- [x] F13.2 Periode berbayar, upgrade, meter per menit, dan pengembalian kredit (BR7, BR10–BR12).
+- [x] F13.3 Indikator kredit, konfirmasi pesanan, dan halaman Ketentuan Layanan.
+- [x] F13.4 Pasang di riset-01, jalankan `scripts/update_prices_2026_12.py`, uji pembayaran sandbox.
+
+| 2026-12-16 | F13.1–F13.3 | Uji API, runner, dan web lulus di lokal. Belum dipasang di server. |
+| 2026-12-16 | F13.4 | Dipasang di riset-01 (api, jobs, runner, web). Harga plan diperbarui. Top-up Snap Sandbox INV-2026-000025 lunas lewat notifikasi Midtrans dan kredit masuk. Pembayaran upgrade plan belum diuji di server. |

@@ -297,11 +297,11 @@ Diagram di atas menggambarkan koleksi inti dan relasinya; koleksi pendukung (nom
 2. `POST /runs` membuat `analysis_runs` berstatus `queued` dan mencadangkan kredit.
 3. `runner` membaca sumber, menyimpan input 20 Hz, lalu memublikasikan potongan ke `waveform_topic` dengan `source = sandbox` dan `lane_id = run_id`.
 4. Hasil melewati fase yang sama dengan live, tetapi hanya dapat dibaca lewat `GET /runs/{id}/results`.
-5. Runner menunggu hasil stabil, mencatat alasan fase kosong, dan menandai `done`. Bila run gagal, kredit dikembalikan oleh job `settle_runs`.
+5. Runner menunggu hasil stabil, mencatat alasan fase kosong, dan menandai `done`. Bila run gagal, kredit dikembalikan oleh job `settle_runs`; run selesai hanya membayar waveform yang benar-benar diproses.
 
 **Alur kredit dan fallback**
 
-1. Job `usage_meter` mencatat pemakaian per jam: stasiun yang mengirim data × `billing_weight`.
+1. Job `usage_sample` mengukur tiap menit (stasiun yang mengirim data × bobot pipeline) dan `usage_meter` mencatatnya ke ledger sekali per jam.
 2. Job `credit_guard` mengirim notifikasi 80% dan 100%. Saat saldo habis, stasiun organisasi dipindah ke lane `fallback-low` (tier low, maks. 5 stasiun, tanpa biaya, `degraded`).
 3. Profil semula pulih saat grant periode baru atau saat invoice top-up/plan ditandai lunas.
 

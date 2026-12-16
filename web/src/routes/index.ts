@@ -13,6 +13,7 @@ import { ConfigStationViewPage } from '@src/domain/config-view/station-view-page
 import { UserViewPage } from '@src/domain/config-view/user-view-page'
 import { EQViewPage } from '@src/domain/eq-view/eq-view-page'
 import { OriginLocatorViewPage } from '@src/domain/origin-locator-view/origin-locator-view-page'
+import { TermsPage } from '@src/domain/terms/terms-page'
 import { RunDetailPage } from '@src/domain/workbench/run-detail-page'
 import { WorkbenchPage } from '@src/domain/workbench/workbench-page'
 import { Role } from '@src/types/platform'
@@ -99,6 +100,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/accept-invite', name: 'accept-invite', component: AcceptInvitePage, meta: { title: 'Terima undangan', public: true } },
   { path: '/verify-email', name: 'verify-email', component: VerifyEmailPage, meta: { title: 'Verifikasi email', public: true } },
   { path: '/signup', name: 'signup', component: SignupPage, meta: { title: 'Daftar', public: true } },
+  { path: '/terms', name: 'terms', component: TermsPage, meta: { title: 'Ketentuan Layanan', public: true } },
 
   { path: '/:pathMatch(.*)*', redirect: '/' }
 ]

@@ -15,6 +15,7 @@ import {
   WaveMarker
 } from '@src/types/platform'
 import { apiError, fmtCredits, fmtDate } from '@src/utils/platform'
+import { formatDateTimeUTC, formatDateUTC, formatTimeUTC } from '@src/utils/string'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue3-toastify'
@@ -125,7 +126,7 @@ const fmt = (value: number | null) => (value === null ? '—' : fmtCredits(Math.
           <h2 class="font-semibold">{{ runs.length > 1 ? `Run ${i === 0 ? 'A' : 'B'}` : run.run_id }}</h2>
           <span class="badge badge-outline" :class="STATUS[run.status][1]">{{ STATUS[run.status][0] }}</span>
         </div>
-        <ul class="mt-2 flex flex-wrap gap-1 text-[11px]">
+        <ul v-if="!metaOf(run.run_id)" class="mt-2 flex flex-wrap gap-1 text-[11px]">
           <li v-for="stage in STAGES" :key="stage" class="app-chip" :class="{ 'opacity-50': !enabled(run, stage) }">
             {{ STAGE_LABEL[stage] }} · {{ enabled(run, stage) ? TIER_LABEL[run.spec[stage].tier!] : 'mati' }}
           </li>
@@ -196,7 +197,7 @@ const fmt = (value: number | null) => (value === null ? '—' : fmtCredits(Math.
           <thead><tr><th>Waktu asal</th><th>Lintang, bujur</th><th class="text-right">Kedalaman</th><th class="text-right">Mag</th><th>Ketidakpastian</th><th>Sumber arrival</th><th>Tier</th></tr></thead>
           <tbody>
             <tr v-for="event in results[run.run_id].event" :key="event._id">
-              <td class="text-xs">{{ fmtDate(event.origin_time ?? event.created_at, true) }}</td>
+              <td class="text-xs">{{ formatDateTimeUTC(event.origin_time ?? event.created_at) }}</td>
               <td class="font-mono text-xs tabular-nums">{{ event.latitude?.toFixed(3) }}, {{ event.longitude?.toFixed(3) }}</td>
               <td class="text-right font-mono tabular-nums">
                 {{ event.depth?.toFixed(1) }} km <span v-if="event.depth_fixed" class="badge badge-ghost badge-xs">tetap</span>
@@ -219,18 +220,18 @@ const fmt = (value: number | null) => (value === null ? '—' : fmtCredits(Math.
       <div v-if="results[run.run_id].pick.length" class="app-card overflow-x-auto">
         <div class="border-b border-base-300 px-5 py-3 font-semibold">Pick & arrival {{ runs.length > 1 ? `run ${i === 0 ? 'A' : 'B'}` : '' }}</div>
         <table class="app-table w-full">
-          <thead><tr><th>Stasiun</th><th>Pick P</th><th class="text-right">Confidence</th><th>Kualitas</th><th>Arrival</th></tr></thead>
+          <thead><tr><th>Stasiun</th><th>Pick P (UTC)</th><th class="text-right">Confidence</th><th>Kualitas</th><th>Arrival (UTC)</th></tr></thead>
           <tbody>
             <tr v-for="pick in results[run.run_id].pick" :key="pick._id">
               <td class="font-mono text-xs">{{ pick.station ?? '—' }}</td>
-              <td class="font-mono text-xs tabular-nums">{{ fmtDate(pick.timestamp, true) }}</td>
+              <td class="font-mono text-xs tabular-nums">{{ formatDateUTC(pick.timestamp) }} {{ formatTimeUTC(pick.timestamp, true) }}</td>
               <td class="text-right font-mono tabular-nums">{{ pick.confidence ?? '—' }}</td>
               <td>{{ pick.pick_quality ?? '—' }}</td>
               <td class="text-xs">
                 <template v-if="!enabled(run, 'phase_arrival')"><span class="text-base-content/50">Phase Arrival mati</span></template>
                 <template v-else>
                   <span v-for="a in results[run.run_id].arrival.filter((x) => x.pick_source_id === pick._id)" :key="a._id" class="mr-2">
-                    {{ a.phase_type }} {{ new Date(a.timestamp).toISOString().slice(11, 22) }}
+                    {{ a.phase_type }} {{ formatTimeUTC(a.timestamp, true) }}
                   </span>
                 </template>
               </td>

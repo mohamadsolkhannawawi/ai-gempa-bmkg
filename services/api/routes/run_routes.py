@@ -155,7 +155,8 @@ def create_runs(request: Request, body: dict = Body(...), user: dict = Depends(r
     runs = []
     for spec, result, cost in quotes:
         run_id = new_run_id()
-        billing_service.charge(db, org_id, cost, "workbench", ref=run_id, type_="reservation")
+        if not billing_service.reserve(db, org_id, cost, "workbench", run_id):  # another run took the credits meanwhile
+            raise ApiError(402, "CREDITS_EXHAUSTED", "Kredit tidak cukup untuk run ini", {"needed": to_credits(cost)})
         pricing = PricingService(db)
         weight, billing_weight = pricing.weight_per_station_hour(spec)
         doc = {
@@ -165,7 +166,11 @@ def create_runs(request: Request, body: dict = Body(...), user: dict = Depends(r
             "progress": {}, "station_hours": round(hours, 4), "credits_reserved": cost, "credits_charged": None,
             "created_at": now(), "finished_at": None, "label": body.get("label"),
         }
-        db.analysis_runs.insert_one(doc)
+        try:
+            db.analysis_runs.insert_one(doc)
+        except Exception:
+            billing_service.refund(db, org_id, cost, run_id, "workbench")
+            raise
         audit.record(db, request, user, "run.create", "analysis_run", run_id, org_id=org_id,
                      detail={"source_type": source_type, "spec_hash": doc["spec_hash"], "credits_reserved": cost})
         runs.append({"run_id": run_id, "status": "queued", "credits": to_credits(cost), "compare_group_id": group})
@@ -240,6 +245,7 @@ def delete_run(request: Request, run_id: str, user: dict = Depends(require_role(
         raise ApiError(403, "FORBIDDEN", "Hanya pembuat run atau admin organisasi yang dapat menghapus")
     if run["status"] in ("queued", "running"):
         raise ApiError(409, "RUN_ACTIVE", "Run masih berjalan")
+    billing_service.settle_run(db, run)  # the jobs service cannot see a deleted run
     for name in RESULT_COLLECTIONS + ("magnitude",):
         db[name].delete_many({"run_id": run["run_id"]})
     db.analysis_runs.delete_one({"_id": run["_id"]})

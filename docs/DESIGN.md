@@ -214,19 +214,20 @@ Koleksi baru:
 | `plans` | `plan_id, name, price_idr, monthly_credits, station_quota, max_tier, is_default, is_free, purchasable, contact_only, active, sort` (+ baris `topup`: `price_idr_per_10k`) |
 | `pricing_catalog` | `stage, tier, weight, status: available\|preview\|planned, version, updated_by, updated_at` |
 | `model_registry` | `stage, tier, model_id, version, metrics{}, benchmark_version, status, released_at, registered_by` |
-| `subscriptions` | `org_id, plan_id, pending_plan_id, period_start, period_end, status, provider, price_snapshot_idr, migrated` |
+| `subscriptions` | `org_id, plan_id, pending_plan_id, renewal: contract\|prepaid, period_start, period_end, status, provider, price_snapshot_idr, migrated`. `renewal` kosong = `contract` |
 | `pipeline_profiles` | `org_id, mode: default\|custom, preset, spec, spec_hash, version, weight, billing_weight, active, draft_spec, created_by, created_at` |
 | `pipeline_lanes` | `lane_id, source: live, spec, spec_hash, mode, preset, weight, billing_weight, tier_status, degraded, stations[], org_ids[], profile_versions{}, version, updated_at` — dibaca worker AI |
 | `credit_ledger` | `org_id, period, bucket: plan\|topup, type: grant\|usage\|topup\|reservation\|release\|adjustment, millicredits (±), kind: live\|workbench, ref, at` (append-only) |
+| `usage_minutes` | `org_id, hour, minutes{MM: bobot × stasiun}, charged` — pengukuran live per menit; jam yang tertutup menjadi satu entri ledger `meter:<jam>` |
 | `subscription_events` | `org_id, type, from, to, actor_id, at` |
-| `quotes` | `quote_id, org_id, items[], total_idr, catalog_version, expires_at` |
-| `invoices` | `number` (`INV-YYYY-000123`, unik), `org_id, quote_id` (unik), `items[], amount_idr, status: pending\|paid\|void, provider, provider_ref, created_by, created_at, marked_by, marked_at`. Status hanya berpindah dari `pending` lewat satu update bersyarat; `marked_by` ≠ `created_by` |
+| `quotes` | `quote_id, org_id, items[], total_idr, credits_before, credits_after, catalog_version, expires_at`. Item plan: `action, list_price_idr, discount_idr, amount_idr, monthly_credits, period_start, period_end`; item top-up: `credits, amount_idr, expires_at` |
+| `invoices` | `number` (`INV-YYYY-000123`, unik), `org_id, quote_id` (unik), `items[], amount_idr, status: pending\|paid\|void, provider, provider_ref, snap_url? (internal sampai lunas atau batal), created_by, created_at, marked_by, marked_at`. Status hanya berpindah dari `pending` lewat satu update bersyarat; `marked_by` ≠ `created_by` |
 | `counters` | `_id` (`invoice:{tahun}`), `seq` — dinaikkan atomik (`$inc`) untuk nomor invoice |
 | `uploads` | `upload_id, org_id, created_by, dir, summary{stations[], start, end, station_hours, *_csv}` |
-| `analysis_runs` | `run_id, org_id, created_by, source_type: upload\|fdsn\|snapshot, inputs{}, spec, spec_hash, tier_status, weight, billing_weight, compare_group_id, status: queued\|running\|done\|failed, progress{}, station_hours, credits_reserved, credits_charged, refunded, error, created_at, finished_at, label` |
+| `analysis_runs` | `run_id, org_id, created_by, source_type: upload\|fdsn\|snapshot, inputs{}, spec, spec_hash, tier_status, weight, billing_weight, compare_group_id, status: queued\|running\|done\|failed, progress{}, station_hours, processed_station_hours, credits_reserved, credits_charged, settled, refunded, error, created_at, finished_at, label` |
 | `station_imports` | `preview_id, org_id, rows[], created_by, expires_at` |
 | `notifications` | `org_id, type: credits_80\|credits_100\|fallback_on\|fallback_off, period, read_by[], at` |
-| `alerts` | `type: compliance_mismatch\|ledger_duplicate\|ledger_negative_plan, …, resolved` |
+| `alerts` | `type: compliance_mismatch\|ledger_duplicate\|ledger_negative_plan\|invoice_not_fulfilled\|plan_paid_twice, …, resolved` |
 | `login_attempts` | `_id` (username yang dicoba, ada atau tidak), `failed`, `locked_until`, `updated_at` (TTL 1 hari). Mode `local` |
 | `audit_log` | `seq` (unik, +1), `at, actor_id, actor_username, org_id, action, object_type, object_id, ip` (hop pertama `X-Forwarded-For`, atau IP klien), `result: success\|failure, detail{}` (tanpa password/token), `prev_hash`, `hash` = sha256(`prev_hash` + JSON kanonik entri). Append-only: tidak ada endpoint ubah/hapus; `utils/audit.py` `verify_chain` mendeteksi entri yang diubah. Entri genesis `prev_hash` = 64 × `0` |
 
@@ -330,15 +331,18 @@ Contoh `compile`:
 
 | Method & path | Role | Fungsi |
 |---|---|---|
-| `GET /billing/summary` | semua | Plan aktif, saldo (plan/top-up), pemakaian, perkiraan habis, `exhausted` |
+| `GET /billing/summary` | semua | Plan aktif (`auto_renew`, `can_renew`, `next_plan{id,name,paid}`), saldo (`plan_left`, `topup`, `accrued` = jam berjalan, `left`), `available`, `used_pct` = terpakai ÷ tersedia, perkiraan habis, `lasts_period`, `exhausted` |
 | `GET /billing/usage?from&to&group=day` | semua | Seri pemakaian live vs Workbench |
-| `GET /billing/plans` | semua | Daftar plan aktif |
-| `POST /billing/quote` | org_admin (bukan superadmin) | `{plan_id}` atau `{topup_credits}` → `{quote_id, items[], total_idr, expires_at}` (15 menit) |
-| `POST /billing/checkout` | org_admin (bukan superadmin) | `{quote_id}` → invoice `pending` lewat `PaymentProvider`. Quote yang sama dua kali → 409 `DUPLICATE` |
+| `GET /billing/plans` | semua | Daftar plan aktif dengan `action: current\|renew\|upgrade\|downgrade\|unavailable` untuk organisasi pemanggil |
+| `GET /billing/topup` | semua | `{price_idr_per_step, step, packages[], max, validity_days}` |
+| `POST /billing/quote` | org_admin (bukan superadmin) | `{plan_id}` atau `{topup_credits}` → `{quote_id, items[], total_idr, credits_before, credits_after, expires_at}` (15 menit). Periode berikutnya sudah dibayar → 409 `NEXT_PERIOD_ALREADY_PAID` |
+| `POST /billing/checkout` | org_admin (bukan superadmin) | `{quote_id}` dengan `midtrans_sandbox` otomatis untuk transaksi berbayar organisasi demo → invoice `pending` lewat `PaymentProvider`. Quote yang sama dua kali → 409 `DUPLICATE`; masih ada invoice plan terbuka → 409 `PLAN_INVOICE_PENDING` |
 | `GET /billing/invoices` | org_admin, superadmin | Daftar invoice |
 | `GET /billing/notifications`, `POST /billing/notifications/{id}/read` | semua | Notifikasi kredit periode ini |
 | `POST /billing/invoices/{id}/mark` | superadmin | `{status: paid\|void}` → terapkan plan/top-up jika `paid`. Sudah diproses → 409 `INVOICE_NOT_PENDING`; penanda = pembuat invoice → 403 `SELF_APPROVAL` |
-| `POST /billing/webhook/{provider}` | **publik** (verifikasi signature) | Disiapkan untuk gateway; belum aktif |
+| `POST /billing/invoices/{id}/pay` | org_admin sendiri | Membuka atau melanjutkan Snap Redirect sandbox, mengembalikan redirect_url |
+| `POST /billing/invoices/{id}/sync` | org_admin sendiri | Memeriksa GET Status Midtrans lalu mengembalikan invoice |
+| `POST /billing/webhook/midtrans` | publik dengan verifikasi SHA-512 | Server memeriksa ulang status, order, IDR, nominal dan fraud sebelum menyelesaikan invoice |
 
 ### 4.3 Organisasi, user & auth
 
@@ -852,3 +856,7 @@ Perubahan per halaman (status F5.9):
   Synerra tidak ditampilkan.
 - Keduanya kosong: "Tidak ada data cuaca di sekitar lokasi ini." Gagal: "Data cuaca belum dapat
   diambil." Bagian ini tidak dirender bila integrasi tidak diatur.
+
+### Pemilihan global dan nama kawasan
+
+Workbench FDSN dan Snapshot menggunakan ID organisasi yang sama di daftar centang. Radius pencarian dihitung dari pilihan pertama, hanya untuk menambah tetangga. Maksimum 50 stasiun. Radius UI tidak mengganti parameter worker. Respons estimasi lama diabaikan. LocMag mengisi region Flinn–Engdahl dari koordinat valid. API melengkapi event lama yang tidak mempunyai nama kawasan tanpa menimpa wilayah manual. Nama ini kawasan seismik, bukan batas administratif.

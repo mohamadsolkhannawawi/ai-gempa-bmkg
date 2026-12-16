@@ -40,7 +40,7 @@ Penilaian 11 Desember 2026: 52 butir V dari 52 butir bernilai. Baris induk yang 
 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
-| a. | Penanganan informasi pada sistem seperti klasifikasi dan pelabelan informasi harus sesuai dengan ketentuan yang berlaku | V | Klasifikasi empat kelas (Publik, Internal, Rahasia, Sangat rahasia) per koleksi data; invoice, Log Audit, dan laporan pemakaian berlabel Rahasia. |
+| a. | Penanganan informasi pada sistem seperti klasifikasi dan pelabelan informasi harus sesuai dengan ketentuan yang berlaku | V | Klasifikasi empat kelas (Publik, Internal, Rahasia, Sangat rahasia) per koleksi data; invoice cetak berlabel Rahasia; klasifikasi Log Audit dan laporan pemakaian dinyatakan di halaman Ketentuan Layanan (`/terms`). |
 | b. | Database harus diproteksi agar tidak dapat diakses, dilihat, di copy oleh pihak yang tidak berwenang. | V | Port MongoDB, Redis, dan Kafka tidak dibuka ke luar server; data hanya diakses lewat API dengan filter organisasi dan role (FT-SEC-01). |
 | c. | Informasi sensitif yang dikirimkan melalui jaringan harus diproteksi agar informasi tidak dicuri.  Misal menggunakan password, enkripsi, dsb | V | HTTPS lewat Cloudflare, token Bearer, CORS hanya untuk origin sendiri, dan header keamanan (CSP, X-Frame-Options, nosniff) aktif (FT-SEC-06, FT-SEC-08). |
 
@@ -107,7 +107,7 @@ Penilaian 11 Desember 2026: 52 butir V dari 52 butir bernilai. Baris induk yang 
 | No | Persyaratan | R | Remarks |
 |---|---|---|---|
 | a. | Laporan dan formulir diberi nomor dengan benar dan urutannya diperhitungkan. | V | Invoice bernomor berurutan INV-<tahun>-<urut> tanpa nomor ganda (FT-PLAN-07). |
-| b. | Semua laporan dan formulir harus diklasifikasikan dan di katalogkan dengan benar sehingga tidak ada keraguan mengenai isi, periode, asal, tujuan dan tingkat kerahasiaannya. | V | Invoice cetak, Log Audit, dan laporan pemakaian memuat label Rahasia, penerima, periode, dan waktu (FT-PLAN-08). |
+| b. | Semua laporan dan formulir harus diklasifikasikan dan di katalogkan dengan benar sehingga tidak ada keraguan mengenai isi, periode, asal, tujuan dan tingkat kerahasiaannya. | V | Invoice cetak memuat label Rahasia, penerima, periode, dan waktu (FT-PLAN-08). Laporan layar hanya dapat dibuka anggota yang login dan klasifikasinya dinyatakan di halaman Ketentuan Layanan. |
 | c. | Waktu dan tanggal berikut ini harus tersedia dalam laporan: | V |  |
 | | Transaksi dikonfirmasi | V | Waktu pelunasan invoice, selesai run, dan waktu entri audit. |
 | | Pencetakan laporan | V | Waktu cetak dan pencetak tercantum pada invoice cetak. |

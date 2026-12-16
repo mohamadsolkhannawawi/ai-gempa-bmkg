@@ -1,7 +1,8 @@
 """Background jobs of the `jobs` service (ARCHITECTURE §4.8, F3.9-F3.10).
 
 Run with `python3 -m jobs.run`. Each job is idempotent, so a restart or a late run only
-catches up; the hourly meter skips an hour that already has its ledger entry."""
+catches up. Live use is measured every minute (`usage_minutes`) and written to the ledger once per
+closed hour; an hour that already has its ledger entry is never charged again."""
 import json
 import os
 import time
@@ -17,6 +18,8 @@ from services.pipeline_service import active_profile
 from services.pricing_service import PricingService
 
 TICK_SEC = 60
+ACTIVE_SEC = 300  # a station counts for a minute when it delivered data in the 5 minutes before it
+RUN_MAX = timedelta(hours=6)  # a run still "running" after this was lost with its runner
 
 
 def now():
@@ -39,24 +42,38 @@ def station_sent_data(r, station, since_epoch) -> bool:
     return False
 
 
-def usage_meter(db, r, hour_start: datetime):
-    """Charge each organization for the live station-hours of `hour_start` (PRD §6.1)."""
-    ref = f"meter:{hour_start:%Y-%m-%dT%H}"
-    since = hour_start.timestamp()
+def usage_sample(db, r, at: datetime):
+    """Record this minute's billed weight x sending stations per organization (PRD §6.1). Pipeline,
+    station and fallback changes therefore count from the minute they happen. One value per minute,
+    so a repeated sample cannot count twice."""
+    hour = at.replace(minute=0, second=0, microsecond=0)
+    pricing = PricingService(db)
+    sending = {}
     for org in db.organizations.find({"status": {"$ne": "frozen"}}):
-        if db.credit_ledger.find_one({"org_id": org["_id"], "ref": ref}):
-            continue  # already charged for this hour
         profile = active_profile(db, org["_id"])
         if profile is None:
             continue
         spec, station_ids, degraded = effective(db, org, profile)
-        if degraded:
+        if degraded or not station_ids:
             continue  # the fallback lane is free
-        stations = list(db.station.find({"_id": {"$in": station_ids}}))
-        active = sum(1 for s in stations if station_sent_data(r, s, since))
-        amount = PricingService(db).charge(spec, active)
-        if amount:
-            billing_service.charge(db, org["_id"], amount, "live", ref=ref)
+        missing = [s for s in station_ids if s not in sending]
+        for station in db.station.find({"_id": {"$in": missing}}) if missing else []:
+            sending[station["_id"]] = station_sent_data(r, station, at.timestamp() - ACTIVE_SEC)
+        units = pricing.weight_per_station_hour(spec)[1] * sum(1 for s in station_ids if sending.get(s))
+        if units:
+            db.usage_minutes.update_one(
+                {"org_id": org["_id"], "hour": hour, "charged": False},
+                {"$set": {f"minutes.{at:%M}": units}}, upsert=True)
+
+
+def usage_meter(db, before: datetime):
+    """Charge every measured hour that closed before `before`, also after the job was down."""
+    for row in list(db.usage_minutes.find({"charged": False, "hour": {"$lt": before}})):
+        ref = f"meter:{row['hour']:%Y-%m-%dT%H}"
+        if not db.credit_ledger.find_one({"org_id": row["org_id"], "ref": ref}):
+            amount = PricingService.charge_minutes(sum(row["minutes"].values()))
+            billing_service.charge(db, row["org_id"], amount, "live", ref=ref)
+        db.usage_minutes.update_one({"_id": row["_id"]}, {"$set": {"charged": True}})
 
 
 def _notify(db, org_id, kind, period_start):
@@ -72,8 +89,7 @@ def credit_guard(db):
     for org in db.organizations.find():
         bal = billing_service.balance(db, org["_id"])
         period = bal.get("period_start")
-        granted = bal.get("plan_granted") or 0
-        if granted and bal["used"] >= 0.8 * granted:
+        if bal["available"] and bal["used"] >= 0.8 * bal["available"]:
             _notify(db, org["_id"], "credits_80", period)
         exhausted = bal["exhausted"]
         if exhausted and not org.get("credits_exhausted"):
@@ -92,10 +108,14 @@ def credit_guard(db):
 
 
 def settle_runs(db):
-    """Failed Workbench runs give their reserved credits back once (F4.3)."""
-    for run in db.analysis_runs.find({"status": "failed", "refunded": {"$ne": True}}):
-        billing_service.refund(db, run["org_id"], run.get("credits_reserved") or 0, ref=run["run_id"], kind="workbench")
-        db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"refunded": True, "credits_charged": 0}})
+    """Return what failed runs reserved and what finished runs did not use (F4.3)."""
+    db.analysis_runs.update_many(
+        {"status": "running", "started_at": {"$lt": now() - RUN_MAX}},
+        {"$set": {"status": "failed", "error": "runner stopped before the run finished", "finished_at": now()}})
+    for run in list(db.analysis_runs.find({"$or": [
+            {"status": "failed", "refunded": {"$ne": True}},
+            {"status": "done", "processed_station_hours": {"$exists": True}, "settled": {"$ne": True}}]})):
+        billing_service.settle_run(db, run)
 
 
 def period_rollover(db):
@@ -142,6 +162,10 @@ def ledger_reconcile(db):
         if count > 1:
             db.alerts.update_one({"type": "ledger_duplicate", "org_id": org_id, "ref": ref},
                                  {"$setOnInsert": {"count": count, "at": now(), "resolved": False}}, upsert=True)
+    for invoice in db.invoices.find({"status": "paid", "fulfillment": "tracked", "fulfilled_at": {"$exists": False},
+                                     "marked_at": {"$lt": now() - timedelta(minutes=10)}}):
+        db.alerts.update_one({"type": "invoice_not_fulfilled", "org_id": invoice["org_id"], "ref": invoice["number"]},
+                             {"$setOnInsert": {"at": now(), "resolved": False}}, upsert=True)
     for sub in db.subscriptions.find():
         if billing_service.balance(db, sub["org_id"])["plan_left"] < 0:
             db.alerts.update_one({"type": "ledger_negative_plan", "org_id": sub["org_id"], "period": sub["period_start"]},
@@ -157,8 +181,9 @@ def run_forever():
         try:
             current = now()
             hour = current.replace(minute=0, second=0, microsecond=0)
+            usage_sample(db, r, current)
             if last["hour"] != hour:
-                usage_meter(db, r, hour - timedelta(hours=1))
+                usage_meter(db, hour)
                 compliance_audit(db, hour - timedelta(hours=1))
                 last["hour"] = hour
             settle_runs(db)
@@ -169,7 +194,7 @@ def run_forever():
                 last["day"] = current.date()
         except Exception:
             traceback.print_exc()
-        time.sleep(TICK_SEC)
+        time.sleep(TICK_SEC - time.time() % TICK_SEC)  # once in every clock minute
 
 
 if __name__ == "__main__":

@@ -88,7 +88,7 @@ Sebelum rilis ini Seisra menjalankan satu pipeline yang sama untuk semua penggun
 | BR4 | Perubahan pipeline berlaku segera dan tercatat dalam riwayat. |
 | BR5 | Jumlah stasiun aktif tidak boleh melebihi kuota plan. |
 | BR6 | Kredit 80%: peringatan. Kredit 100%: live pindah ke fallback tier low (maks. 5 stasiun, tanpa memakan kredit) dan Workbench ditolak. Profil semula kembali saat periode baru atau setelah top-up. |
-| BR7 | Ganti plan atau top-up yang dibeli organisasi berlaku setelah invoice lunas; pembuat invoice tidak boleh menandai invoice-nya sendiri. Upgrade memberi selisih kredit bulan berjalan secara proporsional. Plan kontrak (Institusi) ditetapkan langsung oleh superadmin. |
+| BR7 | Ganti plan atau top-up yang dibeli organisasi berlaku setelah invoice lunas; pembuat invoice tidak boleh menandai invoice-nya sendiri. Upgrade memulai periode 30 hari baru dengan kredit penuh, dipotong nilai sisa plan berbayar sebelumnya. Plan yang dibeli berlaku satu periode; tanpa perpanjangan lunas organisasi kembali ke Gratis. Plan kontrak (Institusi) ditetapkan langsung oleh superadmin. |
 | BR8 | Satu organisasi Gratis per email terverifikasi. |
 | BR9 | Status tier Preview naik ke Tersedia hanya setelah model card yang lulus benchmark (lebih baik dari tier di bawahnya) didaftarkan; sistem menolak promosi tanpa model card. Tier algoritma bawaan yang ditetapkan Tersedia di `shared/tier-profiles.json` tidak memerlukan model card. |
 
@@ -99,10 +99,10 @@ Sebelum rilis ini Seisra menjalankan satu pipeline yang sama untuk semua penggun
 | Plan | Harga / bulan | Kredit / bulan | Stasiun | Tier tertinggi |
 |---|---|---|---|---|
 | Gratis (default) | Rp 0 | 30.000 | 5 | medium |
-| Basic | Rp 750.000 | 120.000 | 15 | high |
-| Pro | Rp 2.000.000 | 500.000 | 40 | extra_high |
+| Basic | Rp 599.000 | 120.000 | 15 | high |
+| Pro | Rp 1.499.000 | 500.000 | 40 | extra_high |
 | Institusi | Negosiasi | Kontrak | Kontrak | extra_high |
-| Top-up | Rp 100.000 / 10.000 kredit | - | - | - |
+| Top-up | Rp 75.000 / 10.000 kredit | - | - | - |
 
 Angka plan bersifat ilustrasi dan diatur superadmin. Kredit plan tidak diakumulasi ke bulan berikutnya; kredit top-up berlaku 12 bulan.
 

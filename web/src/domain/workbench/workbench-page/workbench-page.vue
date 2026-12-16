@@ -12,9 +12,9 @@ import { EmptyState } from '@src/components/empty-state'
 import { PageHeader } from '@src/components/page-header'
 import useGetProfile from '@src/hooks/use-get-profile'
 import { CatalogStation, PipelineCatalog, PipelineSpec, Run, RunEstimate, UploadSummary } from '@src/types/platform'
-import { apiError, fmtCredits, fmtDate } from '@src/utils/platform'
+import { apiError, fmtCredits, fmtDate, STATION_STATUS_CLASS, STATION_STATUS_LABEL } from '@src/utils/platform'
 import { useDebounceFn } from '@vueuse/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue3-toastify'
 
@@ -26,6 +26,7 @@ const router = useRouter()
 const { data: profile } = useGetProfile()
 const catalog = ref<PipelineCatalog | null>(null)
 const stations = ref<CatalogStation[]>([])
+const stationsState = ref<'loading' | 'ready' | 'error'>('loading')
 const runs = ref<Run[]>([])
 
 const source = ref<'upload' | 'fdsn' | 'snapshot'>('upload')
@@ -44,15 +45,93 @@ const compare = ref(false)
 const estimates = ref<RunEstimate[]>([])
 const creditsLeft = ref<number | null>(null)
 const estimateError = ref('')
+const estimating = ref(false)
 const running = ref(false)
 
+async function loadStations() {
+  stationsState.value = 'loading'
+  try {
+    stations.value = await getOrgStations()
+    stationsState.value = 'ready'
+  } catch {
+    stationsState.value = 'error'
+  }
+}
 onMounted(async () => {
-  ;[catalog.value, stations.value, runs.value] = await Promise.all([getPipelineCatalog(), getOrgStations(), getRuns()])
+  loadStations()
+  ;[catalog.value, runs.value] = await Promise.all([getPipelineCatalog(), getRuns()])
 })
+
+// ---- station picker (FDSN & Snapshot)
+const MAX_STATIONS = 50 // POST /runs rejects more
+const search = ref('')
+const nearestCount = ref(4)
+const radiusKm = ref(0)
+const selectedHeading = ref<HTMLElement | null>(null)
+
+const stationCode = (s: CatalogStation) => `${s.network}.${s.code}`
+const stationById = computed(() => new Map(stations.value.map((s) => [s._id, s])))
+// In selection order: the first one is the reference point for distances
+const selectedRows = computed(() => selectedStations.value.flatMap((id) => stationById.value.get(id) ?? []))
+// The runner skips a station without its own server but its hours are still charged, so block it here
+const needsOwnServer = computed(() => source.value === 'fdsn' && server.value === 'station')
+const lacksServer = (s: CatalogStation) => needsOwnServer.value && !s.server_fdsn?.trim()
+const selectedWithoutServer = computed(() => selectedRows.value.filter(lacksServer))
+
+const filteredStations = computed(() => {
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+  return stations.value.filter((s) => {
+    const text = [stationCode(s), s.name, ...(s.channel ?? [])].join(' ').toLowerCase()
+    return words.every((word) => text.includes(word))
+  })
+})
+
+const hasPosition = (s: CatalogStation) => Number.isFinite(s.latitude) && Number.isFinite(s.longitude)
+function distanceKm(a: CatalogStation, b: CatalogStation) {
+  const rad = Math.PI / 180
+  const h =
+    Math.sin(((b.latitude - a.latitude) * rad) / 2) ** 2 +
+    Math.cos(a.latitude * rad) * Math.cos(b.latitude * rad) * Math.sin(((b.longitude - a.longitude) * rad) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+const distances = computed(() => {
+  const origin = selectedRows.value[0]
+  if (!origin || !hasPosition(origin)) return new Map<string, number>()
+  return new Map(stations.value.filter(hasPosition).map((s) => [s._id, distanceKm(origin, s)]))
+})
+// A snapshot needs recent data, so stations that are offline now are not suggested for it
+const nearest = computed(() =>
+  stations.value
+    .filter(
+      (s) =>
+        distances.value.has(s._id) &&
+        (!radiusKm.value || distances.value.get(s._id)! <= radiusKm.value) &&
+        !selectedStations.value.includes(s._id) &&
+        s.enabled !== false &&
+        !lacksServer(s) &&
+        !(source.value === 'snapshot' && s.status === 'offline')
+    )
+    .sort((a, b) => distances.value.get(a._id)! - distances.value.get(b._id)!)
+    .slice(0, Math.min(nearestCount.value, MAX_STATIONS - selectedStations.value.length))
+)
+
+function toggleStation(id: string) {
+  if (selectedStations.value.includes(id)) selectedStations.value = selectedStations.value.filter((s) => s !== id)
+  else if (selectedStations.value.length < MAX_STATIONS) selectedStations.value = [...selectedStations.value, id]
+}
+function addNearest() {
+  selectedStations.value = [...selectedStations.value, ...nearest.value.map((s) => s._id)]
+}
+// The pressed button disappears, so keep keyboard focus in the picker
+async function removeStations(ids: string[]) {
+  selectedStations.value = selectedStations.value.filter((id) => !ids.includes(id))
+  await nextTick()
+  selectedHeading.value?.focus()
+}
 
 const runSource = computed<RunSource | null>(() => {
   if (source.value === 'upload') return upload.value ? { source_type: 'upload', inputs: { upload_id: upload.value.upload_id } } : null
-  if (!selectedStations.value.length) return null
+  if (!selectedStations.value.length || selectedWithoutServer.value.length) return null
   if (source.value === 'fdsn') {
     if (!start.value || !end.value) return null
     return {
@@ -65,26 +144,38 @@ const runSource = computed<RunSource | null>(() => {
 })
 const specs = computed(() => [specA.value, ...(compare.value ? [specB.value] : [])].filter(Boolean) as PipelineSpec[])
 
+// Every change makes the shown estimate invalid at once; only the newest request may fill it again
+let estimateRequest = 0
 const refreshEstimate = useDebounceFn(async () => {
-  estimateError.value = ''
-  if (!runSource.value || !specs.value.length) {
-    estimates.value = []
-    return
-  }
+  if (!runSource.value || !specs.value.length) return
+  const request = estimateRequest
   try {
     const result = await estimateRuns(runSource.value, specs.value)
+    if (request !== estimateRequest) return
     estimates.value = result.runs
     creditsLeft.value = result.credits_left
   } catch (error) {
-    estimates.value = []
+    if (request !== estimateRequest) return
     estimateError.value = apiError(error, 'Estimasi gagal')
   }
+  estimating.value = false
 }, 400)
-watch([runSource, specs], refreshEstimate, { deep: true })
+watch(
+  [runSource, specs],
+  () => {
+    estimateRequest++
+    estimates.value = []
+    estimateError.value = ''
+    estimating.value = !!runSource.value && specs.value.length > 0
+    refreshEstimate()
+  },
+  { deep: true, flush: 'sync' }
+)
 
 const canRun = computed(
   () =>
     !!runSource.value &&
+    !estimating.value &&
     estimates.value.length === specs.value.length &&
     estimates.value.every((e) => e.valid) &&
     !profile.value?.credits?.exhausted &&
@@ -153,12 +244,100 @@ v-for="(text, key) in { upload: 'Upload', fdsn: 'FDSN', snapshot: 'Snapshot' }" 
         </template>
 
         <template v-else>
-          <label class="form-control">
-            <span class="mb-1 text-sm font-medium">Stasiun</span>
-            <select v-model="selectedStations" multiple class="select select-bordered h-28 text-sm">
-              <option v-for="s in stations" :key="s._id" :value="s._id">{{ s.network }}.{{ s.code }} — {{ s.name }}</option>
-            </select>
-          </label>
+          <fieldset class="min-w-0 space-y-2">
+            <legend class="mb-1 text-sm font-medium">Stasiun</legend>
+            <div class="flex items-center justify-between gap-2">
+              <p ref="selectedHeading" tabindex="-1" role="status" class="text-xs text-base-content/70 outline-none">
+                <span class="font-mono tabular-nums">{{ selectedStations.length }}</span> dipilih (maks. {{ MAX_STATIONS }})
+              </p>
+              <button v-if="selectedStations.length" type="button" class="btn btn-ghost btn-sm" @click="removeStations([...selectedStations])">
+                Hapus semua
+              </button>
+            </div>
+            <ul v-if="selectedRows.length" class="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto" aria-label="Stasiun terpilih">
+              <li v-for="s in selectedRows" :key="s._id">
+                <button
+                  type="button"
+                  class="app-chip min-h-9"
+                  :class="{ 'border-error text-error': lacksServer(s) }"
+                  :aria-label="`Hapus ${stationCode(s)} dari pilihan`"
+                  @click="removeStations([s._id])">
+                  {{ stationCode(s) }} <v-icon name="md-close" scale="0.7" aria-hidden="true" />
+                </button>
+              </li>
+            </ul>
+            <div v-if="selectedWithoutServer.length" role="alert" class="space-y-1 text-sm text-error">
+              <p>Tidak punya server FDSN sendiri: {{ selectedWithoutServer.map(stationCode).join(', ') }}. Hapus dari pilihan atau pakai Arsip Seisra.</p>
+              <button type="button" class="btn btn-outline btn-error btn-sm" @click="removeStations(selectedWithoutServer.map((s) => s._id))">
+                Hapus yang tanpa server
+              </button>
+            </div>
+
+            <input
+              v-model="search"
+              type="search"
+              class="input input-bordered h-11 w-full text-sm"
+              placeholder="Cari kode, nama, jaringan, atau kanal"
+              aria-label="Cari stasiun menurut kode, nama, jaringan, atau kanal" />
+            <p v-if="stationsState === 'loading'" class="py-4 text-center text-sm text-base-content/60">Memuat stasiun…</p>
+            <div v-else-if="stationsState === 'error'" role="alert" class="flex items-center justify-between gap-2 text-sm text-error">
+              Daftar stasiun gagal dimuat.
+              <button type="button" class="btn btn-ghost btn-sm" @click="loadStations">Coba lagi</button>
+            </div>
+            <p v-else-if="!filteredStations.length" class="py-4 text-center text-sm text-base-content/60">
+              {{ stations.length ? 'Tidak ada stasiun yang cocok.' : 'Organisasi belum punya stasiun. Tambahkan di Pengaturan → Stasiun.' }}
+            </p>
+            <ul v-else class="max-h-72 divide-y divide-base-300 overflow-y-auto rounded-box border border-base-300" aria-label="Daftar stasiun">
+              <li v-for="s in filteredStations" :key="s._id">
+                <label class="flex min-h-11 cursor-pointer items-start gap-3 px-3 py-2 hover:bg-base-200/60">
+                  <input
+                    type="checkbox"
+                    class="checkbox-primary checkbox checkbox-sm mt-0.5"
+                    :checked="selectedStations.includes(s._id)"
+                    :disabled="!selectedStations.includes(s._id) && (lacksServer(s) || selectedStations.length >= MAX_STATIONS)"
+                    @change="toggleStation(s._id)" />
+                  <span class="min-w-0 flex-1 text-sm">
+                    <span class="flex items-center justify-between gap-2">
+                      <span class="font-medium">{{ stationCode(s) }}</span>
+                      <span v-if="s.enabled === false" class="badge badge-ghost badge-sm">Nonaktif</span>
+                      <span v-else class="badge badge-outline badge-sm" :class="STATION_STATUS_CLASS[s.status ?? 'unknown']">
+                        {{ !s.status || s.status === 'unknown' ? 'Status tidak diketahui' : STATION_STATUS_LABEL[s.status] }}
+                      </span>
+                    </span>
+                    <span v-if="s.name" class="block truncate text-base-content/70">{{ s.name }}</span>
+                    <span class="block text-xs text-base-content/60">
+                      {{ s.channel?.join(', ') || 'Kanal belum diisi' }} ·
+                      <span :class="{ 'text-error': lacksServer(s) }">{{ s.server_fdsn?.trim() ? 'Server FDSN terdaftar' : 'Tanpa server FDSN' }}</span>
+                      <template v-if="distances.has(s._id) && s._id !== selectedRows[0]?._id"> · {{ Math.round(distances.get(s._id)!) }} km</template>
+                    </span>
+                  </span>
+                </label>
+              </li>
+            </ul>
+
+            <div v-if="distances.size" class="space-y-2">
+              <label class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                Radius pencarian stasiun
+                <select v-model.number="radiusKm" class="select select-bordered select-sm">
+                  <option :value="0">Tanpa batas</option>
+                  <option v-for="km in [50, 100, 200, 300, 500, 600]" :key="km" :value="km">{{ km }} km</option>
+                </select>
+              </label>
+              <p v-if="!nearest.length" role="status" class="text-xs">Tidak ada stasiun tambahan dalam pilihan ini.</p>
+              <div class="flex gap-2">
+                <select v-model.number="nearestCount" class="select select-bordered h-11 min-h-0 text-sm" aria-label="Jumlah stasiun terdekat">
+                  <option v-for="n in [2, 4, 9]" :key="n" :value="n">{{ n }} stasiun</option>
+                </select>
+                <button type="button" class="btn btn-outline h-11 min-h-0 flex-1" :disabled="!nearest.length" @click="addNearest">
+                  Tambah terdekat ({{ nearest.length }})
+                </button>
+              </div>
+              <p class="text-xs text-base-content/60">
+                Radius hanya untuk memilih stasiun. Jarak dihitung dari {{ stationCode(selectedRows[0]) }}, stasiun pertama yang dipilih.
+                {{ source === 'snapshot' ? 'Stasiun nonaktif atau mati dilewati.' : 'Stasiun nonaktif dilewati.' }}
+              </p>
+            </div>
+          </fieldset>
           <template v-if="source === 'fdsn'">
             <div class="grid grid-cols-2 gap-2">
               <label class="form-control"><span class="mb-1 text-sm">Mulai (UTC)</span><input v-model="start" type="datetime-local" class="input input-bordered input-sm" /></label>
@@ -186,7 +365,8 @@ v-for="(text, key) in { upload: 'Upload', fdsn: 'FDSN', snapshot: 'Snapshot' }" 
 
         <input v-model="label" class="input input-bordered input-sm w-full" placeholder="Label run (opsional)" aria-label="Label run" />
 
-        <div class="space-y-1 text-sm">
+        <div class="space-y-1 text-sm" aria-live="polite">
+          <p v-if="estimating" class="text-base-content/60">Menghitung estimasi…</p>
           <div v-for="(estimate, i) in estimates" :key="i" class="flex justify-between">
             <span>Run {{ i === 0 ? 'A' : 'B' }}</span>
             <span class="font-mono tabular-nums">{{ fmtCredits(estimate.credits) }} kredit</span>

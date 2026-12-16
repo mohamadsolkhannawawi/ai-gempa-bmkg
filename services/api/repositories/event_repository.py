@@ -1,3 +1,5 @@
+from functools import lru_cache
+from obspy.geodetics import FlinnEngdahl
 from bson.objectid import ObjectId
 from datetime import datetime, timezone
 from dateutil import parser
@@ -19,6 +21,22 @@ def _to_utc_naive(value):
     return value
 
 
+@lru_cache(maxsize=1)
+def _regions():
+    return FlinnEngdahl()
+
+
+def fill_region(event):
+    if event.get("region") or event.get("sub_region"):
+        return
+    try:
+        lon, lat = float(event["longitude"]), float(event["latitude"])
+    except (KeyError, TypeError, ValueError):
+        return
+    if -180 <= lon <= 180 and -90 <= lat <= 90:
+        event["region"] = _regions().get_region(lon, lat)
+
+
 def _flatten_events(db, events):
     """Give every event the flat shape LocMag writes (DESIGN §4.6) plus `magnitudes` and
     `cluster_detail`. Legacy events keep their location in the preferred `origin`; its
@@ -29,6 +47,7 @@ def _flatten_events(db, events):
             for field in ORIGIN_FIELDS:
                 if field not in event and field in origin:
                     event[field] = origin[field]
+        fill_region(event)
     ids = [m for e in events for m in e.get("magnitude_ids") or []]
     magnitudes = {m["_id"]: m for m in db["magnitude"].find({"_id": {"$in": ids}})} if ids else {}
     for event in events:
@@ -137,8 +156,13 @@ def event_find_all_between_date_repository(db, start_date, end_date):
     ]
 
     # Execute the aggregation pipeline
-    results = event_collection.aggregate(pipeline)
-    return results
+    for event in event_collection.aggregate(pipeline):
+        if not event.get("region") and not event.get("sub_region"):
+            origin = event.get("origins") or {}
+            fill_region(origin)
+            if origin.get("region"):
+                event["region"] = origin["region"]
+        yield event
 
 
 def event_update_by_event_id_repository(db, event_id, station_id, phase, timestamp):

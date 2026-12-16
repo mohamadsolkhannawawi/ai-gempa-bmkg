@@ -141,7 +141,7 @@ Lintas worker:
                                                                              ▼
                                           worker membaca profil lane, menjalankan adapter (fase, tier)
                                           dan menulis hasil + execution_meta (source, lane_id, org_ids)
- jobs (image api): usage_meter tiap jam ─▶ credit_ledger · audit kepatuhan · grant kredit periode baru
+ jobs (image api): ukur tiap menit, tagih tiap jam ─▶ credit_ledger · audit kepatuhan · grant kredit periode baru
  ws-general: auth token + filter org_ids
 ```
 
@@ -313,22 +313,25 @@ yang tidak terhitung dicatat di `execution_meta.unavailable`.
 
   | Job | Jadwal | Fungsi |
   |---|---|---|
-  | `usage_meter` | tiap jam | Stasiun yang mengirim data (Redis `_history`) × `billing_weight` → entri `usage` per org. |
-  | `credit_guard` | setelah meter | Notifikasi 80%/100%; aktifkan/cabut fallback. |
+  | `usage_sample` | tiap menit | Stasiun yang mengirim data (Redis `_history`) × bobot pipeline → `usage_minutes`. Menit yang sama tidak pernah dihitung dua kali. |
+  | `usage_meter` | tiap jam | Semua jam tertutup yang belum ditagih → satu entri `usage` per org per jam, juga setelah job sempat mati. |
+  | `credit_guard` | tiap menit | Notifikasi 80%/100% dari kredit tersedia (plan + top-up, termasuk jam berjalan); aktifkan/cabut fallback. |
   | `period_rollover` | harian | `grant` kredit untuk org yang periodenya berganti. |
   | `compliance_audit` | tiap jam | Bandingkan `execution_meta` hasil dengan profil aktif; alert jika selisih. |
-  | `ledger_reconcile` | harian | Satu entri meter per jam per org; bucket plan tidak negatif. |
-  | `settle_runs` | tiap menit | Kembalikan kredit run Workbench yang gagal (sekali). |
+  | `ledger_reconcile` | harian | Satu entri meter per jam per org; bucket plan tidak negatif; invoice lunas sudah diterapkan. |
+  | `settle_runs` | tiap menit | Run gagal atau hilang (> 6 jam) gratis; run selesai membayar `processed_station_hours`. Sisa pesanan kembali ke kantong asalnya, sekali. |
 
-- Saldo dihitung langsung dari `credit_ledger` (tanpa cache).
-- Meter menghitung stasiun "mengirim data" bila potongan terbaru di `{N.S.L.C}_history` lebih
-  baru dari awal jam yang ditagih (dari `expiration_timestamp − 1800`).
+- Saldo dihitung langsung dari `credit_ledger` dikurangi `usage_minutes` yang belum ditagih.
+- Stasiun "mengirim data" pada satu menit bila potongan terbaru di `{N.S.L.C}_history` tiba dalam
+  5 menit sebelumnya (dari `expiration_timestamp − 1800`). Menit saat job mati tidak ditagih.
+- Pergantian periode memakai update bersyarat pada `period_start`, jadi API dan job yang membaca
+  bersamaan hanya memberi kredit sekali.
 - Temuan audit & ledger masuk koleksi `alerts` (`GET /admin/alerts`).
 
 ### 4.9 Payment provider
 
 `PaymentProvider` (`create_invoice`, `get_status`, `handle_webhook`) dengan implementasi
-`ManualProvider`. Gateway dipilih lewat env `PAYMENT_PROVIDER`. Plan dan kredit **hanya**
+`ManualProvider` dan `midtrans_sandbox` otomatis untuk checkout berbayar organisasi demo melalui Mandiri Bill Payment. Quote mengembalikan sandbox ready atau unconfigured hanya untuk organisasi demo. Invoice sandbox menyimpan order unik berdasarkan ID invoice. Callback browser hanya memicu sinkronisasi. Webhook ditandatangani dan hasil GET Status diverifikasi sebelum transisi bersyarat dari pending. Plan dan kredit **hanya**
 berubah ketika invoice berstatus `paid`, sehingga menambah gateway tidak mengubah alur lain.
 Perpindahan `pending → paid|void` adalah satu `update_one` bersyarat `status: pending`; plan
 dan top-up diterapkan hanya bila update itu berhasil, jadi dua tanda `paid` bersamaan tidak
@@ -384,3 +387,7 @@ berjalan; hanya kartu cuaca yang menampilkan pesan gagal.
   - MongoDB 4.4 sudah end-of-life.
   - `seedlink`/`archiver` membaca nomor replika lewat Docker socket.
   - Beberapa route membaca setting `ssh_*`.
+
+### Asosiasi lintas benua (16 Desember 2026)
+
+Worker membaca parameter dasar dari shared/tier-profiles.json. Variabel ASSOC_<TIER>_<PARAMETER> di .env mengganti nilai per tier untuk semua lane live dan Workbench. Lihat .env.example. Nilai efektif tersimpan dalam execution_meta.association_params pada cluster. Redis menyimpan marker waktu dan titik acuan per lane selama 900 detik. Marker lama hanya mempertimbangkan waktu sampai kedaluwarsa. Mode travel-time memisahkan komponen stasiun berjarak sambung maksimal dua kali radius dan membuka bujur di sekitar garis tanggal sebelum pencarian grid. SeedLink membatasi 60 stasiun per koneksi dan memberi waktu negosiasi sesuai jumlah stasiun.

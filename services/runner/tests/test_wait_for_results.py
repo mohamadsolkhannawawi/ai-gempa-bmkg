@@ -70,3 +70,16 @@ def test_publish_keys_waveform_by_station_and_reports_last_offset_per_partition(
     assert runner.publish({"_id": 1, "inputs": inputs}, None) == {0: 3, 1: 2}
     assert stations == ["selected", None, "selected"]
     assert [k for _, k in sent] == [b"GE.BKB", b"GE.LUWI", b"GE.BKB"]
+
+
+def test_processed_station_hours_counts_present_waveform_once_per_station():
+    import numpy as np
+    from obspy import Stream, Trace
+
+    def trace(code, channel, seconds):
+        return Trace(np.zeros(seconds * 20, dtype="float32"),
+                     header={"network": "IA", "station": code, "channel": channel, "sampling_rate": 20})
+
+    # A: three channels of one hour; B: two pieces of 15 minutes around a gap
+    stream = Stream([trace("A", c, 3600) for c in ("BHZ", "BHN", "BHE")] + [trace("B", "BHZ", 900), trace("B", "BHZ", 900)])
+    assert runner.processed_station_hours(stream) == 1.5

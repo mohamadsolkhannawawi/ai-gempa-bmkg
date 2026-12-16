@@ -40,6 +40,9 @@ async function submit() {
       <Input v-model="form.password" label="Password" type="password" autocomplete="new-password" :error="passwordError" />
       <p class="text-xs text-base-content/60">{{ PASSWORD_POLICY }}</p>
       <p v-if="error" class="text-sm text-error">{{ error }}</p>
+      <p class="text-xs text-base-content/60">
+        Dengan mendaftar, Anda menyetujui <RouterLink to="/terms" class="link link-primary">Ketentuan Layanan</RouterLink>.
+      </p>
       <button class="btn btn-primary w-full" :disabled="busy || !!passwordError || Object.values(form).some((v) => !v)">
         Daftar
       </button>

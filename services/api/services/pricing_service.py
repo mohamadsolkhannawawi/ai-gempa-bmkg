@@ -131,5 +131,15 @@ class PricingService:
         """Milli-credits for processing `station_hours` with `spec`."""
         return round(self.weight_per_station_hour(spec)[1] * station_hours * MILLI)
 
+    @staticmethod
+    def charge_minutes(weighted_minutes: int) -> int:
+        """Milli-credits for live use measured as the sum of billed weight x stations per minute."""
+        return round(weighted_minutes * MILLI / 60)
+
+    @staticmethod
+    def charge_weight(billing_weight: int, station_hours: float) -> int:
+        """Milli-credits at a weight fixed earlier (a Workbench run keeps the price it was quoted)."""
+        return round(billing_weight * station_hours * MILLI)
+
     def monthly_estimate(self, spec: dict, station_count: int) -> int:
         return self.charge(spec, station_count * HOURS_PER_MONTH)

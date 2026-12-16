@@ -14,12 +14,14 @@ import type {
   Member,
   NotificationItem,
   Plan,
+  PlanAction,
   Quote,
   Role,
   Run,
   Stage,
   Tier,
-  TierStatus
+  TierStatus,
+  TopupConfig
 } from '@src/types/platform'
 
 import * as fixtures from './fixtures'
@@ -194,21 +196,29 @@ const compile = (raw: Partial<Spec>, context: 'live' | 'workbench', inputs: { pi
 
 // ------------------------------------------------------------------ in-memory state
 
-const PLANS: Plan[] = [
+const PLANS: Array<Omit<Plan, 'action'>> = [
   { plan_id: 'free', name: 'Gratis', price_idr: 0, monthly_credits: 30_000, station_quota: 5, max_tier: 'medium', is_free: true, purchasable: true },
-  { plan_id: 'basic', name: 'Basic', price_idr: 750_000, monthly_credits: 120_000, station_quota: 15, max_tier: 'high', is_free: false, purchasable: true },
-  { plan_id: 'pro', name: 'Pro', price_idr: 2_000_000, monthly_credits: 500_000, station_quota: 40, max_tier: 'extra_high', is_free: false, purchasable: true },
+  { plan_id: 'basic', name: 'Basic', price_idr: 599_000, monthly_credits: 120_000, station_quota: 15, max_tier: 'high', is_free: false, purchasable: true },
+  { plan_id: 'pro', name: 'Pro', price_idr: 1_499_000, monthly_credits: 500_000, station_quota: 40, max_tier: 'extra_high', is_free: false, purchasable: true },
   { plan_id: 'institusi', name: 'Institusi', price_idr: 0, monthly_credits: 5_000_000, station_quota: 500, max_tier: 'extra_high', is_free: false, purchasable: false, contact_only: true }
 ]
-const TOPUP_PRICE_IDR_PER_10K = 100_000
+const TOPUP_CONFIG: TopupConfig = {
+  price_idr_per_step: 75_000,
+  step: 10_000,
+  packages: [10_000, 50_000, 100_000, 250_000],
+  max: 1_000_000,
+  validity_days: 365
+}
 const ORG = { id: 'preview-org-1', name: 'BPBD Preview', slug: 'bpbd-preview' }
 const periodStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 const periodEnd = new Date(periodStart.getFullYear(), periodStart.getMonth() + 1, 1)
+const nextPeriodEnd = new Date(periodEnd.getFullYear(), periodEnd.getMonth() + 1, 1)
 
 const state = {
   planId: knobs.plan,
   pendingPlanId: null as string | null,
-  topup: 0,
+  nextPlanPaid: false,
+  topup: 15_000,
   used: 0,
   profile: { mode: 'default' as 'default' | 'custom', preset: 'standard' as string | null, version: 1, spec: presetSpec('standard') },
   orgStations: new Set(fixtures.stations.slice(0, 5).map((s) => s._id)),
@@ -241,8 +251,18 @@ export function plan() {
 }
 const stationsUsed = () => state.orgStations.size
 const granted = () => plan().monthly_credits
-const creditsLeft = () => (knobs.credits !== null ? knobs.credits : r3(Math.max(granted() + state.topup - state.used, 0)))
+const availableCredits = () => granted() + state.topup
+const creditsLeft = () => (knobs.credits !== null ? knobs.credits : r3(Math.max(availableCredits() - state.used, 0)))
+const planCreditsLeft = () =>
+  knobs.credits !== null
+    ? r3(Math.max(Math.min(knobs.credits, granted()), 0))
+    : r3(Math.max(granted() - state.used, 0))
+const topupCreditsLeft = () =>
+  knobs.credits !== null
+    ? r3(Math.max(knobs.credits - planCreditsLeft(), 0))
+    : r3(Math.max(creditsLeft() - planCreditsLeft(), 0))
 const exhausted = () => knobs.degraded || creditsLeft() <= 0
+const effectiveUsed = () => (knobs.credits !== null ? r3(Math.max(availableCredits() - creditsLeft(), 0)) : state.used)
 
 const profileSummary = () => {
   const [weight, billed] = weights(state.profile.spec)
@@ -259,33 +279,72 @@ const profileSummary = () => {
 }
 const ratePerHour = () => (exhausted() ? 0 : weights(state.profile.spec)[1] * stationsUsed())
 const exhaustDate = (rate: number) => (rate > 0 && creditsLeft() > 0 ? iso(new Date(Date.now() + (creditsLeft() / rate) * 3_600_000)) : null)
+const lastsPeriod = (rate: number) => {
+  if (exhausted()) return false
+  const est = exhaustDate(rate)
+  return !est || new Date(est) >= periodEnd
+}
 
-export const accountSummary = () => ({
-  org: ORG.name === state.orgName ? ORG : { ...ORG, name: state.orgName },
-  plan: {
-    id: plan().plan_id,
-    name: plan().name,
-    price_idr: plan().price_idr,
-    max_tier: plan().max_tier,
-    station_quota: plan().station_quota,
-    stations_used: stationsUsed(),
-    period_start: iso(periodStart),
-    period_end: iso(periodEnd),
-    pending_plan_id: state.pendingPlanId,
-    status: 'active'
-  },
-  credits: {
-    monthly: granted(),
-    topup: state.topup,
-    used: state.used,
-    left: creditsLeft(),
-    used_pct: Math.min(100, Math.round((100 * state.used) / Math.max(granted() + state.topup, 1))),
-    rate_per_hour: ratePerHour(),
-    exhaust_date_estimate: exhaustDate(ratePerHour()),
-    exhausted: exhausted()
-  },
-  pipeline: profileSummary()
-})
+const nextPlanSummary = () => {
+  const cur = plan()
+  if (state.pendingPlanId) {
+    const pending = PLANS.find((p) => p.plan_id === state.pendingPlanId)!
+    return { id: pending.plan_id, name: pending.name, paid: true }
+  }
+  if (cur.is_free) return { id: cur.plan_id, name: cur.name, paid: true }
+  if (state.nextPlanPaid) return { id: cur.plan_id, name: cur.name, paid: true }
+  return { id: 'free', name: 'Gratis', paid: false }
+}
+
+const planAction = (p: (typeof PLANS)[number]): PlanAction => {
+  const cur = plan()
+  if (p.plan_id === cur.plan_id) {
+    return !cur.is_free && !cur.contact_only && !state.nextPlanPaid && !state.pendingPlanId ? 'renew' : 'current'
+  }
+  if (!p.purchasable || p.contact_only) return 'unavailable'
+  if (p.monthly_credits > cur.monthly_credits) return 'upgrade'
+  return state.nextPlanPaid || nextPlanSummary().id === p.plan_id ? 'unavailable' : 'downgrade'
+}
+
+export const accountSummary = () => {
+  const cur = plan()
+  const rate = ratePerHour()
+  const next = nextPlanSummary()
+  const autoRenew = cur.is_free
+  return {
+    org: ORG.name === state.orgName ? ORG : { ...ORG, name: state.orgName },
+    plan: {
+      id: cur.plan_id,
+      name: cur.name,
+      price_idr: cur.price_idr,
+      max_tier: cur.max_tier,
+      station_quota: cur.station_quota,
+      stations_used: stationsUsed(),
+      period_start: iso(periodStart),
+      period_end: iso(periodEnd),
+      pending_plan_id: state.pendingPlanId,
+      status: 'active',
+      auto_renew: autoRenew,
+      can_renew: !autoRenew && !next.paid,
+      next_plan: next
+    },
+    credits: {
+      monthly: granted(),
+      topup: topupCreditsLeft(),
+      used: effectiveUsed(),
+      left: creditsLeft(),
+      plan_left: planCreditsLeft(),
+      accrued: exhausted() ? 0 : r3(rate * 0.42),
+      available: availableCredits(),
+      lasts_period: lastsPeriod(rate),
+      used_pct: Math.min(100, Math.round((100 * effectiveUsed()) / Math.max(availableCredits(), 1))),
+      rate_per_hour: rate,
+      exhaust_date_estimate: exhaustDate(rate),
+      exhausted: exhausted()
+    },
+    pipeline: profileSummary()
+  }
+}
 
 /** execution_meta that the live lane of this organization would stamp (DESIGN §3.2). */
 export const liveMeta = (): ExecutionMeta => {
@@ -314,8 +373,8 @@ state.members = [
 ]
 state.invites = [{ _id: 'preview-invite-1', email_or_username: 'baru@preview.local', role: 'operator', expires_at: iso(daysFromNow(5)), expired: false }]
 state.invoices = [
-  { _id: 'preview-inv-1', number: `INV-${new Date().getFullYear()}-000001`, org_id: ORG.id, items: [{ type: 'plan', name: 'Basic', plan_id: 'basic', amount_idr: 750_000 }], amount_idr: 750_000, status: 'paid', provider: 'manual', created_at: iso(daysFromNow(-20)), marked_at: iso(daysFromNow(-19)) },
-  { _id: 'preview-inv-2', number: `INV-${new Date().getFullYear()}-000002`, org_id: ORG.id, items: [{ type: 'topup', credits: 20_000, amount_idr: 200_000 }], amount_idr: 200_000, status: 'pending', provider: 'manual', created_at: iso(daysFromNow(-2)) }
+  { _id: 'preview-inv-1', number: `INV-${new Date().getFullYear()}-000001`, org_id: ORG.id, items: [{ type: 'plan', name: 'Basic', plan_id: 'basic', amount_idr: 599_000 }], amount_idr: 599_000, status: 'paid', provider: 'manual', created_at: iso(daysFromNow(-20)), marked_at: iso(daysFromNow(-19)) },
+  { _id: 'preview-inv-2', number: `INV-${new Date().getFullYear()}-000002`, org_id: ORG.id, items: [{ type: 'topup', credits: 20_000, amount_idr: 150_000 }], amount_idr: 150_000, status: 'pending', provider: 'manual', created_at: iso(daysFromNow(-2)) }
 ]
 // Audit log: newest first, two organizations so superadmin vs org_admin scoping shows.
 const OTHER_ORG = 'preview-org-default'
@@ -332,7 +391,7 @@ const auditLog: AuditEntry[] = (
     [0.9, 'admin-preview', ORG.id, 'pipeline.apply', 'pipeline', 'v3', '10.10.1.20', 'success', { mode: 'default', preset: 'standard' }],
     [1.2, 'superadmin', OTHER_ORG, 'admin.catalog_update', 'catalog', 'locmag/high', '10.0.0.5', 'success', { weight: 4 }],
     [1.5, 'admin-preview', ORG.id, 'org.invite_create', 'invite', 'preview-invite-1', '10.10.1.20', 'success', { role: 'operator' }],
-    [2, 'admin-preview', ORG.id, 'billing.checkout', 'invoice', 'preview-inv-2', '10.10.1.20', 'success', { number: 'INV-2026-000002', amount_idr: 200_000 }],
+    [2, 'admin-preview', ORG.id, 'billing.checkout', 'invoice', 'preview-inv-2', '10.10.1.20', 'success', { number: 'INV-2026-000002', amount_idr: 150_000 }],
     [3, 'operator-jabar', ORG.id, 'run.delete', 'run', 'preview-run-old', '114.5.20.8', 'success'],
     [4, 'superadmin', OTHER_ORG, 'admin.org_update', 'org', OTHER_ORG, '10.0.0.5', 'success', { status: 'active' }],
     [6, 'admin-preview', ORG.id, 'org.member_deactivate', 'user', 'preview-user-viewer', '10.10.1.20', 'success'],
@@ -542,7 +601,8 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
     const { plan: p, credits, pipeline } = accountSummary()
     return ok({ plan: p, credits, pipeline })
   }],
-  ['get', /^\/billing\/plans$/, () => ok(PLANS)],
+  ['get', /^\/billing\/plans$/, () => ok(PLANS.map((p) => ({ ...p, action: planAction(p) })))],
+  ['get', /^\/billing\/topup$/, () => ok(TOPUP_CONFIG)],
   ['get', /^\/billing\/usage$/, ({ params }) => {
     const days = Number(params.days ?? 30)
     const rate = weights(state.profile.spec)[1] * stationsUsed() * 24
@@ -555,18 +615,60 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
   ['post', /^\/billing\/quote$/, ({ body }) => {
     if (knobs.role !== 'org_admin') return forbidden()
     const items: Quote['items'] = []
+    const cur = plan()
+    let creditsAfter: number | null = creditsLeft()
     const target = PLANS.find((p) => p.plan_id === body?.plan_id)
     if (body?.plan_id && (!target || !target.purchasable)) return fail(400, 'PLAN_NOT_PURCHASABLE', 'Plan ini tidak bisa dibeli langsung.')
-    if (target) items.push({ type: 'plan', name: target.name, plan_id: target.plan_id, amount_idr: target.price_idr })
+    if (target) {
+      const action = planAction(target)
+      if (action === 'current' || action === 'unavailable') {
+        return fail(400, 'NEXT_PERIOD_ALREADY_PAID', 'Periode berikutnya untuk paket ini sudah dibayar atau tidak tersedia.')
+      }
+      if (state.invoices.some((i) => i.status === 'pending' && i.items.some((x) => x.type === 'plan'))) {
+        return fail(409, 'PLAN_INVOICE_PENDING', 'Masih ada invoice paket yang menunggu pembayaran.')
+      }
+      const listPrice = target.price_idr
+      const discount = action === 'upgrade' && !cur.is_free ? Math.min(listPrice, Math.round(cur.price_idr * 0.4)) : 0
+      const amount = Math.max(0, listPrice - discount)
+      items.push({
+        type: 'plan',
+        plan_id: target.plan_id,
+        name: target.name,
+        action,
+        list_price_idr: listPrice,
+        discount_idr: discount,
+        amount_idr: amount,
+        monthly_credits: target.monthly_credits,
+        period_start: iso(action === 'upgrade' ? new Date() : periodEnd),
+        period_end: iso(action === 'upgrade' ? daysFromNow(30) : nextPeriodEnd)
+      })
+      creditsAfter = action === 'upgrade' ? target.monthly_credits + state.topup : null
+    }
     const topup = Number(body?.topup_credits ?? 0)
     if (topup) {
-      if (topup % 10_000) return fail(400, 'VALIDATION_ERROR', 'Top-up dalam kelipatan 10.000 kredit.')
-      items.push({ type: 'topup', credits: topup, amount_idr: (topup / 10_000) * TOPUP_PRICE_IDR_PER_10K })
+      if (topup < TOPUP_CONFIG.step || topup > TOPUP_CONFIG.max || topup % TOPUP_CONFIG.step) {
+        return fail(400, 'VALIDATION_ERROR', `Top-up dalam kelipatan ${TOPUP_CONFIG.step.toLocaleString('id-ID')} kredit.`)
+      }
+      const amount = (topup / TOPUP_CONFIG.step) * TOPUP_CONFIG.price_idr_per_step
+      items.push({
+        type: 'topup',
+        credits: topup,
+        amount_idr: amount,
+        expires_at: iso(daysFromNow(TOPUP_CONFIG.validity_days))
+      })
+      creditsAfter = creditsAfter === null ? null : r3(creditsAfter + topup)
     }
     if (!items.length) return fail(400, 'VALIDATION_ERROR', 'Pilih plan atau jumlah top-up.')
-    const quote = { quote_id: uid('preview-quote'), items, total_idr: items.reduce((a, i) => a + i.amount_idr, 0), expires_at: iso(daysFromNow(1)) }
+    const quote: Quote = {
+      quote_id: uid('preview-quote'),
+      items,
+      total_idr: items.reduce((a, i) => a + i.amount_idr, 0),
+      credits_before: creditsLeft(),
+      credits_after: creditsAfter,
+      expires_at: iso(new Date(Date.now() + 15 * 60_000))
+    }
     state.quotes.set(quote.quote_id, quote)
-    return ok(quote)
+    return ok({ ...quote, sandbox: quote.total_idr > 0 ? 'unconfigured' : undefined })
   }],
   ['post', /^\/billing\/checkout$/, ({ body }) => {
     if (knobs.role !== 'org_admin') return forbidden()
@@ -578,10 +680,18 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
       items: quote.items, amount_idr: quote.total_idr, status: free ? 'paid' : 'pending', provider: 'manual', created_at: iso(new Date())
     }
     state.invoices.unshift(invoice)
-    if (free) state.planId = quote.items.find((i) => i.plan_id)?.plan_id ?? state.planId
+    if (free) {
+      const planItem = quote.items.find((i) => i.type === 'plan')
+      if (planItem?.type === 'plan') {
+        if (planItem.action === 'downgrade') state.pendingPlanId = planItem.plan_id
+        else state.planId = planItem.plan_id
+      }
+    }
     return ok(invoice)
   }],
   ['get', /^\/billing\/invoices$/, () => ok(state.invoices)],
+  ['post', /^\/billing\/invoices\/([^/]+)\/(pay|sync)$/, () =>
+    fail(503, 'SANDBOX_DISABLED', 'Midtrans tidak terhubung di pratinjau.')],
   ['post', /^\/billing\/invoices\/([^/]+)\/mark$/, ({ match, body }) => {
     if (knobs.role !== 'superadmin') return forbidden()
     const invoice = state.invoices.find((i) => i._id === match[1])
@@ -591,7 +701,11 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
     if (body.status === 'paid') {
       for (const item of invoice.items) {
         if (item.type === 'topup') state.topup += item.credits ?? 0
-        if (item.type === 'plan' && item.plan_id) state.planId = item.plan_id
+        if (item.type === 'plan' && item.plan_id) {
+          if (item.action === 'renew') state.nextPlanPaid = true
+          else if (item.action === 'downgrade') state.pendingPlanId = item.plan_id
+          else state.planId = item.plan_id
+        }
       }
     }
     return ok(null)
@@ -821,7 +935,7 @@ export const platformRoutes: Array<[method: string, pattern: RegExp, handler: Ha
     if (org) Object.assign(org, body)
     return ok(null)
   }],
-  ['get', /^\/admin\/plans$/, () => ok([...PLANS.map((p) => ({ ...p, active: true })), { plan_id: 'topup', name: 'Top-up', price_idr: 0, monthly_credits: 0, station_quota: 0, max_tier: 'low', is_free: false, purchasable: false, active: true, price_idr_per_10k: TOPUP_PRICE_IDR_PER_10K }])],
+  ['get', /^\/admin\/plans$/, () => ok([...PLANS.map((p) => ({ ...p, action: planAction(p), active: true })), { plan_id: 'topup', name: 'Top-up', price_idr: 0, monthly_credits: 0, station_quota: 0, max_tier: 'low', is_free: false, purchasable: false, action: 'unavailable', active: true, price_idr_per_10k: TOPUP_CONFIG.price_idr_per_step }])],
   ['put', /^\/admin\/plans\/([^/]+)$/, ({ match, body }) => {
     const p = PLANS.find((x) => x.plan_id === match[1])
     if (p) Object.assign(p, body)

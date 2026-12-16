@@ -29,5 +29,13 @@ const menus = computed(() => configMenuFor(profile.value?.role))
         <span class="block truncate text-xs opacity-70">{{ menu.description }}</span>
       </span>
     </RouterLink>
+    <div class="mt-2 border-t border-base-300 pt-2">
+      <RouterLink
+        to="/terms"
+        class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-base-content/70 transition-colors hover:bg-base-200 hover:text-base-content">
+        <v-icon name="ri-file-list-3-line" scale="0.95" class="shrink-0" />
+        <span>Ketentuan Layanan</span>
+      </RouterLink>
+    </div>
   </nav>
 </template>

@@ -44,18 +44,18 @@ def test_period_rollover_grants_new_credits():
     assert billing_service.balance(db, org["_id"])["plan_left"] == 30_000 * MILLI
 
 
-def test_upgrade_via_invoice_is_prorated(client, admin_token):
+def test_upgrade_via_invoice_starts_a_full_period(client, admin_token):
     org = make_org()
     admin = member(client, org, "adm", "org_admin")
     quote = client.post("/api/v1/billing/quote", json={"plan_id": "basic"}, headers=admin).json()["data"]
-    assert quote["total_idr"] == 750_000
+    assert quote["total_idr"] == 599_000
     invoice = client.post("/api/v1/billing/checkout", json={"quote_id": quote["quote_id"]}, headers=admin).json()["data"]
     assert invoice["status"] == "pending"
     assert client.post(f"/api/v1/billing/invoices/{invoice['_id']}/mark", json={"status": "paid"}, headers=admin).status_code == 403
     client.post(f"/api/v1/billing/invoices/{invoice['_id']}/mark", json={"status": "paid"}, headers=admin_header(client, admin_token))
     assert db.subscriptions.find_one({"org_id": org["_id"]})["plan_id"] == "basic"
     bal = billing_service.balance(db, org["_id"])
-    assert 30_000 * MILLI < bal["plan_left"] <= 120_000 * MILLI
+    assert bal["plan_left"] == 120_000 * MILLI  # full price, full credits, a new 30-day period
 
 
 def test_downgrade_waits_for_next_period(client, admin_token):
@@ -73,7 +73,7 @@ def test_quote_expired_and_catalog_changed(client):
     org = make_org()
     admin = member(client, org, "adm", "org_admin")
     quote = client.post("/api/v1/billing/quote", json={"topup_credits": 20_000}, headers=admin).json()["data"]
-    assert quote["total_idr"] == 200_000
+    assert quote["total_idr"] == 150_000
     db.quotes.update_one({"quote_id": quote["quote_id"]}, {"$set": {"expires_at": billing_service.now() - timedelta(minutes=1)}})
     res = client.post("/api/v1/billing/checkout", json={"quote_id": quote["quote_id"]}, headers=admin)
     assert res.json()["code"] == "QUOTE_EXPIRED"

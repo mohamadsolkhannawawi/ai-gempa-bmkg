@@ -93,6 +93,9 @@ async function save() {
           </button>
         </div>
       </section>
+      <p class="mt-4 text-xs text-base-content/60">
+        <RouterLink to="/terms" class="link link-hover">Ketentuan Layanan</RouterLink>
+      </p>
     </div>
   </ConfigLayout>
 </template>

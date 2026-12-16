@@ -4,6 +4,8 @@ from fastapi.routing import APIRoute
 import controller_api
 
 PUBLIC = {
+    # No browser session. test_midtrans verifies provider signatures and independent status lookup.
+    ("POST", "/api/v1/billing/webhook/midtrans"),
     ("POST", "/api/v1/user/login"),
     ("POST", "/api/v1/auth/signup"),
     ("POST", "/api/v1/auth/verify-email"),

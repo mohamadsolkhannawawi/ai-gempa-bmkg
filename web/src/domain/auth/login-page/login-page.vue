@@ -105,6 +105,9 @@ const { isPending, mutate: login } = useMutation({
           Belum punya akun? <RouterLink to="/signup" class="link link-primary">Daftar</RouterLink>
         </p>
         <p v-else class="mt-6 text-center text-xs text-base-content/50">Akses terbatas untuk operator terdaftar.</p>
+        <p class="mt-3 text-center text-xs text-base-content/60">
+          <RouterLink to="/terms" class="link link-hover">Ketentuan Layanan</RouterLink>
+        </p>
       </div>
     </div>
   </div>

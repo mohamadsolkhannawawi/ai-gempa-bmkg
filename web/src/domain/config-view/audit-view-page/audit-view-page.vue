@@ -2,11 +2,10 @@
 import { getAuditLog, verifyAuditChain } from '@src/api-service/platform'
 import { EmptyState } from '@src/components/empty-state'
 import { PageHeader } from '@src/components/page-header'
-import { ReportLabel } from '@src/components/report-label'
 import useGetProfile from '@src/hooks/use-get-profile'
 import { AuditChainCheck, AuditEntry } from '@src/types/platform'
 import { apiError, fmtDate } from '@src/utils/platform'
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 
 import { ConfigLayout } from '../config-layout'
@@ -32,6 +31,8 @@ const ACTION_LABEL: Record<string, string> = {
   'station.import': 'Impor stasiun',
   'pipeline.apply': 'Terapkan pipeline',
   'pipeline.revert_default': 'Kembali ke pipeline default',
+  'billing.snap': 'Buka Midtrans Sandbox',
+  'billing.midtrans': 'Verifikasi Midtrans Sandbox',
   'billing.checkout': 'Checkout tagihan',
   'billing.invoice_mark': 'Ubah status invoice',
   'admin.org_create': 'Buat organisasi',
@@ -97,13 +98,6 @@ async function checkChain() {
   }
 }
 watch(() => profile.value?.role, (role) => { if (role === 'superadmin') checkChain() }, { immediate: true })
-
-const audience = computed(() =>
-  profile.value?.role === 'superadmin' ? 'superadmin Seisra' : `admin ${profile.value?.org?.name ?? 'organisasi'}`)
-const period = computed(() =>
-  items.value.length ? `${fmtDate(items.value[items.value.length - 1].at, true)} s.d. ${fmtDate(items.value[0].at, true)}` : '—')
-const shownAt = ref(fmtDate(new Date().toISOString(), true))
-watch(items, () => { shownAt.value = fmtDate(new Date().toISOString(), true) })
 
 const objectOf = (entry: AuditEntry) => [entry.object_type, entry.object_id].filter(Boolean).join(' · ') || '—'
 </script>
@@ -173,9 +167,6 @@ const objectOf = (entry: AuditEntry) => [entry.object_type, entry.object_id].fil
             </tr>
           </tbody>
         </table>
-        <div v-if="items.length" class="border-t border-base-300 px-4 py-2">
-          <ReportLabel :audience="audience" :period="period" :produced-at="shownAt" />
-        </div>
         <div v-if="nextBefore && items.length" class="flex justify-center border-t border-base-300 p-3">
           <button class="btn btn-ghost btn-sm" :disabled="loading" @click="load(true)">
             <span v-if="loading" class="loading loading-spinner loading-xs" />

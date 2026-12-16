@@ -61,17 +61,58 @@ def test_credit_guard_switches_to_fallback_and_back():
     assert db.pipeline_lanes.find_one({"org_ids": org["_id"]})["degraded"] is None
 
 
-def test_usage_meter_charges_each_hour_once(monkeypatch):
+def test_usage_meter_charges_measured_minutes_once(monkeypatch):
     from jobs import run as jobs
 
     org = make_org()
-    for i in range(2):
-        enable(org, station(f"S{i}"))
+    ids = [station(f"S{i}") for i in range(2)]
+    for sid in ids:
+        enable(org, sid)
     monkeypatch.setattr(jobs, "station_sent_data", lambda r, s, since: True)
-    hour = billing_service.now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
-    jobs.usage_meter(db, None, hour)
-    jobs.usage_meter(db, None, hour)
-    assert billing_service.balance(db, org["_id"])["used"] == 2 * 8 * MILLI  # 2 stations x Standard weight 8
+    hour = billing_service.now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
+    for minute in range(60):
+        if minute == 30:  # one station is switched off halfway
+            db.org_stations.update_one({"station_id": ids[1]}, {"$set": {"enabled": False}})
+        jobs.usage_sample(db, None, hour + timedelta(minutes=minute))
+        jobs.usage_sample(db, None, hour + timedelta(minutes=minute))  # a repeated tick
+    expected = 12 * MILLI  # 1.5 station-hours x Standard weight 8
+    bal = billing_service.balance(db, org["_id"])
+    assert bal["accrued"] == bal["used"] == expected and bal["left"] == 30_000 * MILLI - expected
+    for _ in range(2):  # a late run after downtime, then a restart
+        jobs.usage_meter(db, hour + timedelta(hours=3))
+    bal = billing_service.balance(db, org["_id"])
+    assert bal["accrued"] == 0 and bal["used"] == expected
+    assert db.credit_ledger.count_documents({"type": "usage"}) == 1
+
+
+def test_silent_stations_and_the_running_hour_are_not_charged(monkeypatch):
+    from jobs import run as jobs
+
+    org = make_org()
+    enable(org, station("S1"))
+    hour = billing_service.now().replace(minute=0, second=0, microsecond=0)
+    monkeypatch.setattr(jobs, "station_sent_data", lambda r, s, since: False)
+    jobs.usage_sample(db, None, hour)
+    assert db.usage_minutes.count_documents({}) == 0
+    monkeypatch.setattr(jobs, "station_sent_data", lambda r, s, since: True)
+    jobs.usage_sample(db, None, hour)
+    jobs.usage_meter(db, hour)
+    assert db.credit_ledger.count_documents({"type": "usage"}) == 0
+
+
+def test_running_hour_already_triggers_the_fallback(monkeypatch):
+    from jobs import run as jobs
+
+    org = make_org()
+    enable(org, station("S1"))
+    billing_service.charge(db, org["_id"], 30_000 * MILLI - 100, "live")
+    monkeypatch.setattr(jobs, "station_sent_data", lambda r, s, since: True)
+    at = billing_service.now()
+    jobs.usage_sample(db, None, at)
+    jobs.credit_guard(db)
+    assert db.organizations.find_one({"_id": org["_id"]})["credits_exhausted"] is True
+    jobs.usage_sample(db, None, at + timedelta(minutes=1))  # the fallback lane is free
+    assert sum(len(r["minutes"]) for r in db.usage_minutes.find()) == 1
 
 
 def test_compliance_audit_flags_mismatching_results():

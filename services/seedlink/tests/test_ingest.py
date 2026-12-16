@@ -83,3 +83,11 @@ def test_incomplete_or_disabled_stations_do_not_start_workers():
     assert original == [dict(STATION, _id=2)]
     db.station.find.return_value = [dict(STATION, _id=2, location="22")]
     assert ingest.active_stations(db) != original
+
+
+def test_large_subscription_handshake_budget():
+    stations = [dict(STATION, code=str(i)) for i in range(85)]
+    batches = list(ingest.packets_by_server(stations, 1, 1))
+    assert [len(group) for _, group in batches] == [60, 25]
+    client = ingest.MySeedLinkClient("localhost:18000", batches[0][1], Mock())
+    assert 90 < client.conn.timeout < ingest.MAX_SILENCE_SEC

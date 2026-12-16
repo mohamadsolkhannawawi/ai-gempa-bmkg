@@ -19,6 +19,7 @@ from bson import ObjectId
 from dotenv import load_dotenv
 from joblib import load
 from kafka import KafkaConsumer, KafkaProducer
+from obspy.geodetics import FlinnEngdahl
 from obspy import UTCDateTime
 
 from seisra_pipeline.context import enabled, result_fields, stage_params
@@ -252,6 +253,8 @@ def process_cluster_data(cluster):
         **extra,
         'modified_by': None,
     }
+    if -180 <= event['longitude'] <= 180 and -90 <= event['latitude'] <= 90:
+        event['region'] = FlinnEngdahl().get_region(event['longitude'], event['latitude'])
     db_event = {
         'name': "Earthquake " + str(result['origin_time']),
         **event,

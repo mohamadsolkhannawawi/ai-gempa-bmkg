@@ -201,3 +201,47 @@ def test_high_associates_the_palu_sample_picks(association, order):
     clusters = sent_clusters()[before:]
     assert len(clusters) == 1 and clusters[0]["n_stations"] == 3
     assert abs(UTCDateTime(clusters[0]["origin_time"][0]) - PALU_ORIGIN) < 30
+
+
+def test_env_is_scoped_and_validated(monkeypatch):
+    run = ctx(p_pick="medium", association="medium")
+    monkeypatch.setenv("ASSOC_MEDIUM_MAX_DISTANCE_KM", "50")
+    for i, code in enumerate(["AAA", "BBB", "CCC"]):
+        assert not assoc.consume_pick(pick_message(run, code, i))
+    assert assoc.association_params(ctx(p_pick="medium", association="high"))["max_distance_km"] == 600
+    monkeypatch.setenv("ASSOC_MEDIUM_MAX_DISTANCE_KM", "nan")
+    with pytest.raises(ValueError):
+        assoc.association_params(run)
+
+
+def test_simultaneous_distant_groups_are_independent():
+    run = ctx(p_pick="medium", association="medium")
+    for i, code in enumerate(["AAA", "BBB", "CCC"]):
+        result = assoc.consume_pick(pick_message(run, code, i))
+    assert len(result) == 1
+    for i, code in enumerate(["P01", "P02", "P04"]):
+        assoc.db.station.update_one({"code": code}, {"$set": {"latitude": -22 + i / 10, "longitude": -69}})
+        result = assoc.consume_pick(pick_message(run, code, i))
+    assert len(result) == 1
+
+
+@pytest.mark.parametrize("tier", ["high", "extra_high"])
+def test_interleaved_dateline_and_chile(tier):
+    run = ctx(p_pick="medium", association=tier)
+    emitted = []
+    for i, code in enumerate(["AAA", "P01", "BBB", "P02", "CCC", "P04"]):
+        lat, lon = [(-17, 179.9), (-22, -69), (-17, -179.9), (-22, -69.2),
+                    (-17.1, 180), (-22.1, -69.1)][i]
+        assoc.db.station.update_one({"code": code}, {"$set": {"latitude": lat, "longitude": lon}})
+        emitted.extend(assoc.consume_pick(pick_message(run, code, 10)))
+    assert len(emitted) == 2
+
+
+def test_opposite_sides_of_one_source_are_absorbed():
+    run = ctx(p_pick="medium", association="medium")
+    emitted = []
+    for i, code in enumerate(["AAA", "BBB", "CCC", "P01", "P02", "P04"]):
+        point = {"latitude": i / 100, "longitude": -4.1 if i < 3 else 4.1}
+        assoc.db.station.update_one({"code": code}, {"$set": point})
+        emitted.extend(assoc.consume_pick(pick_message(run, code, 10)))
+    assert len(emitted) == 1

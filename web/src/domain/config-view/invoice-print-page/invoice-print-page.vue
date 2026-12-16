@@ -117,7 +117,7 @@ const print = () => window.print()
       </table>
 
       <p class="mt-6 text-xs text-base-content/60">
-        Pembayaran dikonfirmasi manual oleh pengelola Seisra.
+        {{ invoice.provider === 'midtrans_sandbox' ? 'Midtrans Sandbox. Transaksi uji tanpa uang asli. Tidak berlaku sebagai bukti pembayaran riil.' : 'Pembayaran dikonfirmasi manual oleh pengelola Seisra.' }}
       </p>
 
       <footer class="mt-10 flex flex-wrap justify-between gap-2 border-t border-base-300 pt-4 text-xs text-base-content/60">

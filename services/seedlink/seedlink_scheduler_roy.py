@@ -20,7 +20,7 @@ load_dotenv()
 log = logging.getLogger("seedlink")
 RECONNECT_SEC = 15
 RELOAD_CHECK_SEC = 60
-MAX_CLIENT_PROCESS = 400
+MAX_CLIENT_PROCESS = 60
 MAX_SILENCE_SEC = 180
 MAX_LIVE_AGE_SEC = 300
 HEARTBEAT = Path("/tmp/seedlink-delivered")
@@ -73,7 +73,9 @@ def encode(trace, station):
 class MySeedLinkClient(EasySeedLinkClient):
     def __init__(self, server, stations, producer):
         super().__init__(server, autoconnect=False)
-        self.conn.timeout = 60
+        # ObsPy counts serial selector negotiation against the first collect timeout.
+        # Keep the socket inactivity timeout separate from this whole-call budget.
+        self.conn.timeout = max(60, 30 + 2 * len(stations))
         self.conn.set_net_timeout(60)
         self.producer = producer
         self.last_delivery = None

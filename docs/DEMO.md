@@ -325,3 +325,21 @@ screenshot.
    worker terkait. Label tier di `/config/pipeline` berubah menjadi "Model terdaftar: …".
 2. Ukur dengan benchmark (DESIGN §5.3); status tier naik dari Preview ke Tersedia lewat
    Katalog platform → Model card + Bobot tier.
+
+## Demo pembayaran Midtrans Sandbox
+
+Gunakan akun org_admin organisasi uji. Buka Pengaturan → Plan & Kredit → Top-up kredit → 10.000 → Lihat harga → Bayar sekarang → Mandiri Bill Payment di Midtrans Sandbox. Untuk plan pilih Upgrade. Gunakan alat pembayaran uji di simulator Midtrans. Setelah kembali ke Invoice, klik Cek status jika masih menunggu. Lanjut bayar membuka sesi yang sama. Top-up dan plan mengubah saldo dan hak organisasi demo. Jangan menggunakan instrumen pembayaran pribadi.
+
+Untuk instalasi lain, biarkan PAYMENT_PROVIDER=manual. Tambahkan pengaturan berikut pada layanan api di compose.override.yaml. Ganti domain dan daftar ID dengan organisasi demo yang disetujui. Simpan hanya Server Key Sandbox di file privat berizin 0600 di luar repositori, pasang read-only. Buat ulang hanya layanan api.
+
+```yaml
+services:
+  api:
+    environment:
+      MIDTRANS_SANDBOX_ORIGIN: https://seisra.multihazard.site
+      MIDTRANS_SANDBOX_ORG_IDS: "${MIDTRANS_DEMO_IDS:-}"
+    volumes:
+      - ${HOME}/.config/seisra/sandbox-key:/run/secrets/midtrans_sandbox_server_key:ro
+```
+
+Snap Redirect tidak memerlukan Client Key di aplikasi. Endpoint notifikasi HTTPS /api/v1/billing/webhook/midtrans dipilih per pesanan. GET Status menentukan hasil. Pesanan pending dapat diperiksa lagi. Jika sesi Snap sudah kedaluwarsa, buat penawaran baru. Transaksi uji tidak berlaku sebagai bukti pembayaran riil.

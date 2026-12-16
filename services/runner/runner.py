@@ -456,13 +456,23 @@ def wait_for_results(run_id, last):
         last = current
 
 
-def finish(run, n_stations):
+def processed_station_hours(stream) -> float:
+    """Station-hours of waveform really present: the longest channel of each station, without gaps."""
+    stations = {}
+    for trace in stream:
+        seconds = stations.setdefault((trace.stats.network, trace.stats.station), {})
+        seconds[trace.id] = seconds.get(trace.id, 0) + trace.stats.npts * trace.stats.delta
+    return round(sum(max(c.values()) for c in stations.values()) / 3600, 4)
+
+
+def finish(run, n_stations, station_hours):
     counts = result_counts(run["run_id"])
     db.analysis_runs.update_one(
         {"_id": run["_id"]},
         {"$set": {"status": "done", "finished_at": now(), "progress.published": 100, "progress.counts": counts,
                   "progress.empty": empty_reasons(run.get("spec") or {}, counts, n_stations),
-                  "credits_charged": run["credits_reserved"]}},
+                  # the jobs service returns the credits reserved for waveform that did not exist
+                  "processed_station_hours": station_hours, "credits_charged": run["credits_reserved"]}},
     )
 
 
@@ -484,9 +494,10 @@ def process(run):
         if len(stream) == 0:
             raise ValueError("no waveform data for the requested stations and time")
         db.analysis_runs.update_one({"_id": run["_id"]}, {"$set": {"progress.traces": len(stream)}})
+        station_hours = processed_station_hours(stream)
         save_input(run, stream)
         wait_for_results(run["run_id"], publish(run, stream))
-        finish(run, len({(tr.stats.network, tr.stats.station) for tr in stream}))
+        finish(run, len({(tr.stats.network, tr.stats.station) for tr in stream}), station_hours)
         print(f"[runner] {run['run_id']} done")
     except Exception as exc:
         traceback.print_exc()

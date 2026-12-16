@@ -149,12 +149,14 @@ const tiles = computed(() => [
       <div>
         <div class="text-xs font-medium text-base-content/60">Sisa kredit</div>
         <div class="font-mono font-semibold tabular-nums" :class="{ 'text-error': profile.credits.exhausted }">
-          {{ fmtCredits(profile.credits.left) }} / {{ fmtCredits(profile.credits.monthly) }}
+          {{ fmtCredits(profile.credits.left) }} / {{ fmtCredits(profile.credits.available) }}
         </div>
       </div>
       <div>
         <div class="text-xs font-medium text-base-content/60">Perkiraan habis</div>
-        <div class="font-mono tabular-nums">{{ fmtDate(profile.credits.exhaust_date_estimate) }}</div>
+        <div class="font-mono tabular-nums">
+          {{ profile.credits.lasts_period ? 'Cukup sampai akhir periode' : fmtDate(profile.credits.exhaust_date_estimate) }}
+        </div>
       </div>
       <div v-if="profile.pipeline" class="min-w-0">
         <div class="text-xs font-medium text-base-content/60">

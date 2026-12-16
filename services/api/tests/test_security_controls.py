@@ -61,7 +61,7 @@ def test_concurrent_checkout_of_one_quote_is_duplicate(client, monkeypatch):
             raise DuplicateKeyError("quote_id")
 
     db.invoices.delete_many({})
-    monkeypatch.setattr(billing_service, "get_provider", Racing)
+    monkeypatch.setattr(billing_service, "get_provider", lambda org_id, amount, selected: Racing())
     with pytest.raises(ValueError, match="DUPLICATE"):
         billing_service.checkout(db, org["_id"], quote["quote_id"], None)
 

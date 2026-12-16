@@ -54,7 +54,7 @@ Matriks izin lengkap: [DESIGN.md §2.2](DESIGN.md#22-matriks-izin).
 | # | Keputusan |
 |---|---|
 | D1 | Pipeline **live** berjalan **per organisasi** dan diatur `org_admin`. Custom per pengguna hanya di **Workbench**. |
-| D2 | Tahap ini **tanpa pembayaran online**. Invoice ditandai lunas manual oleh superadmin. Arsitektur disiapkan untuk payment gateway (Midtrans/Xendit) nanti. |
+| D2 | Pembayaran manual tetap tersedia. Organisasi demo yang diizinkan otomatis memakai Midtrans Snap Sandbox untuk menguji plan atau top-up tanpa uang nyata. Hanya konfirmasi dari server Midtrans yang dapat melunasi invoice sandbox. |
 | D3 | Tier tanpa model khusus memakai **profil parameter nyata + badge "Preview"**, dan tidak ditagih penuh. |
 | D4 | Fokus awal: **mekanisme Default vs Custom dan aturan bisnisnya**. |
 | D5 | Ada **plan Gratis**: pipeline default Standard dengan batas stasiun dan kredit bulanan. |
@@ -67,6 +67,7 @@ Matriks izin lengkap: [DESIGN.md §2.2](DESIGN.md#22-matriks-izin).
 | D12 | **Data contoh resmi (2026-12-05, F7).** Uji, dokumen pengujian, dan user manual memakai paket `samples/` ber-versi dan server FDSN yang terdokumentasi ([PLAN_RILIS.md](PLAN_RILIS.md) §6). |
 | D13 | **Integrasi dengan Synerra (2026-12-11).** Seisra (gempa) dan Synerra (platform cuaca tim yang sama) tetap aplikasi terpisah dengan user management masing-masing (arahan rapat 28 Nov dan 5 Des 2026). Keduanya dihubungkan lewat tautan pindah platform, login bersama lewat realm Keycloak `seisra` (client `synerra-web`), dan data publik: Synerra membaca feed gempa terbaru dari `/feed/`, Seisra menampilkan cuaca di sekitar episenter dari Synerra. |
 | D14 | **Login SSO di samping password (2026-12-12).** Dalam `AUTH_PROVIDER=local`, `SSO_LOGIN=true` menambahkan tombol "Masuk dengan SSO" di bawah form password. Keycloak hanya membuktikan identitas; akun, role, dan organisasi tetap milik Seisra (arahan rapat 28 Nov dan 5 Des 2026: user management di masing-masing aplikasi). `preferred_username` token (atau email) harus sama dengan akun Seisra yang aktif; akun tidak dibuat otomatis. Realm diambil dari `OIDC_ISSUER`, misalnya Keycloak bersama `https://sso.multihazard.site/realms/multihazard`. Mode `oidc` (D11) tetap tersedia. |
+| D15 | **Harga dan periode berbayar (2026-12-16).** Basic Rp 599.000, Pro Rp 1.499.000, top-up Rp 75.000 per 10.000 kredit, berdasarkan riset pembanding. Plan yang dibeli berlaku satu periode 30 hari tanpa perpanjangan otomatis (BR7, BR10–BR12). Klasifikasi laporan layar dipindah ke halaman Ketentuan Layanan (`/terms`). |
 
 **Prinsip yang tidak boleh dilanggar:**
 1. Label tier = perilaku nyata. Tidak boleh ada tier yang hanya berupa label UI, data
@@ -144,19 +145,21 @@ Aturan validasi lengkap: [DESIGN.md §4.1](DESIGN.md#41-pipeline).
 
 - **Kredit terpakai** = jam-stasiun yang diproses × Σ bobot fase aktif.
 - Tier **Preview** memakai bobot tier `available` terdekat di bawahnya.
-- **Live** dihitung per jam, hanya untuk stasiun yang benar-benar mengirim data.
-- **Workbench** dihitung dari durasi waveform × jumlah stasiun.
+- **Live** diukur tiap menit, hanya untuk stasiun yang benar-benar mengirim data, lalu dicatat
+  ke ledger sekali per jam. Perubahan pipeline atau stasiun dihitung sejak menit perubahannya.
+- **Workbench** dihitung dari durasi waveform × jumlah stasiun. Kredit dipesan saat run dibuat;
+  bagian untuk waveform yang ternyata tidak ada dikembalikan setelah run selesai.
 - Fase yang dimatikan tidak memakan kredit.
 
-### 6.2 Plan (angka ilustrasi; diatur superadmin)
+### 6.2 Plan (harga awal, dapat diubah superadmin; dasar: [keputusan harga](laporan/2026-12-16-keputusan-harga.md))
 
 | Plan | Harga / bulan | Kredit / bulan | Stasiun | `max_tier` |
 |---|---:|---:|---:|---|
 | **Gratis** *(default org baru)* | Rp 0 | 30.000 | 5 | medium |
-| Basic | Rp 750.000 | 120.000 | 15 | high |
-| Pro | Rp 2.000.000 | 500.000 | 40 | extra_high |
+| Basic | Rp 599.000 | 120.000 | 15 | high |
+| Pro | Rp 1.499.000 | 500.000 | 40 | extra_high |
 | Institusi | negosiasi | kontrak | kontrak | extra_high |
-| Top-up | Rp 100.000 / 10.000 kredit | — | — | — |
+| Top-up | Rp 75.000 / 10.000 kredit | — | — | — |
 
 - Organisasi lama hasil migrasi ("Seisra Default") dipindahkan ke plan **Institusi**
   (seed 500 stasiun, 5.000.000 kredit/bulan) agar operasi live yang sudah berjalan tidak
@@ -188,9 +191,16 @@ Angka-angka ini dijadikan test unit perhitungan kredit.
 - **BR6:** Saat kredit mencapai 80%, kirim peringatan. Saat 100%, live pindah ke fallback
   tier low untuk maks. 5 stasiun (tanpa memakan kredit) dan Workbench ditolak. Profil
   semula kembali otomatis saat periode baru atau setelah top-up.
-- **BR7:** Ganti plan atau top-up baru berlaku setelah invoice berstatus lunas. Upgrade
-  memberi selisih kredit bulan berjalan secara proporsional.
+- **BR7:** Ganti plan atau top-up baru berlaku setelah invoice berstatus lunas. Upgrade memulai
+  periode 30 hari baru dengan kredit penuh. Harganya dipotong nilai sisa plan berbayar
+  sebelumnya, yaitu yang terkecil antara sisa waktu dan sisa kredit (dibulatkan ke bawah Rp 1.000).
 - **BR8:** Satu org Gratis per email terverifikasi.
+- **BR10:** Plan yang dibeli berlaku untuk satu periode 30 hari. Tanpa perpanjangan yang lunas,
+  organisasi kembali ke Gratis di akhir periode. Plan Gratis dan plan kontrak berlanjut sendiri.
+- **BR11:** Perpanjangan dan pindah ke plan lebih kecil berlaku di periode berikutnya. Hanya satu
+  periode berikutnya yang dapat dibayar di muka dan hanya satu invoice plan yang boleh terbuka.
+- **BR12:** Kredit Workbench yang dikembalikan masuk ke kantong asalnya (plan atau top-up), sekali.
+  Kredit plan dari periode yang sudah ditutup ikut hangus.
 - **BR9:** Status tier hanya naik ke Tersedia setelah lulus benchmark dan lebih baik dari
   tier di bawahnya.
 
@@ -248,7 +258,7 @@ Angka-angka ini dijadikan test unit perhitungan kredit.
 
 ## 9. Di luar ruang lingkup (jangan dibangun sekarang)
 
-- Payment gateway online, proration otomatis, pajak/faktur resmi.
+- Payment gateway produksi, proration otomatis, pajak/faktur resmi.
 - Aplikasi mobile native.
 - Pipeline live per pengguna (live hanya per organisasi).
 - Pelatihan model AI baru di dalam aplikasi; pelatihan dilakukan terpisah dan hasilnya didaftarkan (F6).

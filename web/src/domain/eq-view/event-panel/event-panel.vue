@@ -70,7 +70,7 @@ const strongest = computed(() =>
       icon="la-dot-circle" />
 
     <ol v-else class="min-h-0 flex-1 overflow-y-auto p-1.5">
-      <li v-for="(event, index) in sorted" :key="event._id">
+      <li v-for="event in sorted" :key="event._id">
         <button
           class="group flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-base-200/70"
           :class="{ 'bg-primary/10 hover:bg-primary/15': selectedId === event._id }"
@@ -84,11 +84,8 @@ const strongest = computed(() =>
             <span class="mt-0.5 text-[10px] text-base-content/50">{{ getDisplayMagnitude(event.magnitudes)?.type }}</span>
           </span>
           <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-2">
-              <span class="truncate text-sm font-medium text-base-content">
-                {{ eventLocation(event) }}
-              </span>
-              <span v-if="index === 0" class="app-chip-primary shrink-0 !px-1.5 !py-0 text-[10px]">Terbaru</span>
+            <span class="block truncate text-sm font-medium text-base-content">
+              {{ eventLocation(event) }}
             </span>
             <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-base-content/60">
               <span class="tabular-nums">{{ originOf(event) ? formatTimeUTC(originOf(event)!) : '-' }} UTC</span>

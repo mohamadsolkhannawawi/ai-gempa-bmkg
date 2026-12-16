@@ -26,11 +26,6 @@ defineProps<{
           <v-icon :name="menu.icon" scale="0.9" />
         </span>
         <h3 class="text-sm font-semibold text-base-content">{{ menu.label }}</h3>
-        <span
-          v-if="menu.live"
-          class="ml-auto inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success">
-          <span class="h-1.5 w-1.5 rounded-full bg-success" /> Live
-        </span>
       </div>
       <p class="text-xs leading-relaxed text-base-content/60">{{ menu.description }}</p>
       <span class="mt-auto pt-2 text-xs font-semibold text-primary">

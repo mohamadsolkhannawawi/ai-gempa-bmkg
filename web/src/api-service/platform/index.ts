@@ -30,6 +30,7 @@ import {
   RunEstimate,
   RunResults,
   RunTrace,
+  TopupConfig,
   UploadSummary,
   UsagePoint,
   WeatherNear
@@ -73,10 +74,19 @@ export const updateOrgSettings = (body: { name?: string; settings?: OrgSettings[
 export const getBillingSummary = () =>
   unwrap(api.get<Data<Pick<Profile, 'plan' | 'credits' | 'pipeline'>>>('/billing/summary'))
 export const getPlans = () => unwrap(api.get<Data<Plan[]>>('/billing/plans'))
+export const getTopupConfig = () => unwrap(api.get<Data<TopupConfig>>('/billing/topup'))
 export const getUsage = (days = 30) => unwrap(api.get<Data<UsagePoint[]>>('/billing/usage', { params: { days } }))
 export const createQuote = (body: { plan_id?: string; topup_credits?: number }) =>
   unwrap(api.post<Data<Quote>>('/billing/quote', body))
-export const checkout = (quoteId: string) => unwrap(api.post<Data<Invoice>>('/billing/checkout', { quote_id: quoteId }))
+export const checkout = (quoteId: string) =>
+  unwrap(api.post<Data<Invoice>>('/billing/checkout', { quote_id: quoteId }))
+export const syncInvoice = (id: string) => unwrap(api.post<Data<Invoice>>(`/billing/invoices/${id}/sync`))
+export async function openSandbox(id: string) {
+  const { redirect_url } = await unwrap(api.post<Data<{ redirect_url: string }>>(`/billing/invoices/${id}/pay`))
+  const url = new URL(redirect_url)
+  if (url.origin !== 'https://app.sandbox.midtrans.com') throw new Error('Invalid Snap destination')
+  window.location.assign(url.href)
+}
 export const getInvoices = () => unwrap(api.get<Data<Invoice[]>>('/billing/invoices'))
 export const markInvoice = (id: string, status: 'paid' | 'void') => api.post(`/billing/invoices/${id}/mark`, { status })
 export const getNotifications = () => unwrap(api.get<Data<NotificationItem[]>>('/billing/notifications'))

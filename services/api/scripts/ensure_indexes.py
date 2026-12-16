@@ -23,6 +23,7 @@ INDEXES = {
     "pipeline_profiles": [[("org_id", ASCENDING), ("active", ASCENDING)]],
     "pipeline_lanes": [[("lane_id", ASCENDING)]],
     "credit_ledger": [[("org_id", ASCENDING), ("bucket", ASCENDING), ("period", ASCENDING)], [("ref", ASCENDING)]],
+    "usage_minutes": [[("org_id", ASCENDING), ("charged", ASCENDING)], [("charged", ASCENDING), ("hour", ASCENDING)]],
     "subscription_events": [[("org_id", ASCENDING), ("at", DESCENDING)]],
     "invoices": [[("org_id", ASCENDING), ("status", ASCENDING)]],
     "analysis_runs": [[("org_id", ASCENDING), ("created_at", DESCENDING)], [("status", ASCENDING)]],

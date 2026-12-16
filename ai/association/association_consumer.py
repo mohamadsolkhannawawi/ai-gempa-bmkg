@@ -67,6 +67,26 @@ _heartbeat = {}
 HEARTBEAT_SEC = 60
 
 
+def association_params(ctx):
+    """Optional per-tier environment values, without mutating the shared profile."""
+    values = dict(stage_params(ctx, "association"))
+    tier = ctx["tiers"]["association"].upper()
+    for key in ("window_sec", "max_distance_km", "min_stations", "merge_sec", "vp_km_s", "eps_sec"):
+        name = f"ASSOC_{tier}_{key.upper()}"
+        raw = os.getenv(name)
+        if key not in values or not raw:
+            continue
+        value = int(raw) if key == "min_stations" else float(raw)
+        if not math.isfinite(value) or value <= 0 or (key == "min_stations" and value < 3):
+            raise ValueError(f"Invalid {name}")
+        values[key] = value
+    if "window_sec" in values:
+        reach = values["window_sec"] + (values["max_distance_km"] / values["vp_km_s"] if "vp_km_s" in values else 0)
+        if reach >= PENDING_TTL_SEC or values["merge_sec"] > values["window_sec"]:
+            raise ValueError(f"Invalid association time bounds for {tier}")
+    return values
+
+
 def resolve_station(ctx, pick):
     """Read current, visible metadata. Only legacy picks can omit the station ID."""
     query = {'network': pick['network'], 'code': pick['station'],
@@ -107,6 +127,7 @@ def emit(ctx, picks, origin_time, fields, latency_ms=None):
     missing = unavailable("association", ctx["tiers"]["association"], fields, "not_computed")
     meta = execution_meta(ctx, "association", metrics={"clusters_formed": 1, "picks_associated": len(picks)},
                           unavailable=missing, latency_ms=latency_ms)
+    meta['association_params'] = association_params(ctx)
     doc = {
         'pick_ids': [ObjectId(p['_id']) for p in picks],
         'origin_time': origin_time.datetime,
@@ -200,6 +221,7 @@ def locate_source(params, candidates):
     a node do not count there. Returns (lat, lon), or None when no node reaches `min_stations`."""
     lat = np.array([p['coords'][0] for p in candidates])
     lon = np.array([p['coords'][1] for p in candidates])
+    lon = lon[0] + (lon - lon[0] + 180) % 360 - 180
     t = np.array([p['t'] for p in candidates])
     centres = [((lat.min() + lat.max()) / 2, (lon.min() + lon.max()) / 2)]
     half = ((lat.max() - lat.min()) / 2 + GRID_MARGIN_DEG, (lon.max() - lon.min()) / 2 + GRID_MARGIN_DEG)
@@ -226,10 +248,31 @@ def locate_source(params, candidates):
 
 def dbscan_traveltime(ctx, params, candidates):
     """DBSCAN over origin-time estimates t_i - d_i / Vp, with d_i from the grid-searched source."""
-    # one search per pick message keeps the cost bounded; a second event in the same window is
-    # found by a later message once this one's picks have left the pending set
-    if len(candidates) < params['min_stations']:
+    # Stations observing the same source must lie within two radii of each other.
+    # Separate disconnected networks before computing a local source grid.
+    coords = list(dict.fromkeys(tuple(p['coords']) for p in candidates))
+    if not coords:
         return []
+    points = np.array(coords).T
+    unvisited = set(range(len(coords)))
+    clusters = []
+    while unvisited:
+        stack = [unvisited.pop()]
+        component = set()
+        while stack:
+            i = stack.pop()
+            component.add(coords[i])
+            distances = distance_km(coords[i], points)
+            neighbours = unvisited.intersection(np.flatnonzero(distances <= 2 * params['max_distance_km']))
+            unvisited.difference_update(neighbours)
+            stack.extend(neighbours)
+        local = [p for p in candidates if tuple(p['coords']) in component]
+        if len({p['station_id'] for p in local}) >= params['min_stations']:
+            clusters.extend(regional_groups(params, local))
+    return clusters
+
+
+def regional_groups(params, candidates):
     source = locate_source(params, candidates)
     if source is None:
         return []
@@ -252,6 +295,7 @@ def dbscan_traveltime(ctx, params, candidates):
         origin = float(np.median(group_origins))
         if params.get('score'):
             fields['association_score'] = round(sum(abs(o - origin) <= params['eps_sec'] for o in group_origins) / len(group_origins), 3)
+        fields['_source'] = tuple(map(float, source))
         clusters.append((group, UTCDateTime(origin), fields))
     return clusters
 
@@ -263,7 +307,7 @@ def consume_pick(data):
     ctx = data.get('pipeline_ctx')
     if not ctx or not enabled(ctx, 'association'):
         return []
-    params = stage_params(ctx, 'association')
+    params = association_params(ctx)
     station = resolve_station(ctx, data)
     if station is None:
         return []
@@ -314,12 +358,25 @@ def consume_pick(data):
     emitted_key = redis_key(ctx, 'assoc:emitted')
     redis_client.zremrangebyscore(emitted_key, '-inf', newest - PENDING_TTL_SEC)
     for group, origin, fields in groups:
-        # shortcut: a second event within window_sec of an emitted one is absorbed too; per-event
-        # separation would need its location here (high only), revisit if aftershock swarms matter
-        if not redis_client.zcount(emitted_key, origin.timestamp - params['window_sec'], origin.timestamp + params['window_sec']):
+        # Simultaneous events on different continents must not suppress one another.
+        recent = redis_client.zrangebyscore(emitted_key, origin.timestamp - params['window_sec'],
+                                             origin.timestamp + params['window_sec'])
+        centre = fields.pop('_source', None)
+        if centre is None:
+            latitudes, longitudes = np.array([p['coords'] for p in group]).T
+            lon = longitudes[0] + (longitudes - longitudes[0] + 180) % 360 - 180
+            centre = (float(latitudes.mean()), float(lon.mean()))
+
+        def nearby(member):
+            raw = member.decode() if isinstance(member, bytes) else member
+            if not raw.startswith('{'):  # legacy entries expire after the pending TTL
+                return True
+            return distance_km(json.loads(raw)['anchor'], centre) <= 2 * params['max_distance_km']
+        if not any(nearby(member) for member in recent):
             cluster_id = emit(ctx, group, origin, fields, latency_ms)
             emitted.append(cluster_id)
-            redis_client.zadd(emitted_key, {str(cluster_id): origin.timestamp})
+            marker = json.dumps({'id': str(cluster_id), 'anchor': centre})
+            redis_client.zadd(emitted_key, {marker: origin.timestamp})
             redis_client.expire(emitted_key, PENDING_TTL_SEC)
         used = {p['_id'] for p in group}
         for member in members:
@@ -329,7 +386,8 @@ def consume_pick(data):
 
 
 if __name__ == "__main__":
-    print("Processing association")
+    for tier in ("medium", "high", "extra_high"):
+        print("Processing association", tier, association_params({"tiers": {"association": tier}}))
     # One message at a time: grouping reads and changes the per-lane pick set
     for message in pick_consumer:
         try:

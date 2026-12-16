@@ -52,7 +52,7 @@ const filteredMenus = computed(() => menusFor(profile.value?.role).filter((menu)
 
       <div class="ml-auto flex shrink-0 items-center gap-1">
         <LatestEventChip class="mr-2 max-[1699px]:hidden" />
-        <CreditPill class="mr-1 max-lg:hidden" />
+        <CreditPill class="mr-1" />
         <ThemeToggle />
         <AdminMenu />
       </div>

@@ -59,6 +59,9 @@ export interface PlanSummary {
   period_end: string
   pending_plan_id: string | null
   status: string
+  auto_renew: boolean
+  can_renew: boolean
+  next_plan: { id: string; name: string; paid: boolean }
 }
 
 export interface CreditSummary {
@@ -66,6 +69,10 @@ export interface CreditSummary {
   topup: number
   used: number
   left: number
+  plan_left: number
+  accrued: number
+  available: number
+  lasts_period: boolean
   used_pct: number
   rate_per_hour: number
   exhaust_date_estimate: string | null
@@ -164,6 +171,8 @@ export interface PipelineEstimate extends CompileResult {
   period_end: string | null
 }
 
+export type PlanAction = 'current' | 'renew' | 'upgrade' | 'downgrade' | 'unavailable'
+
 export interface Plan {
   plan_id: string
   name: string
@@ -174,27 +183,69 @@ export interface Plan {
   is_free: boolean
   purchasable: boolean
   contact_only?: boolean
+  action: PlanAction
 }
 
-export interface Quote {
-  quote_id: string
-  items: Array<{
-    type: 'plan' | 'topup'
-    name?: string
-    plan_id?: string
-    credits?: number
-    monthly_credits?: number
-    amount_idr: number
-  }>
-  total_idr: number
+export interface TopupConfig {
+  price_idr_per_step: number
+  step: number
+  packages: number[]
+  max: number
+  validity_days: number
+}
+
+export interface QuotePlanItem {
+  type: 'plan'
+  plan_id: string
+  name: string
+  action: 'renew' | 'upgrade' | 'downgrade'
+  list_price_idr: number
+  discount_idr: number
+  amount_idr: number
+  monthly_credits: number
+  period_start: string
+  period_end: string
+}
+
+export interface QuoteTopupItem {
+  type: 'topup'
+  credits: number
+  amount_idr: number
   expires_at: string
+}
+
+export type QuoteItem = QuotePlanItem | QuoteTopupItem
+
+export interface Quote {
+  sandbox?: 'ready' | 'unconfigured'
+  quote_id: string
+  items: QuoteItem[]
+  total_idr: number
+  credits_before: number
+  credits_after: number | null
+  expires_at: string
+}
+
+export interface InvoiceItem {
+  type: 'plan' | 'topup'
+  name?: string
+  plan_id?: string
+  action?: 'renew' | 'upgrade' | 'downgrade'
+  list_price_idr?: number
+  discount_idr?: number
+  credits?: number
+  monthly_credits?: number
+  period_start?: string
+  period_end?: string
+  expires_at?: string
+  amount_idr: number
 }
 
 export interface Invoice {
   _id: string
   number: string
   org_id: string
-  items: Quote['items']
+  items: InvoiceItem[]
   amount_idr: number
   status: 'pending' | 'paid' | 'void'
   provider: string

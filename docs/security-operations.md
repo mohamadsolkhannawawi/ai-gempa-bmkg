@@ -17,9 +17,9 @@ Aturan penanganan:
 
 - Setiap dokumen data Internal dan Rahasia membawa `org_id` (atau `org_ids`) dan, untuk hasil
   analisis, `source: live/sandbox`; API selalu memfilter dengan organisasi pengguna.
-- Laporan layar yang memuat data Rahasia menampilkan label kerahasiaan, periode, dan waktu
-  tampil (Log Audit, Pemakaian 30 hari terakhir); invoice cetak memuat label "Rahasia — hanya
-  untuk organisasi penerima".
+- Klasifikasi laporan layar (Log Audit, Pemakaian 30 hari terakhir) dinyatakan di halaman
+  Ketentuan Layanan (`/terms`), tidak diulang di tiap halaman. Invoice cetak tetap memuat label
+  "Rahasia — hanya untuk organisasi penerima" karena keluar dari aplikasi.
 - Data Sangat rahasia tidak boleh dicetak ke log, dikirim lewat chat, atau disalin ke laptop.
 - Dokumen rilis berklasifikasi "Rahasia" pada bagian Informasi Dokumen.
 
