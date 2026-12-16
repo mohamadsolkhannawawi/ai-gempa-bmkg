@@ -54,6 +54,15 @@ async function loadOrg() {
   }
 }
 
+async function refreshStations() {
+  await Promise.all([
+    loadOrg(),
+    queryClient.invalidateQueries({ queryKey: ['profile'] }),
+    queryClient.invalidateQueries({ queryKey: ['station-list'] }),
+    queryClient.invalidateQueries({ queryKey: ['station-health'] })
+  ])
+}
+
 async function loadCatalog() {
   const result = await getStationCatalog({ q: searchDebounced.value || undefined, page: catalogPage.value, limit: 20 })
   catalog.value = result.stations
@@ -75,7 +84,7 @@ async function toggle(station: CatalogStation) {
   try {
     await setOrgStation(station._id, !station.enabled)
     station.enabled = !station.enabled
-    await Promise.all([loadOrg(), queryClient.invalidateQueries({ queryKey: ['profile'] })])
+    await refreshStations()
   } catch (error) {
     toast.error(apiError(error, 'Gagal mengubah stasiun'))
   }
@@ -130,7 +139,7 @@ async function saveForm() {
     else await createOrgStation(payload())
     formDialog.value?.close()
     toast.success('Stasiun disimpan')
-    await Promise.all([loadOrg(), queryClient.invalidateQueries({ queryKey: ['profile'] })])
+    await refreshStations()
   } catch (error) {
     toast.error(apiError(error, 'Stasiun gagal disimpan'))
   } finally {
@@ -142,7 +151,7 @@ async function remove(station: CatalogStation) {
   try {
     await deleteOrgStation(station._id)
     toast.success('Stasiun dihapus')
-    await loadOrg()
+    await refreshStations()
   } catch (error) {
     toast.error(apiError(error, 'Stasiun gagal dihapus'))
   }
@@ -180,7 +189,7 @@ async function runCommit() {
     toast.success(`${result.added} stasiun ditambahkan, ${result.enabled} diaktifkan`)
     preview.value = null
     importContent.value = ''
-    await Promise.all([loadOrg(), queryClient.invalidateQueries({ queryKey: ['profile'] })])
+    await refreshStations()
     tab.value = 'org'
   } catch (error) {
     toast.error(apiError(error, 'Import gagal'))
@@ -224,7 +233,7 @@ v-for="(label, key) in { org: 'Stasiun org', catalog: 'Katalog', import: 'Import
               <td><span v-for="ch in station.channel" :key="ch" class="app-chip mr-1 text-[11px]">{{ ch }}</span></td>
               <td class="font-mono text-xs tabular-nums">{{ station.latitude?.toFixed(3) }}, {{ station.longitude?.toFixed(3) }}</td>
               <td><span class="badge badge-outline" :class="STATUS_CLASS[station.status ?? 'unknown']">{{ STATUS_LABEL[station.status ?? 'unknown'] }}</span></td>
-              <td><input type="checkbox" class="toggle toggle-primary toggle-sm" :checked="station.enabled" :disabled="!canEdit" :aria-label="`Aktifkan ${station.code}`" @change="toggle(station)" /></td>
+              <td><input type="checkbox" class="toggle toggle-primary toggle-sm" :checked="station.enabled" :disabled="!canEdit" :aria-label="`Aktifkan ${station.code}`" @click.prevent="toggle(station)" /></td>
               <td v-if="canEdit" class="whitespace-nowrap text-right">
                 <template v-if="station.owner_org_id || profile?.role === 'superadmin'">
                   <button class="app-icon-btn" title="Ubah" aria-label="Ubah" @click="openForm(station)"><v-icon name="hi-pencil-alt" /></button>
@@ -248,7 +257,7 @@ v-for="(label, key) in { org: 'Stasiun org', catalog: 'Katalog', import: 'Import
                 <td><span class="font-mono font-semibold">{{ station.code }}</span> <span class="text-sm text-base-content/60">{{ station.name }}</span></td>
                 <td>{{ station.network }}</td>
                 <td class="font-mono text-xs tabular-nums">{{ station.latitude?.toFixed(3) }}, {{ station.longitude?.toFixed(3) }}</td>
-                <td><input type="checkbox" class="toggle toggle-primary toggle-sm" :checked="station.enabled" :disabled="!canEdit || (!station.enabled && used >= quota)" :aria-label="`Aktifkan ${station.code}`" @change="toggle(station)" /></td>
+                <td><input type="checkbox" class="toggle toggle-primary toggle-sm" :checked="station.enabled" :disabled="!canEdit || (!station.enabled && used >= quota)" :aria-label="`Aktifkan ${station.code}`" @click.prevent="toggle(station)" /></td>
               </tr>
             </tbody>
           </table>

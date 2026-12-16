@@ -1,280 +1,307 @@
 <script setup lang="ts">
 import { EmptyState } from '@src/components/empty-state'
 import { FullScreenLoading } from '@src/components/full-screen-loading'
+import { TRACEVIEW_FILTERED_CHANNEL } from '@src/constants/waveform'
 import useArrivalSocket from '@src/hooks/use-arrival-socket'
 import useGetProfile from '@src/hooks/use-get-profile'
 import useGetStationList from '@src/hooks/use-get-station-list'
 import usePickingSocket from '@src/hooks/use-picking-socket'
+import useStationHealth from '@src/hooks/use-station-health'
 import useUpdateStationStatus from '@src/hooks/use-update-station-status'
-import { Station } from '@src/types/station'
+import type { Station } from '@src/types/station'
+import { hasRole, WRITE_ROLES } from '@src/utils/platform'
+import { getChannelByOrder, getChannelFullName } from '@src/utils/station'
 import { createWaveformSocket } from '@src/utils/waveform-socket'
-import { useToggle } from '@vueuse/core'
+import { useElementSize, useNow, useToggle, watchDebounced } from '@vueuse/core'
 import * as d3 from 'd3'
-import { addMinutes, subMinutes } from 'date-fns'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue3-toastify'
 
-import { TRACEVIEW_FILTERED_CHANNEL } from '../../../constants/waveform'
-import { getChannelByOrder, getChannelFullName } from '../../../utils/station'
 import { SettingsDrawer } from '../settings-drawer'
 import { StationWaveItem } from '../station-wave-item'
-import { TimestampAxis } from '../timestamp-axis'
+import { SAMPLE_FRESH_MS } from '../station-wave-item/utils'
 import { TraceViewNavigation } from '../trace-view-navigation'
 
-const TIMESTAMP_HEIGHT = 40
-const TAB_HEIGHT = 33
-const WRAPPER_HEIGHT = window.innerHeight - TAB_HEIGHT - TIMESTAMP_HEIGHT
-const CHANNEL_NAME_WIDTH = 0
-const MIN_ROW_HEIGHT = 40
-
-const socket = createWaveformSocket({
-  transports: ['websocket'],
-  autoConnect: true,
-  reconnectionDelayMax: 2000
-})
-
-usePickingSocket()
-useArrivalSocket()
-
-const isConnected = ref(false)
-const width = ref(window.innerWidth - CHANNEL_NAME_WIDTH)
-const endDate = ref(new Date())
-const startDate = ref(subMinutes(endDate.value, 30))
-const interval = ref<number | null>(null)
-const firstTimeout = ref<number | null>(null)
-const maxChannels = ref(10)
-const filterConfig = ref<undefined | { low: number; high: number }>()
-const stationStatus = ref<'ENABLED' | 'DISABLED'>('ENABLED')
-const show = ref(true)
-const lastScrollY = ref(0)
-const heightPerItem = ref(70)
-const channelLimit = ref(50)
-const traceViewContainer = ref<HTMLDivElement | null>(null)
-const xScale = ref(d3.scaleUtc().domain([startDate.value.getTime(), endDate.value.getTime()]).range([0, width.value]))
-
 const router = useRouter()
-const { query: routeQuery } = useRoute()
-const { data, isLoading } = useGetStationList()
+const route = useRoute()
+const { data, isLoading, isError } = useGetStationList()
 const { data: profile, refetch: refetchProfile, isLoading: isProfileLoading } = useGetProfile()
-const { mutateAsync: updateStationStatus } = useUpdateStationStatus()
+const { mutateAsync: updateStationStatus, isPending: saving } = useUpdateStationStatus()
+const canWrite = computed(() => hasRole(profile.value?.role, WRITE_ROLES))
+const refreshing = ref(false)
 const [isSettingOpen, toggleSettingOpen] = useToggle()
-const page = ref(Number(routeQuery['page'] ?? '1'))
+const maxChannels = ref(10)
+const filterConfig = ref<{ low: number; high: number }>()
+const stationStatus = ref<'ENABLED' | 'DISABLED'>('ENABLED')
+const limit = 50
+// Superadmins can browse the entire catalog in settings. Trace only follows the organization's live channels.
+const { byId, unavailable, isPending: loadingStations } = useStationHealth()
+const monitored = ref<Set<string>>(new Set())
+watch(
+  byId,
+  (ids) => {
+    if (unavailable.value || loadingStations.value) return
+    if (monitored.value.size !== ids.size || [...ids.keys()].some((id) => !monitored.value.has(id))) {
+      monitored.value = new Set(ids.keys())
+    }
+  },
+  { immediate: true }
+)
 
-const stations = computed(() => data?.value?.data ?? [])
-const disabledStationIds = computed(() => profile.value?.disable_stations ?? [])
-const userStations = computed(() => {
-  if (!profile.value) return []
-  const isSuperadmin = profile.value.role === 'superadmin'
-  return stations.value.filter((station) => {
-    const hasFiltededChannel = TRACEVIEW_FILTERED_CHANNEL.some((filteredChannel) =>
-      station.channel.includes(filteredChannel)
-    )
-    const isAllowed = isSuperadmin || profile.value.stations.includes(station._id)
-    return hasFiltededChannel && isAllowed
-  })
+const query = ref(String(route.query.stasiun ?? ''))
+const terms = computed(() =>
+  String(route.query.stasiun ?? '')
+    .trim()
+    .toUpperCase()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+)
+watch(
+  () => route.query.stasiun,
+  (q) => {
+    query.value = String(q ?? '')
+  }
+)
+watchDebounced(
+  query,
+  (q) => {
+    if (q === String(route.query.stasiun ?? '')) return
+    router.replace({ query: { ...route.query, stasiun: q || undefined, page: undefined } })
+  },
+  { debounce: 250 }
+)
+const page = computed(() => Math.min(totalPage.value || 1, Math.max(1, Math.floor(Number(route.query.page) || 1))))
+const stations = computed(() => {
+  const user = profile.value
+  if (!user) return []
+  return (data.value?.data ?? []).filter(
+    (station) =>
+      (user.role === 'superadmin' ? monitored.value.has(station._id) : user.stations?.includes(station._id)) &&
+      (!terms.value.length ||
+        terms.value.some(
+          (q) =>
+            station.code.toUpperCase().startsWith(q) || `${station.network}.${station.code}`.toUpperCase().startsWith(q)
+        )) &&
+      getChannelByOrder(station, TRACEVIEW_FILTERED_CHANNEL)
+  )
 })
-
-const enabledStations = computed(() =>
-  userStations.value.filter((station) => !disabledStationIds.value.includes(station._id))
-)
-
-const disabledStations = computed(() =>
-  userStations.value.filter((station) => disabledStationIds.value.includes(station._id))
-)
-
+const disabled = computed(() => new Set(profile.value?.disable_stations ?? []))
+const enabledStations = computed(() => stations.value.filter((s) => !disabled.value.has(s._id)))
+const disabledStations = computed(() => stations.value.filter((s) => disabled.value.has(s._id)))
 const selectedStations = computed(() =>
-  stationStatus.value === 'ENABLED' ? [...enabledStations.value] : disabledStations.value
+  stationStatus.value === 'ENABLED' ? enabledStations.value : disabledStations.value
+)
+const totalPage = computed(() => Math.ceil(selectedStations.value.length / limit))
+const channels = computed(() =>
+  selectedStations.value.slice((page.value - 1) * limit, page.value * limit).map((station) => ({
+    channelName: getChannelFullName(station, getChannelByOrder(station, TRACEVIEW_FILTERED_CHANNEL)!),
+    stationId: station._id
+  }))
 )
 
-const slicedStations = computed(() =>
-  selectedStations.value.slice((page.value - 1) * channelLimit.value, page.value * channelLimit.value)
+const now = useNow({ interval: 1000 })
+const minutes = computed({
+  get: () => ([1, 5, 10, 30].includes(Number(route.query.menit)) ? Number(route.query.menit) : 10),
+  set: (value: number) => {
+    router.replace({ query: { ...route.query, menit: value } })
+  }
+})
+const end = computed(() => now.value.getTime())
+const start = computed(() => end.value - minutes.value * 60_000)
+const container = ref<HTMLElement>()
+const { width: available, height } = useElementSize(container)
+const labelWidth = computed(() => (available.value < 640 ? 132 : 202))
+const width = computed(() => Math.max(1, available.value - labelWidth.value))
+const rowHeight = computed(() =>
+  Math.max(
+    78,
+    Math.min(210, Math.floor(height.value / Math.max(1, Math.min(maxChannels.value, channels.value.length))))
+  )
+)
+const xScale = computed(() => d3.scaleUtc().domain([start.value, end.value]).range([0, width.value]))
+const ticks = computed(() => {
+  if (width.value < 380) {
+    // At phone widths a rounded UTC tick interval can leave the axis with one label.
+    return [0.16, 0.5, 0.84].map((part) => ({
+      x: width.value * part,
+      time: new Date(start.value + part * (end.value - start.value)).toISOString().slice(11, 19)
+    }))
+  }
+  return xScale.value
+    .ticks(Math.max(2, Math.floor(width.value / 100)))
+    .map((t) => ({ x: xScale.value(t), time: t.toISOString().slice(11, 19) }))
+    .filter(({ x }) => x >= 32 && x < width.value - 32)
+})
+const samples = reactive<Record<string, number>>({})
+const connected = ref(false)
+const fresh = computed(
+  () => channels.value.filter(({ stationId }) => end.value - samples[stationId] <= SAMPLE_FRESH_MS).length
 )
 
-const totalPage = computed(() => Math.ceil(selectedStations.value.length / channelLimit.value))
+const socket = createWaveformSocket({ transports: ['websocket'], reconnectionDelayMax: 2000 })
+const { isConnecting: waitingForPicks } = usePickingSocket()
+const { isConnecting: waitingForArrivals } = useArrivalSocket()
 
 socket.on('connect_error', () => {
-  isConnected.value = false
+  connected.value = false
 })
-
-socket.on('disconnect', (reason) => {
-  console.error('socket disconnected!', { reason })
+socket.on('disconnect', () => {
+  connected.value = false
 })
-
 socket.on('connect', () => {
-  isConnected.value = true
-  console.log('koneksi socket trace-view tersambung!')
+  connected.value = true
 })
+onUnmounted(() => socket.disconnect())
 
-const updateToRedraw = () => {
-  const newEndDate = new Date()
-  const newStartDate = subMinutes(newEndDate, 30)
-  xScale.value = d3.scaleUtc().domain([newStartDate.getTime(), newEndDate.getTime()]).range([0, width.value])
-  endDate.value = newEndDate
-  startDate.value = newStartDate
+function setPage(value: number) {
+  router.replace({ path: '/trace-view', query: { ...route.query, page: value > 1 ? value : undefined } })
 }
-
-const startInterval = () => {
-  interval.value = setInterval(() => {
-    updateToRedraw()
-  }, 4000)
-}
-
-const onVisibilityChange = () => {
-  if (document.hidden && interval.value) {
-    clearInterval(interval.value)
-    interval.value = null
-  } else if (!document.hidden && !interval.value) {
-    startInterval()
-  }
-}
-
-const onResize = () => {
-  const newWidth = window.innerWidth - CHANNEL_NAME_WIDTH
-
-  width.value = newWidth
-  xScale.value = d3
-    .scaleUtc()
-    .domain([startDate.value.getTime(), addMinutes(endDate.value, 30).getTime()])
-    .range([0, newWidth])
-}
-
-onMounted(() => {
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  window.addEventListener('resize', onResize)
-  startInterval()
-
-  firstTimeout.value = setTimeout(() => {
-    updateToRedraw()
-  }, 2_000)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  window.removeEventListener('resize', onResize)
-  if (interval.value) {
-    clearInterval(interval.value)
-    interval.value = null
-  }
-  if (firstTimeout.value) {
-    clearTimeout(firstTimeout.value)
-    firstTimeout.value = null
-  }
-  socket.disconnect()
-})
-
-const getChannel = (station: Station) => {
-  const selectedChannel = getChannelByOrder(station, TRACEVIEW_FILTERED_CHANNEL)
-
-  return {
-    channelName: getChannelFullName(station, selectedChannel!),
-    stationId: station._id
-  }
-}
-
-const changeStationStatus = (status: typeof stationStatus.value) => {
-  page.value = 1
+function changeStationStatus(status: typeof stationStatus.value) {
+  setPage(1)
   stationStatus.value = status
-  lastScrollY.value = 0
 }
 
-const toggleStation = (station: Station, enabled: boolean) => {
-  const container = document.querySelector('#trace-view-container')
-  if (container) {
-    lastScrollY.value = container.scrollTop
-  }
-
-  updateStationStatus(
-    {
-      stationId: station._id,
-      enabled
-    },
-    {
-      onSuccess() {
-        refetchProfile()
-      }
-    }
-  )
-}
-
-const navigateToStationView = () => {
-  router.push('/station-view')
-}
-
-watch([maxChannels], ([newMaxChannels]) => {
-  let rowHeight = WRAPPER_HEIGHT / newMaxChannels
-  if (rowHeight < MIN_ROW_HEIGHT) {
-    toast.info(
-      `Sorry, the screen is too small to display all ${newMaxChannels} channels in one screen. The system will adjust the height automatically.`
-    )
-    rowHeight = MIN_ROW_HEIGHT
-  }
-  heightPerItem.value = rowHeight
+watch([page, stationStatus, terms], () => {
+  if (container.value) container.value.scrollTop = 0
 })
 
-const nextPage = () => {
-  router.replace(`/trace-view?page=${page.value + 1}`)
-  page.value += 1
-}
-
-const prevPage = () => {
-  router.replace(`/trace-view?page=${page.value - 1}`)
-  page.value -= 1
+async function toggleStation(stationId: Station['_id']) {
+  if (!canWrite.value || saving.value || refreshing.value) return
+  try {
+    await updateStationStatus({ stationId, enabled: stationStatus.value !== 'ENABLED' })
+    refreshing.value = true
+    await refetchProfile({ throwOnError: true })
+  } catch {
+    toast.error(
+      refreshing.value ? 'Status tersimpan. Muat ulang untuk melihat perubahan.' : 'Gagal mengubah status stasiun'
+    )
+  } finally {
+    refreshing.value = false
+  }
 }
 </script>
 
 <template>
-  <FullScreenLoading v-if="isLoading || isProfileLoading || !isConnected" />
-  <div v-else class="relative flex h-full flex-col overflow-hidden bg-base-100">
+  <FullScreenLoading v-if="isLoading || isProfileLoading || (profile?.role === 'superadmin' && loadingStations)" />
+  <div
+    v-else
+    class="relative flex h-full flex-col overflow-hidden bg-base-100"
+    :style="{ '--trace-label-width': labelWidth + 'px' }">
     <TraceViewNavigation
       :status="stationStatus"
       :total-enabled="enabledStations.length"
       :total-disabled="disabledStations.length"
       :page="page"
       :total-page="totalPage"
-      :limit="channelLimit"
+      :connected="connected"
+      :fresh="fresh"
+      :visible="channels.length"
       :filter-config="filterConfig"
       :is-settings-open="isSettingOpen"
       @change-status="changeStationStatus"
-      @change-limit="(newLimit) => (channelLimit = newLimit)"
-      @next-page="nextPage"
-      @prev-page="prevPage"
-      @open-map="navigateToStationView"
+      @next-page="setPage(page + 1)"
+      @prev-page="setPage(page - 1)"
+      @open-map="router.push('/station-view')"
       @open-settings="toggleSettingOpen()" />
-    <div class="h-full w-full flex-1 overflow-y-auto">
-      <div class="flex">
-        <div v-if="show" id="trace-view-container" ref="traceViewContainer" class="h-full flex-1 overflow-x-hidden">
-          <StationWaveItem
-            v-for="station in slicedStations"
-            :key="station._id"
-            :enabled="stationStatus === 'ENABLED'"
-            :socket="socket"
-            :channel="getChannel(station)"
-            :height="heightPerItem"
-            :width="width"
-            :start-time="startDate.getTime()"
-            :end-time="endDate.getTime()"
-            :show-toggle="true"
-            :x-scale="xScale"
-            :filter-config="filterConfig"
-            @toggle="toggleStation(station, stationStatus !== 'ENABLED')" />
-          <EmptyState
-            v-if="!slicedStations.length"
-            class="py-24"
-            icon="wi-earthquake"
-            :title="stationStatus === 'ENABLED' ? 'Belum ada kanal aktif' : 'Tidak ada kanal nonaktif'"
-            :description="
-              stationStatus === 'ENABLED'
-                ? 'Tambahkan stasiun di Pengaturan → Stasiun, atau aktifkan kanal dari tab Nonaktif.'
-                : 'Semua kanal sedang aktif dan ditampilkan di tab Aktif.'
-            " />
+
+    <div
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 bg-base-200/40 px-3 py-1.5 text-xs text-base-content/75 sm:px-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-mono font-semibold tabular-nums text-base-content"
+          >{{ now.toISOString().slice(11, 19) }} UTC</span
+        >
+        <span class="hidden text-base-content/50 sm:inline">Skala per kanal</span>
+        <span v-if="waitingForPicks || waitingForArrivals" class="text-warning">Menghubungkan penanda…</span>
+        <template v-else>
+          <span class="inline-flex items-center gap-1"
+            ><i class="h-3 border-l-2" style="border-color: var(--pick-generic)" /> P awal</span
+          >
+          <span class="inline-flex items-center gap-1"
+            ><i class="h-3 border-l-2" style="border-color: var(--pick-p)" /> P</span
+          >
+          <span class="inline-flex items-center gap-1"
+            ><i class="h-3 border-l-2" style="border-color: var(--pick-s)" /> S</span
+          >
+        </template>
+      </div>
+      <div class="flex items-center gap-2 max-sm:w-full">
+        <input
+          v-model="query"
+          type="search"
+          maxlength="180"
+          autocomplete="off"
+          aria-label="Filter kode stasiun"
+          placeholder="Cari kode, mis. DRS,KDU"
+          title="Pisahkan kode stasiun dengan koma"
+          class="input input-bordered input-xs w-52 font-mono max-sm:min-w-0 max-sm:flex-1" />
+        <span class="max-sm:hidden">Rentang</span>
+        <div class="app-segmented" role="group" aria-label="Rentang trace">
+          <button
+            v-for="duration in [1, 5, 10, 30]"
+            :key="duration"
+            class="app-segment !px-2 !py-0.5 !text-xs max-sm:!px-1.5"
+            :class="{ 'app-segment-active': minutes === duration }"
+            :aria-pressed="minutes === duration"
+            @click="minutes = duration">
+            {{ duration }} mnt
+          </button>
         </div>
       </div>
     </div>
 
-    <div class="relative w-full overflow-hidden border-t border-base-300">
-      <div :style="{ transform: `translateX(${CHANNEL_NAME_WIDTH}px)` }">
-        <TimestampAxis :width="width" :start-time="startDate.getTime()" :end-time="endDate.getTime()" />
+    <div id="trace-view-container" ref="container" class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+      <StationWaveItem
+        v-for="channel in channels"
+        :key="channel.stationId + channel.channelName"
+        :enabled="stationStatus === 'ENABLED'"
+        :socket="socket"
+        :channel="channel"
+        :height="rowHeight"
+        :width="width"
+        :start-time="start"
+        :end-time="end"
+        show-toggle
+        :read-only="!canWrite || saving || refreshing"
+        :x-scale="xScale"
+        :filter-config="filterConfig"
+        @sample="samples[channel.stationId] = $event"
+        @toggle="toggleStation(channel.stationId)" />
+      <EmptyState
+        v-if="!channels.length"
+        class="py-24"
+        icon="wi-earthquake"
+        :title="
+          isError || unavailable
+            ? 'Daftar stasiun tidak tersedia'
+            : terms.length
+              ? 'Tidak ada kanal yang cocok'
+              : stationStatus === 'ENABLED'
+                ? 'Belum ada kanal aktif'
+                : 'Tidak ada kanal nonaktif'
+        "
+        :description="
+          isError || unavailable
+            ? 'Periksa koneksi lalu muat ulang halaman.'
+            : terms.length
+              ? 'Periksa kode stasiun atau hapus filter untuk menampilkan semua kanal.'
+              : stationStatus === 'ENABLED'
+                ? 'Tambahkan stasiun di Pengaturan → Stasiun, atau aktifkan kanal dari tab Nonaktif.'
+                : 'Semua kanal sedang aktif dan ditampilkan di tab Aktif.'
+        " />
+    </div>
+    <div
+      v-if="channels.length"
+      class="flex h-8 shrink-0 items-center border-t border-base-300 bg-base-200/40 text-[11px] text-base-content/65">
+      <div class="px-3 sm:px-4" style="width: var(--trace-label-width)">Waktu sampel (UTC)</div>
+      <div class="relative h-full flex-1 font-mono tabular-nums">
+        <span
+          v-for="tick in ticks"
+          :key="tick.time"
+          class="absolute top-2 -translate-x-1/2"
+          :style="{ left: tick.x + 'px' }"
+          >{{ tick.time }}</span
+        >
       </div>
     </div>
 
@@ -284,7 +311,7 @@ const prevPage = () => {
       :max-channels="maxChannels"
       :filter-config="filterConfig"
       @close="toggleSettingOpen()"
-      @change-filter-config="(newValue) => (filterConfig = newValue)"
-      @change-max-channels="(newValue) => (maxChannels = newValue)" />
+      @change-filter-config="filterConfig = $event"
+      @change-max-channels="maxChannels = $event" />
   </div>
 </template>

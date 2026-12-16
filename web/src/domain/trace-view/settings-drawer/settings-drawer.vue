@@ -2,22 +2,11 @@
 import { SidePanel } from '@src/components/side-panel'
 
 const NO_CHANNEL_OPTIONS = [5, 10, 15, 20, 30, 40, 50]
+// Live Trace is resampled to 5 Hz. Keep the passband below Nyquist (2.5 Hz).
 const FILTER_CONFIG_OPTIONS = [
   {
     low: 0.7,
     high: 2
-  },
-  {
-    low: 1,
-    high: 3
-  },
-  {
-    low: 2,
-    high: 4
-  },
-  {
-    low: 4,
-    high: 8
   }
 ]
 

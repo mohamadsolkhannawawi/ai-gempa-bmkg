@@ -1,352 +1,256 @@
 <script setup lang="ts">
-import useHistoryPickList from '@src/hooks/use-history-pick-list'
-import { PhaseType, StationWaveForm } from '@src/types/waveform'
-import { bandpassFilter } from '@src/utils/filter'
+import useHistoryPickList, { markerTime } from '@src/hooks/use-history-pick-list'
+import type { StationWaveForm } from '@src/types/waveform'
+import { createBandpassFilter } from '@src/utils/filter'
 import { themeColor } from '@src/utils/theme-colors'
-import * as d3 from 'd3'
-import { addSeconds, subSeconds } from 'date-fns'
-import { Socket } from 'socket.io-client'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import type * as d3 from 'd3'
+import type { Socket } from 'socket.io-client'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 
-import { getStartIndex } from './utils'
-
-interface FilterConfig {
-  low: number
-  high: number
-}
+import { mergePackets, SAMPLE_FRESH_MS, SAMPLE_OFFLINE_MS } from './utils'
 
 const props = defineProps<{
-  channel: {
-    channelName: string
-    stationId: string
-  }
+  channel: { channelName: string; stationId: string }
   startTime: number
   endTime: number
   height: number
   width: number
   socket: Socket
   xScale: d3.ScaleTime<number, number, never>
-  filterConfig?: FilterConfig
+  filterConfig?: { low: number; high: number }
   showToggle?: boolean
+  readOnly?: boolean
   enabled?: boolean
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'toggle'): void
+  (e: 'sample', end: number): void
 }>()
 
-const { channel, socket, startTime } = props
-const waveforms = ref<StationWaveForm[]>([])
-const canvas = ref<HTMLCanvasElement | null>(null)
-const lastReceiveTime = ref<number | null>(null)
-const lastReceiveInterval = ref<number | null>(null)
-
+const { channel, socket } = props
 const { channelName } = channel
-const [network, code] = channelName.split('.')
-const eventName = `data-${channelName}`
-
-useHistoryPickList(channel.stationId, `${network}.${code}`)
-
-const updateInfo = (max: number | null, avg: number | null) => {
-  const stationInfo = document.querySelector(`#station-info-${channel.channelName.replace(/\./g, '-')}`)
-  if (!stationInfo) return
-
-  const maxInfo = stationInfo.querySelector('.info-max')
-  if (maxInfo && max) {
-    maxInfo.textContent = parseFloat(max.toFixed(3)).toString()
-  }
-
-  const avgInfo = stationInfo.querySelector('.info-avg')
-  if (avgInfo && avg) {
-    avgInfo.textContent = parseFloat(avg.toFixed(3)).toString()
-  }
-}
-
-const drawPick = (
-  bufferCtx: CanvasRenderingContext2D,
-  xScale: d3.ScaleTime<number, number, never>,
-  position: Date,
-  phaseType: PhaseType,
-  newHeight: number,
-  from?: 'ARRIVAL' | 'PICK'
-) => {
-  const x = xScale(position)
-
-  const getColor = () => {
-    if (phaseType === 'S') return '#38BDF8'
-    return from === 'PICK' ? '#22c55e' : '#DF2C2C'
-  }
-
-  const color = getColor()
-
-  bufferCtx.beginPath()
-  bufferCtx.moveTo(x, 0)
-  bufferCtx.lineWidth = 2
-  bufferCtx.lineTo(x, newHeight)
-  bufferCtx.strokeStyle = color
-  bufferCtx.stroke()
-
-  bufferCtx.beginPath()
-  bufferCtx.font = 'bold 13px Arial'
-  bufferCtx.fillStyle = color
-  bufferCtx.fillText(phaseType, x + 2, 14)
-}
-
-const drawAllPicks = (
-  bufferContext: CanvasRenderingContext2D,
-  xScale: d3.ScaleTime<number, number, never>,
-  newHeight: number
-) => {
-  const picks = window.socketData?.[`${network}.${code}`]?.picks
-  if (!picks) return
-  Object.values(picks)?.forEach((pick) => {
-    let timestamp = pick.timestamp
-    if (!timestamp.includes('Z')) {
-      timestamp = `${timestamp}Z`
+const stationKey = channelName.split('.').slice(0, 2).join('.')
+const { refetch, isError } = useHistoryPickList(channel.stationId, stationKey)
+const packets = shallowRef<StationWaveForm[]>([])
+const canvas = ref<HTMLCanvasElement>()
+const connected = ref(socket.connected)
+const loaded = ref(false)
+const metrics = ref<{ max: string; mean: string }>()
+const latest = computed(() => packets.value.reduce((time, packet) => Math.max(time, Date.parse(packet.endtime)), 0))
+const age = computed(() => Math.max(0, props.endTime - latest.value))
+const label = computed(() => {
+  if (!connected.value) return 'Terputus'
+  if (!loaded.value) return 'Menunggu'
+  if (!latest.value || age.value > SAMPLE_OFFLINE_MS) return 'Offline'
+  if (age.value > SAMPLE_FRESH_MS) return 'Terlambat'
+  return 'Online'
+})
+const timeText = computed(() => (latest.value ? new Date(latest.value).toISOString().slice(11, 19) : '—'))
+const delay = computed(() =>
+  age.value < 60_000 ? Math.floor(age.value / 1000) + ' dtk' : Math.floor(age.value / 60_000) + ' mnt'
+)
+const statusTitle = computed(() =>
+  latest.value
+    ? `${label.value} · Akhir sampel ${new Date(latest.value).toISOString()} · Jeda ${delay.value}`
+    : label.value
+)
+const segments = computed(() => {
+  let process: ReturnType<typeof createBandpassFilter> | undefined
+  let lastEnd = -Infinity
+  let lastRate = 0
+  return packets.value.map((packet) => {
+    const { waveform, sampling_rate: rate } = packet
+    const filter = props.filterConfig
+    const start = Date.parse(packet.starttime)
+    const delta = packet.delta * 1000
+    if (rate !== lastRate || start <= lastEnd || start - lastEnd > 2 * delta) {
+      process = filter && filter.high < rate / 2 ? createBandpassFilter(rate, filter.low, filter.high) : undefined
     }
-    drawPick(bufferContext, xScale, new Date(timestamp), 'P', newHeight, 'PICK')
+    lastEnd = Date.parse(packet.endtime)
+    lastRate = rate
+    return { samples: process ? process(waveform) : waveform, start, delta }
   })
+})
+
+watch(latest, (end) => emit('sample', end))
+
+const onSnapshot = (data: StationWaveForm[]) => {
+  loaded.value = true
+  packets.value = mergePackets(packets.value, data, Date.now())
 }
 
-const drawAllArrivals = (
-  bufferContext: CanvasRenderingContext2D,
-  xScale: d3.ScaleTime<number, number, never>,
-  newHeight: number
-) => {
-  const arrivals = window.socketData?.[`${network}.${code}`]?.arrivals
-  if (!arrivals) return
-
-  const allArrivals = Object.values(arrivals).flat()
-
-  allArrivals.forEach((arrival) => {
-    let timestamp = arrival.timestamp
-    if (!timestamp.includes('Z')) {
-      timestamp = `${timestamp}Z`
-    }
-    drawPick(bufferContext, xScale, new Date(timestamp), arrival.phase_type, newHeight)
-  })
+const onDelta = (data: StationWaveForm[]) => {
+  packets.value = mergePackets(packets.value, data, Date.now())
 }
 
-const createLine = (props: {
-  data: StationWaveForm[]
-  canvasCtx: CanvasRenderingContext2D
-  newStartTime: number
-  newEndTime: number
-  newWidth: number
-  newHeight: number
-  newXScale: d3.ScaleTime<number, number, never>
-  newFilterConfig?: FilterConfig
-}) => {
-  const { data, canvasCtx, newStartTime, newWidth, newHeight, newXScale, newFilterConfig } = props
-
-  const { min, max } = data.reduce(
-    (curr, waveform) => {
-      const startIndex = getStartIndex(waveform, startTime)
-      const waveformValues = waveform.waveform.slice(startIndex)
-      return {
-        min: Math.min(curr.min, ...waveformValues),
-        max: Math.max(curr.max, ...waveformValues)
-      }
-    },
-    {
-      min: Infinity,
-      max: -Infinity
-    }
-  )
-  const yScale = d3.scaleLinear().domain([min, max]).range([newHeight, 0])
-
-  const buffer = document.createElement('canvas')
-  buffer.width = newWidth
-  buffer.height = newHeight
-  const bufferCtx = buffer.getContext('2d')!
-  bufferCtx.clearRect(0, 0, newWidth, newHeight)
-  bufferCtx.beginPath()
-
-  let firstIndex = true
-  let total = 0
-  let length = 0
-
-  data.forEach((d) => {
-    const { starttime: start_time, delta, waveform: wv, sampling_rate } = d
-    const startIndex = getStartIndex(d, newStartTime)
-    const filteredWaveform = newFilterConfig
-      ? bandpassFilter(wv, sampling_rate, newFilterConfig.low, newFilterConfig.high)
-      : wv
-
-    for (let index = startIndex; index < wv.length; index++) {
-      const w = filteredWaveform[index]
-      const time = addSeconds(new Date(start_time), delta * index).getTime()
-
-      const x = newXScale(time)
-      const y = yScale(w)
-
-      if (firstIndex) {
-        bufferCtx.moveTo(x, y)
-        firstIndex = false
-      } else {
-        bufferCtx.lineTo(x, y)
-      }
-
-      total += w
-    }
-
-    length += wv.length - startIndex + 1
-  })
-
-  updateInfo(max, total / length)
-
-  bufferCtx.strokeStyle = themeColor('--wave-stroke', '#75ecb8')
-  bufferCtx.stroke()
-  drawAllArrivals(bufferCtx, newXScale, newHeight)
-  drawAllPicks(bufferCtx, newXScale, newHeight)
-  canvasCtx.clearRect(0, 0, newWidth, newHeight)
-  canvasCtx.drawImage(buffer, 0, 0)
-  buffer.remove()
-}
-
-const drawChart = (
-  data: StationWaveForm[],
-  newStartTime: number,
-  newEndTime: number,
-  newWidth: number,
-  newHeight: number,
-  newXScale: d3.ScaleTime<number, number, never>,
-  newFilterConfig?: FilterConfig
-) => {
-  if (!canvas.value) return
-
-  const canvasContext = d3
-    .select(canvas.value)
-    .attr('width', newWidth)
-    .attr('height', newHeight)
-    .node()!
-    .getContext('2d')!
-
-  if (!data.length) {
-    const buffer = document.createElement('canvas')
-    buffer.width = newWidth
-    buffer.height = newHeight
-    const bufferCtx = buffer.getContext('2d')!
-    bufferCtx.clearRect(0, 0, newWidth, newHeight)
-    bufferCtx.beginPath()
-
-    canvasContext.clearRect(0, 0, newWidth, newHeight)
-    canvasContext.drawImage(buffer, 0, 0)
-
-    buffer.remove()
-    return
-  }
-
-  requestAnimationFrame(() =>
-    createLine({
-      data,
-      newStartTime,
-      newEndTime,
-      newWidth,
-      newHeight,
-      canvasCtx: canvasContext,
-      newXScale,
-      newFilterConfig
-    })
-  )
-}
-
-const onEventReceived = (event: StationWaveForm[]) => {
-  lastReceiveTime.value = Date.now()
-
-  if (event.length === 0) {
-    waveforms.value = []
-    return
-  }
-
-  const newWaveforms: StationWaveForm[] = []
-  let endTime = 0
-
-  for (const w of event) {
-    if (new Date(w.starttime).getTime() <= endTime) continue
-    endTime = new Date(w.endtime).getTime()
-    newWaveforms.push(w)
-  }
-
-  waveforms.value = newWaveforms
-}
-
-const reEmitWaveform = () => {
-  socket.off(eventName, onEventReceived)
+const subscribe = () => {
+  connected.value = true
   socket.emit('waveform', channelName)
-  socket.on(eventName, onEventReceived)
+}
+const onReconnect = () => {
+  subscribe()
+  if (loaded.value) void refetch({ cancelRefetch: false })
+}
+const onDisconnect = () => {
+  connected.value = false
 }
 
 onMounted(() => {
-  socket.emit('waveform', channelName)
-  socket.on(eventName, onEventReceived)
-
-  lastReceiveInterval.value = setInterval(() => {
-    if (!lastReceiveTime.value) {
-      reEmitWaveform()
-    } else if (subSeconds(new Date(), 15).getTime() > lastReceiveTime.value) {
-      reEmitWaveform()
-    }
-  }, 15_000)
+  socket.on(`data-${channelName}`, onSnapshot)
+  socket.on(`delta-${channelName}`, onDelta)
+  socket.on('connect', onReconnect)
+  socket.on('disconnect', onDisconnect)
+  if (socket.connected) subscribe()
 })
 
 onUnmounted(() => {
-  socket.off(eventName, onEventReceived)
-  if (lastReceiveInterval.value) {
-    clearInterval(lastReceiveInterval.value)
-  }
+  socket.off(`data-${channelName}`, onSnapshot)
+  socket.off(`delta-${channelName}`, onDelta)
+  socket.off('connect', onReconnect)
+  socket.off('disconnect', onDisconnect)
+  if (socket.connected) socket.emit('unwatch_waveform', channelName)
 })
 
-watch(
-  [
-    () => props.startTime,
-    () => props.endTime,
-    waveforms,
-    () => props.width,
-    () => props.height,
-    () => props.xScale,
-    () => props.filterConfig
-  ],
-  ([newStartTime, newEndTime, newWaveforms, newWidth, newHeight, newXScale, newFilterConfig], [oldStartTime]) => {
-    if (newStartTime !== oldStartTime) {
-      drawChart(newWaveforms, newStartTime, newEndTime, newWidth, newHeight, newXScale, newFilterConfig)
+function draw() {
+  const { width, height, startTime, endTime, xScale } = props
+  if (!canvas.value || width < 1 || height < 1) return
+  const ctx = canvas.value.getContext('2d')
+  if (!ctx) return
+  const ratio = Math.min(window.devicePixelRatio || 1, 2)
+  const pixelWidth = Math.round(width * ratio)
+  const pixelHeight = Math.round(height * ratio)
+  if (canvas.value.width !== pixelWidth) canvas.value.width = pixelWidth
+  if (canvas.value.height !== pixelHeight) canvas.value.height = pixelHeight
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+  ctx.strokeStyle = themeColor('--wave-grid', 'transparent')
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  for (const tick of xScale.ticks(Math.max(2, Math.floor(width / 100)))) {
+    const x = Math.round(xScale(tick)) + 0.5
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, height)
+  }
+  ctx.moveTo(0, height / 2)
+  ctx.lineTo(width, height / 2)
+  ctx.stroke()
+
+  // Clip using the current time range, not the range when the component first mounted.
+  const visible = []
+  let max = -Infinity
+  let min = Infinity
+  let sum = 0
+  let count = 0
+  let previous = -Infinity
+  for (const { start, delta, samples } of segments.value) {
+    const first = Math.max(0, Math.ceil((startTime - start) / delta), Math.floor((previous - start) / delta) + 1)
+    const last = Math.min(samples.length - 1, Math.floor((endTime - start) / delta))
+    if (first > last) continue
+    const gap = start + first * delta - previous > delta * 2
+    visible.push({ start, delta, samples, first, last, gap })
+    for (let i = first; i <= last; i++) {
+      const value = samples[i]
+      max = Math.max(max, value)
+      min = Math.min(min, value)
+      sum += value
+      count++
     }
-  },
-  { immediate: true }
-)
+    previous = start + last * delta
+  }
+
+  if (!count || !Number.isFinite(sum)) {
+    metrics.value = undefined
+    return
+  }
+  metrics.value = { max: String(+max.toFixed(1)), mean: String(+(sum / count).toFixed(1)) }
+  const gain = (height - 20) / (max - min || 1)
+  const middle = (min + max) / 2
+  const pxPerMs = width / (endTime - startTime)
+  ctx.strokeStyle = themeColor('--wave-stroke', 'teal')
+  ctx.beginPath()
+  for (const { start, delta, samples, first, last, gap } of visible) {
+    for (let i = first; i <= last; i++) {
+      const x = (start + delta * i - startTime) * pxPerMs
+      const y = height / 2 - (samples[i] - middle) * gain
+      if (i === first && gap) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+  }
+  ctx.stroke()
+
+  const markers = window.socketData[stationKey]
+  if (!markers) return
+  const marker = (timestamp: string, name: string, color: '--pick-p' | '--pick-s' | '--pick-generic') => {
+    const time = markerTime(timestamp)
+    if (!(time >= startTime && time <= endTime)) return
+    const x = xScale(time)
+    ctx.strokeStyle = ctx.fillStyle = themeColor(color, 'currentColor')
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    ctx.lineTo(x, height)
+    ctx.stroke()
+    ctx.font = 'bold 11px monospace'
+    ctx.fillText(name, x + 3, 12)
+  }
+  for (const pick of Object.values(markers.picks)) {
+    if (!markers.arrivals[pick._id]) marker(pick.timestamp, 'P?', '--pick-generic')
+  }
+  for (const arrival of Object.values(markers.arrivals).flat()) {
+    marker(arrival.timestamp, arrival.phase_type, arrival.phase_type === 'S' ? '--pick-s' : '--pick-p')
+  }
+}
+
+watch([canvas, segments, () => props.xScale, () => props.width, () => props.height, () => props.endTime], draw, {
+  flush: 'post'
+})
 </script>
 
 <template>
-  <div
-    class="flex items-center h-full w-full text-center relative"
-    :style="{ height: `${height}px`, width: `${width}px` }">
+  <div class="flex border-b border-base-300/70" :style="{ height: height + 'px' }">
     <div
       v-if="showToggle"
-      class="absolute left-2 top-1/2 z-10 flex -translate-y-1/2 items-center gap-2 rounded-lg border border-base-300 bg-base-100/90 px-2 py-1 text-xs text-base-content shadow-sm backdrop-blur">
-      <input
-        :checked="enabled"
-        type="checkbox"
-        class="toggle toggle-success toggle-xs"
-        :aria-label="enabled ? `Nonaktifkan ${channelName}` : `Aktifkan ${channelName}`"
-        @click="$emit('toggle')" />
-      <div class="font-mono font-semibold">{{ channelName }}</div>
-      <div :id="`station-info-${channelName.replace(/\./g, '-')}`" class="flex gap-2 text-xs tabular-nums text-base-content/60 max-sm:hidden">
-        <div>
-          <span>max: </span>
-          <span class="info-max">-</span>
-        </div>
-        <div>
-          <span>avg: </span>
-          <span class="info-avg">-</span>
-        </div>
+      class="flex shrink-0 flex-col justify-center gap-1 border-r border-base-300 bg-base-200/30 px-2 sm:px-4"
+      style="width: var(--trace-label-width)">
+      <div class="flex items-center justify-between gap-1">
+        <strong :title="channelName" class="truncate font-mono text-xs sm:text-sm">{{ channelName }}</strong>
+        <input
+          :checked="enabled"
+          :disabled="readOnly"
+          type="checkbox"
+          class="toggle toggle-success toggle-xs max-sm:scale-75"
+          :aria-label="enabled ? `Nonaktifkan ${channelName}` : `Aktifkan ${channelName}`"
+          @click.prevent="$emit('toggle')" />
+      </div>
+      <div
+        class="flex flex-wrap items-center gap-x-1.5 text-[11px] tabular-nums text-base-content/75"
+        :title="statusTitle">
+        <span
+          class="inline-flex items-center gap-1 font-medium"
+          :class="{
+            'text-success': label === 'Online',
+            'text-warning': label === 'Terlambat',
+            'text-error': label === 'Terputus'
+          }">
+          <span class="h-1.5 w-1.5 rounded-full bg-current" />{{ label }}
+        </span>
+        <span v-if="latest">{{ delay }}</span>
+      </div>
+      <div v-if="latest" class="text-[11px] tabular-nums text-base-content/70">{{ timeText }} UTC</div>
+      <div v-if="metrics && height >= 102" class="flex flex-wrap gap-x-2 text-[11px] tabular-nums text-base-content/60 max-sm:hidden">
+        <span>Maks {{ metrics.max }}</span><span>Rerata {{ metrics.mean }}</span>
       </div>
     </div>
-    <div class="flex-1 h-full flex flex-col items-center justify-center border-b border-b-base-content/10">
-      <div class="flex relative w-full h-full">
-        <div class="flex-1 w-full h-full">
-          <canvas ref="canvas" class="h-full" :style="{ width: `${width}px` }" />
-        </div>
+    <div class="relative min-w-0 flex-1 overflow-hidden">
+      <canvas ref="canvas" class="block h-full w-full" :aria-label="`${channelName} · ${statusTitle}`" />
+      <div v-if="!metrics" class="absolute inset-0 flex items-center justify-center text-xs text-base-content/60">
+        <span class="bg-base-100 px-2 text-center">{{
+          !connected ? 'Menghubungkan kembali…' : loaded ? 'Belum ada sampel dalam rentang ini' : 'Menunggu sampel…'
+        }}</span>
       </div>
+      <span v-if="isError" class="absolute right-1 top-0 bg-base-100 px-1 text-[11px] text-warning"
+        >Riwayat fase tidak tersedia</span
+      >
     </div>
   </div>
 </template>

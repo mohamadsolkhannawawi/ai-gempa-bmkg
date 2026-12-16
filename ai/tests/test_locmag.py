@@ -13,7 +13,7 @@ def fake_model(monkeypatch):
     def predict(arrays, tier=None):
         return np.array([[10.0 + a[5, 0] * 1000, 5.0, 12.0 + a[5, 0] * 100, 4.5 + a[5, 0] * 10, 8.0] for a in arrays])
     monkeypatch.setattr(locmag, "predict", predict)
-    locmag._stations.clear()
+    locmag.db.station.delete_many({})
     for i, code in enumerate(("AAA", "BBB", "CCC")):
         locmag.db.station.update_one({"network": "IA", "code": code},
                                      {"$set": {"latitude": -7.0 - i, "longitude": 110.0 + i}}, upsert=True)
@@ -41,6 +41,34 @@ def test_low_fixes_depth_and_skips_uncertainty():
 def test_medium_reports_station_magnitude_only():
     event = locmag.process_cluster_data(cluster(ctx(p_pick="medium", association="medium", locmag="medium")))
     assert "station_magnitude" in event and "erh_km" not in event and "depth_fixed" not in event
+
+
+def test_sandbox_locates_from_exact_owned_station_and_refreshes_coordinates():
+    run = ctx(lane="run", source="sandbox", run_id="run", p_pick="medium", association="medium", locmag="medium")
+    data = cluster(run, n=1)
+    pick = data["picks"][0]
+    pick["network"] = "GE"
+    station = {"network": "GE", "code": "AAA", "latitude": -2.0, "longitude": 140.0}
+    private = locmag.db.station.insert_one({**station, "owner_org_id": ObjectId()}).inserted_id
+    own = locmag.db.station.insert_one({**station, "owner_org_id": ObjectId(run["org_ids"][0]),
+                                       "latitude": -7.0, "longitude": 110.0}).inserted_id
+    shared = locmag.db.station.insert_one({**station, "owner_org_id": None}).inserted_id
+    for bad in (private, ObjectId(), "bad-id", locmag.db.station.find_one({"network": "IA"})["_id"]):
+        pick["station_id"] = str(bad)
+        assert locmag.process_cluster_data(data) is None
+    pick["station_id"] = str(own)
+    event = locmag.process_cluster_data(data)
+    assert event["longitude"] == pytest.approx(110 + 15 / locmag.DEGRE_CONVERSION)
+    locmag.db.station.update_one({"_id": own}, {"$set": {"longitude": 115.0}})
+    assert locmag.process_cluster_data(data)["longitude"] == pytest.approx(115 + 15 / locmag.DEGRE_CONVERSION)
+    pick["station_id"] = str(shared)
+    assert locmag.process_cluster_data(data)["longitude"] == pytest.approx(140 + 15 / locmag.DEGRE_CONVERSION)
+
+
+def test_legacy_cluster_cannot_use_another_organizations_station():
+    data = cluster(ctx(lane="old", source="sandbox", run_id="old", locmag="medium"), n=1)
+    locmag.db.station.update_one({"code": "AAA"}, {"$set": {"owner_org_id": ObjectId()}})
+    assert locmag.process_cluster_data(data) is None
 
 
 def test_high_uses_every_station_and_reports_spread():

@@ -9,6 +9,7 @@ import {
   createMagnitudeFeature,
   createSelectedEventStationFeatures
 } from '@src/utils/ol-map'
+import { getDisplayMagnitude } from '@src/utils/string'
 import { useMediaQuery, useToggle } from '@vueuse/core'
 import { endOfDay, startOfDay, subWeeks } from 'date-fns'
 import { Feature, Map, MapBrowserEvent } from 'ol'
@@ -51,22 +52,24 @@ const isDesktop = useMediaQuery('(min-width: 768px)')
 const isListOpen = ref(isDesktop.value)
 const isFetching = ref(false)
 
-const fetchEventList = (newParams: GetAllEventListQuery) => {
-  closeEventDetailDrawer()
+let requestId = 0
+const fetchEventList = (newParams: GetAllEventListQuery, refresh = false) => {
+  const current = ++requestId
+  if (!refresh) closeEventDetailDrawer()
   isFetching.value = true
   getAllEventListAPI(newParams)
     .then((response) => {
-      console.log('[EQView] events fetched:', response.data.length, 'total:', response.total)
+      if (current !== requestId) return
       data.value = response.data
       totalEvents.value = response.total
     })
-    .catch((err) => {
-      console.error('[EQView] Failed to fetch events:', err)
+    .catch(() => {
+      if (current !== requestId || refresh) return
       data.value = []
       totalEvents.value = 0
     })
     .finally(() => {
-      isFetching.value = false
+      if (current === requestId) isFetching.value = false
     })
 }
 
@@ -91,22 +94,13 @@ const closeEventDetailDrawer = () => {
 }
 
 const onNewEvent = () => {
-  const newStartDate = startOfDay(subWeeks(new Date(), 1))
-  const newEndDate = endOfDay(new Date())
-  const newPage = 1
-
-  dateRange.value = {
-    start: newStartDate,
-    end: newEndDate
+  // Keep the operator's date filter and any open event while a new one arrives.
+  const today = endOfDay(new Date())
+  if (dateRange.value.end < today && dateRange.value.end.getTime() >= Date.now() - 86400000) {
+    dateRange.value = { ...dateRange.value, end: today }
+    return
   }
-  page.value = newPage
-
-  fetchEventList({
-    ...params.value,
-    startDate: newStartDate.toISOString(),
-    endDate: newEndDate.toISOString(),
-    page: newPage
-  })
+  fetchEventList(params.value, true)
 }
 
 const onMapCreated = (createdMap: Map) => {
@@ -115,22 +109,24 @@ const onMapCreated = (createdMap: Map) => {
   createdMap.addLayer(eventLayer)
 }
 
-watch([map, eventList], ([newMap, newEventList], [, oldEventList]) => {
+let fitted = false
+watch([map, eventList], ([newMap, events]) => {
   if (!newMap) return
-
   eventSource.clear(true)
-
-  if (newEventList !== oldEventList) {
-    newEventList.forEach((event) => {
-      // Prefer Mw, fallback to first available magnitude
-      const magnitude = event.magnitudes.find((info) => info.type.toLowerCase() === 'mw')
-        ?? event.magnitudes[0]
-      if (magnitude) {
-        const feature = createMagnitudeFeature(event, magnitude)
-        feature.setProperties({ event })
-        eventSource.addFeature(feature)
-      }
+  for (const event of events) {
+    const magnitude = getDisplayMagnitude(event.magnitudes)
+    if (!magnitude || !Number.isFinite(event.latitude) || !Number.isFinite(event.longitude)) continue
+    const feature = createMagnitudeFeature(event, magnitude)
+    feature.setProperties({ event })
+    eventSource.addFeature(feature)
+  }
+  const extent = eventSource.getExtent()
+  if (!fitted && extent?.every(Number.isFinite)) {
+    newMap.getView().fit(extent, {
+      maxZoom: 7,
+      padding: isDesktop.value ? [64, 78, 156, isListOpen.value ? 415 : 56] : [64, 48, 64, 48]
     })
+    fitted = true
   }
 })
 
@@ -144,7 +140,8 @@ const animateToEvent = (event: EarthQuakeEvent) => {
 const renderSelectedEventStations = async (event: EarthQuakeEvent) => {
   if (!map.value) return
 
-  const eventDetail = await getEventDetailAPI(event._id)
+  const eventDetail = await getEventDetailAPI(event._id).catch(() => null)
+  if (!eventDetail || selectedEvent.value?._id !== event._id || !map.value) return
 
   const linesSource = new VectorSource({
     features: createEventStationLine(eventDetail)
@@ -171,7 +168,7 @@ const renderSelectedEventStations = async (event: EarthQuakeEvent) => {
 
 const selectEvent = (event: EarthQuakeEvent) => {
   closeEventDetailDrawer()
-  if (!isDesktop.value) isListOpen.value = false
+  if ((map.value?.getSize()?.[0] ?? 0) < 1060) isListOpen.value = false
 
   setTimeout(() => {
     selectedEvent.value = event

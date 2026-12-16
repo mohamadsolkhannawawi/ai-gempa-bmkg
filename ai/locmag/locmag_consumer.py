@@ -65,7 +65,6 @@ cluster_consumer = KafkaConsumer(CLUSTER_TOPIC,
                                  enable_auto_commit=True)
 scaler = load(SCALER_PATH)
 tf_models = {}  # path -> loaded keras model
-_stations = {}
 
 
 def _load_tf_model(tier=None):
@@ -77,12 +76,16 @@ def _load_tf_model(tier=None):
     return tf_models[path]
 
 
-def station_coords(network, code):
-    key = (network, code)
-    if key not in _stations:
-        doc = db['station'].find_one({'network': network, 'code': code}, {'latitude': 1, 'longitude': 1})
-        _stations[key] = (doc['latitude'], doc['longitude']) if doc and doc.get('latitude') is not None else None
-    return _stations[key]
+def resolve_station(ctx, pick):
+    """Read current, visible metadata. Only legacy picks can omit the station ID."""
+    query = {'network': pick['network'], 'code': pick['station'],
+             'owner_org_id': {'$in': [None, *result_fields(ctx)['org_ids']]}}
+    station_id = pick.get('station_id')
+    if station_id is not None:
+        if not ObjectId.is_valid(station_id):
+            return None
+        query['_id'] = ObjectId(station_id)
+    return db['station'].find_one(query, {'latitude': 1, 'longitude': 1})
 
 
 def window_array(window: dict, shift: int = 0) -> np.ndarray:
@@ -214,9 +217,11 @@ def process_cluster_data(cluster):
     params = stage_params(ctx, 'locmag')
     picks = []
     for p in cluster['picks']:
-        coords = station_coords(p['network'], p['station'])
-        if p.get('window') and coords:
-            picks.append({**p, 'coords': coords})
+        if not p.get('window'):
+            continue
+        station = resolve_station(ctx, p)
+        if station and station.get('latitude') is not None and station.get('longitude') is not None:
+            picks.append({**p, 'station_id': str(station['_id']), 'coords': (station['latitude'], station['longitude'])})
     if not picks:
         print(f"[LocMag] cluster {cluster['_id']}: no pick with a waveform window and station coordinates")
         return None

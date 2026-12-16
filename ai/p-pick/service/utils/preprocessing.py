@@ -65,9 +65,12 @@ def single_channel_processing(trace, window_size, center, ncheck, r, threshold=T
     # Get all messages from the Redis stream
     messages = r.xrange(redis_key, "-", "+") 
     
-    taken_starttime = starttime - (trace.stats.delta * (window_size))
-    taken_next_starttime = next_starttime + (trace.stats.delta * (window_size))
-    expired_time = starttime - EXPIRY_TIME # expired in a day 
+    # All times in this stream are written by this function as fixed-width UTC
+    # strings. Compare in that same precision without parsing hundreds of old
+    # ObsPy timestamps and allocating arrays for each packet outside the window.
+    taken_starttime = str(starttime - trace.stats.delta * window_size)
+    taken_next_starttime = str(next_starttime + trace.stats.delta * window_size)
+    expired_time = str(starttime - EXPIRY_TIME)
     hold_condition = ((window_size+center)//(trace.stats.npts-1+1e-10))+1
     hold_condition_check = ((window_size)//(trace.stats.npts-1+1e-10))+1
     npts = trace.stats.npts
@@ -85,29 +88,23 @@ def single_channel_processing(trace, window_size, center, ncheck, r, threshold=T
         # Decode the header information
         header = json.loads(header_json)
         _time = tuple(header['time'])
-        _data = np.array(header['data'])
-        _flag = np.array(header['flag'])
         _tail = int(header['tail'])
         
         # Dont use duplicated
-        if _time[0]==starttime and _time[1]==next_starttime:
-            return {}, 0 
+        if header['time'] == redis_value['time']:
+            return {}, []
 
         # Take the needed data back selection
-        if taken_starttime < UTCDateTime(_time[1]) and taken_next_starttime > UTCDateTime(_time[0]):
+        if taken_starttime < _time[1] and taken_next_starttime > _time[0]:
             # print("TAKEN =================", taken_starttime, _time)
             list_taken_time.append(_time)
             dict_taken_msg_id[_time] = msg_id
-            dict_taken_data[_time] = _data
-            dict_taken_flag[_time] = _flag
+            dict_taken_data[_time] = np.array(header['data'])
+            dict_taken_flag[_time] = np.array(header['flag'])
             dict_taken_tail[_time] = _tail
         
         # Check if key_flag is full then delete id
-        elif _tail >= hold_condition_check and _flag.sum()==_flag.shape[0]:
-            # print("DELETE =================", _time)
-            r.xdel(redis_key, msg_id)
-        elif expired_time > UTCDateTime(_time[1]):
-            # print("DELETE =================", _time)
+        elif expired_time > _time[1] or (_tail >= hold_condition_check and sum(header['flag']) == len(header['flag'])):
             r.xdel(redis_key, msg_id)
 
     full_waveform = {}

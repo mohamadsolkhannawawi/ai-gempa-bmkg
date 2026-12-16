@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import OUT, front_matter  # noqa: E402
 from docx.oxml.ns import qn
+from docxfill import italicize_foreign  # noqa: E402
 from docxfill import Body, add_after, fill_paragraphs, fill_table, inline_tables, open_template, set_cell, set_text, update_fields_on_open  # noqa: E402
 from mdsrc import Draft, plain  # noqa: E402
 
@@ -165,6 +166,7 @@ def build(out):
             add_after(label, [text], like=plain_cell)
 
     inline_tables(doc)
+    italicize_foreign(doc)
     update_fields_on_open(doc)
     doc.save(out)
     return out

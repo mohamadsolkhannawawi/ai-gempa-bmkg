@@ -62,18 +62,21 @@ producer = KafkaProducer(bootstrap_servers=[f"{KAFKA_HOST}:{KAFKA_PORT}"])
 mongodb_client = pymongo.MongoClient(host=MONGO_HOST, port=int(MONGO_PORT), directConnection=True)
 db = mongodb_client[DB_NAME]
 cluster_col = db['cluster']
-_stations = {}
 _no_coords_logged = set()
 _heartbeat = {}
 HEARTBEAT_SEC = 60
 
 
-def station_coords(network, code):
-    key = (network, code)
-    if key not in _stations:
-        doc = db['station'].find_one({'network': network, 'code': code}, {'latitude': 1, 'longitude': 1})
-        _stations[key] = (doc['latitude'], doc['longitude']) if doc and doc.get('latitude') is not None else None
-    return _stations[key]
+def resolve_station(ctx, pick):
+    """Read current, visible metadata. Only legacy picks can omit the station ID."""
+    query = {'network': pick['network'], 'code': pick['station'],
+             'owner_org_id': {'$in': [None, *result_fields(ctx)['org_ids']]}}
+    station_id = pick.get('station_id')
+    if station_id is not None:
+        if not ObjectId.is_valid(station_id):
+            return None
+        query['_id'] = ObjectId(station_id)
+    return db['station'].find_one(query, {'latitude': 1, 'longitude': 1})
 
 
 def distance_km(a, b):
@@ -232,7 +235,9 @@ def dbscan_traveltime(ctx, params, candidates):
         return []
     near = [p for p in candidates if distance_km(source, p['coords']) <= params['max_distance_km']]
     origins = np.array([[p['t'] - distance_km(source, p['coords']) / params['vp_km_s']] for p in near])
-    labels = DBSCAN(eps=params['eps_sec'], min_samples=params['min_stations']).fit_predict(origins)
+    # DBSCAN sees the estimates relative to the earliest: raw epoch seconds (~1.5e9) lose the
+    # sub-second spread to rounding in sklearn's distance (x^2 + y^2 - 2xy) and nothing clusters
+    labels = DBSCAN(eps=params['eps_sec'], min_samples=params['min_stations']).fit_predict(origins - origins.min())
     clusters = []
     for label in sorted(set(labels) - {-1}):
         members = [p for p, l in zip(near, labels) if l == label]
@@ -259,8 +264,13 @@ def consume_pick(data):
     if not ctx or not enabled(ctx, 'association'):
         return []
     params = stage_params(ctx, 'association')
-    coords = station_coords(data['network'], data['station'])
-    picks = [{**p, 'station_id': data['station_id'], 'network': data['network'], 'station': data['station'],
+    station = resolve_station(ctx, data)
+    if station is None:
+        return []
+    coords = (station.get('latitude'), station.get('longitude'))
+    if None in coords:
+        coords = None
+    picks = [{**p, 'station_id': str(station['_id']), 'network': data['network'], 'station': data['station'],
               'coords': coords, 't': UTCDateTime(p['timestamp']).timestamp} for p in data['picks']]
     if params['algorithm'] == 'per_pick' or coords is None:
         # one-station clusters; a station without coordinates cannot join a multi-station one
@@ -280,8 +290,11 @@ def consume_pick(data):
     # first P picks before lagging stations delivered theirs). The wall-clock TTL drops idle lanes.
     redis_client.zremrangebyscore(key, '-inf', newest - PENDING_TTL_SEC)
     redis_client.expire(key, PENDING_TTL_SEC)
-    # a group holding the new picks lies within one window on either side of them
-    members = redis_client.zrangebyscore(key, oldest - params['window_sec'], newest + params['window_sec'])
+    # a group holding the new picks lies within one window on either side of them; travel-time
+    # tiers also wait for the moveout across max_distance_km (Palu: TOLI2 to SANI is 65 s, so a
+    # 60 s reach from the SANI pick dropped TOLI2 and the event, depending on arrival order)
+    reach = params['window_sec'] + (params['max_distance_km'] / params['vp_km_s'] if 'vp_km_s' in params else 0)
+    members = redis_client.zrangebyscore(key, oldest - reach, newest + reach)
     candidates = [json.loads(m) for m in members]
     for c in candidates:
         c['coords'] = tuple(c['coords'])

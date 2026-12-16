@@ -5,6 +5,8 @@ import ast
 import csv
 import io
 import ipaddress
+import json
+import math
 import os
 import secrets
 import socket
@@ -20,6 +22,7 @@ from auth import ADMIN_ROLES, get_current_user, require_role
 from configuration.database import get_db
 from services import billing_service
 from services.lane_service import sync_lanes
+from services.station_service import vertical_channel
 from utils import audit
 from utils.errors import ApiError, not_found, validation
 from utils.util import get_response
@@ -28,6 +31,13 @@ router = APIRouter(prefix="/api/v1/station", tags=["station"])
 
 MAX_IMPORT_ROWS = 500
 CONNECT_TIMEOUT = 5
+# Resolve catalog aliases before checking the destination host. The runner
+# accepts these same providers, with GFZ handled by ObsPy directly.
+FDSN_CATALOG_URLS = {
+    "EARTHSCOPE": "https://service.earthscope.org",
+    "AUSPASS": "http://auspass.edu.au",
+    "GFZ": "https://geofon.gfz.de",
+}
 FIELDS = ("name", "code", "network", "location", "channel", "latitude", "longitude", "elevation",
           "server_seedlink", "server_fdsn")
 
@@ -122,9 +132,10 @@ def org_stations(user: dict = Depends(get_current_user)):
     stations = {s["_id"]: s for s in db.station.find({"_id": {"$in": [l["station_id"] for l in links]}})}
     pairs = [(link, stations[link["station_id"]]) for link in links if link["station_id"] in stations]
     out = []
-    for (link, station), status in zip(pairs, _waveform_statuses([s for _, s in pairs])):
+    health = iter(_waveform_statuses([s for link, s in pairs if link["enabled"]]))
+    for link, station in pairs:
         row = _station(station, link["enabled"])
-        row["status"] = status
+        row.update(next(health) if link["enabled"] else {"status": "unknown"})
         out.append(row)
     return get_response(True, "ok", sorted(out, key=lambda s: (s["network"] or "", s["code"] or "")))
 
@@ -143,38 +154,64 @@ def _redis():
     return _redis_client
 
 
-def _waveform_statuses(stations) -> list:
-    """online / late / offline per station from the Redis waveform history the seedlink service
-    writes (each entry carries `expiration_timestamp`, see station_service waveform status).
-    One pipelined round trip for every channel of every station; "unknown" when Redis fails."""
-    import json
-    import time
+ONLINE_MAX_SEC = 60
+LATE_MAX_SEC = 300
+MAX_CLOCK_SKEW_SEC = 5
+HEALTH_TAIL_SIZE = 8
 
-    keys = []
-    for station in stations:
-        location = station.get("location") or ""
-        keys.append([f"{station.get('network')}.{station.get('code')}.{location}.{ch}_history"
-                     for ch in station.get("channel") or []])
+
+def _sample_health(tail, channel, now):
+    """A backfill or reconnect can append older packets after the newest live sample."""
+    if not tail:
+        return {"status": "offline"}
+    latest = None
+    expired = False
+    for raw in tail:
+        try:
+            packet = json.loads(raw)
+            end = datetime.fromisoformat(packet["endtime"].replace("Z", "+00:00"))
+            if end.tzinfo is None:
+                end = end.replace(tzinfo=timezone.utc)
+            end = end.astimezone(timezone.utc)
+            expiry = float(packet["expiration_timestamp"])
+            if not math.isfinite(expiry) or (end - now).total_seconds() > MAX_CLOCK_SKEW_SEC:
+                continue
+            if expiry <= now.timestamp():
+                expired = True
+                continue
+            if latest is None or end > latest:
+                latest = end
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+            continue
+    if latest is None:
+        return {"status": "offline" if expired else "unknown"}
+    age = (now - latest).total_seconds()
+    status = "offline" if age > LATE_MAX_SEC else "late" if age > ONLINE_MAX_SEC else "online"
+    return {
+        "status": status, "sample_channel": channel,
+        "last_sample_at": latest.isoformat().replace("+00:00", "Z"),
+        "sample_age_sec": round(max(0, age), 3),
+    }
+
+
+def _waveform_statuses(stations) -> list:
+    """Use Trace's vertical channel, never a fresher horizontal component in its place.
+    For horizontal-only stations, use the first configured channel. One Redis round trip."""
+    channels = [vertical_channel(s) or next(iter(s.get("channel") or []), None) for s in stations]
+    if not any(channels):
+        return [{"status": "offline"} for _ in stations]
     try:
         pipe = _redis().pipeline(transaction=False)
-        for station_keys in keys:
-            for key in station_keys:
-                pipe.lindex(key, -1)
+        for station, channel in zip(stations, channels):
+            if channel:
+                location = station.get("location") or ""
+                pipe.lrange(f"{station.get('network')}.{station.get('code')}.{location}.{channel}_history",
+                            -HEALTH_TAIL_SIZE, -1)
         values = iter(pipe.execute())
     except Exception:
-        return ["unknown"] * len(stations)
-    now, out = time.time(), []
-    for station_keys in keys:
-        newest = None
-        for _ in station_keys:
-            raw = next(values)
-            if raw is not None:
-                try:
-                    newest = max(newest or 0, float(json.loads(raw).get("expiration_timestamp") or 0))
-                except (ValueError, TypeError, AttributeError):
-                    pass
-        out.append("offline" if newest is None else ("online" if newest > now else "late"))
-    return out
+        return [{"status": "unknown"} for _ in stations]
+    now = _now()
+    return [_sample_health(next(values) if channel else None, channel, now) for channel in channels]
 
 
 def _enable(db, org_id, station_id):
@@ -299,6 +336,7 @@ def _test_seedlink(server, network, code):
 
 
 def _test_fdsn(server, network, code):
+    server = FDSN_CATALOG_URLS.get(server.upper(), server)
     url = server if "://" in server else f"http://{server}"
     _public_host(urlparse(url).hostname or "")
     from obspy.clients.fdsn import Client

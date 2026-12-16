@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import useEventSocket from '@src/hooks/use-event-socket'
 import useGetProfile from '@src/hooks/use-get-profile'
-import useGetStationList from '@src/hooks/use-get-station-list'
 import useRecentEvents, { originMs, RECENT_EVENT_DAYS } from '@src/hooks/use-recent-events'
+import useStationHealth from '@src/hooks/use-station-health'
 import { STAGE_LABEL, TIER_LABEL } from '@src/types/platform'
+import { eventLocation } from '@src/utils/event'
 import { fmtCredits, fmtDate } from '@src/utils/platform'
-import { formatMagnitude, formatTimeUTC, getDisplayMagnitude } from '@src/utils/string'
+import { formatDateTimeUTC, formatMagnitude, getDisplayMagnitude } from '@src/utils/string'
 import { useNow } from '@vueuse/core'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -16,9 +18,10 @@ import { MenuBox } from '../menu-box'
 import { RecentFeed } from '../recent-feed'
 
 const { data: profile } = useGetProfile()
-const { data: recentEvents, isLoading: isEventsLoading, dataUpdatedAt } = useRecentEvents()
-const { data: stationResponse } = useGetStationList()
-const now = useNow({ interval: 30_000 })
+const { data: recentEvents, isLoading: isEventsLoading, isError: eventsError, refetch } = useRecentEvents()
+const { stations, sampleAge, unavailable, isPending } = useStationHealth()
+useEventSocket(() => void refetch())
+const now = useNow({ interval: 10_000 })
 
 const greeting = computed(() => {
   const hour = now.value.getHours()
@@ -34,49 +37,54 @@ const last24h = computed(() => events.value.filter((e) => now.value.getTime() - 
 const strongest = computed(() =>
   events.value.reduce<(typeof events.value)[number] | null>((best, e) => {
     const m = getDisplayMagnitude(e.magnitudes)?.value ?? -Infinity
-    const b = best ? getDisplayMagnitude(best.magnitudes)?.value ?? -Infinity : -Infinity
+    const b = best ? (getDisplayMagnitude(best.magnitudes)?.value ?? -Infinity) : -Infinity
     return m > b ? e : best
   }, null)
 )
 const shallowCount = computed(() => events.value.filter((e) => e.depth < 70).length)
 
-const stations = computed(() => stationResponse.value?.data ?? [])
-const inactiveStations = computed(() => {
-  const disabled = new Set(profile.value?.disable_stations ?? [])
-  return stations.value.filter((s) => s.status === 'disabled' || disabled.has(s._id)).length
+const latestSample = computed(
+  () =>
+    stations.value
+      .filter((s) => s.last_sample_at)
+      .sort((a, b) => Date.parse(b.last_sample_at!) - Date.parse(a.last_sample_at!))[0]
+)
+const online = computed(() => stations.value.filter((s) => s.status === 'online').length)
+const healthNote = computed(() => {
+  if (unavailable.value) return 'Pembaruan stasiun terputus'
+  if (isPending.value) return 'Memeriksa sinyal…'
+  if (!stations.value.length) return 'Belum ada stasiun aktif'
+  if (stations.value.every((s) => s.status === 'unknown')) return 'Status sinyal belum diketahui'
+  if (!latestSample.value) return 'Belum ada sampel sinyal'
+  return `Sampel terbaru · ${latestSample.value.network}.${latestSample.value.code} · ${sampleAge(latestSample.value)} lalu`
 })
-
-const updatedLabel = computed(() => (dataUpdatedAt.value ? formatTimeUTC(new Date(dataUpdatedAt.value)) : null))
 
 const tiles = computed(() => [
   {
-    label: 'Gempa 24 jam',
+    label: 'Kandidat 24 jam',
     value: String(last24h.value.length),
     hint: `${events.value.length} dalam ${RECENT_EVENT_DAYS} hari`,
     icon: 'la-dot-circle'
   },
   {
     label: `Terbesar ${RECENT_EVENT_DAYS} hari`,
-    value: strongest.value
-      ? `M ${formatMagnitude(getDisplayMagnitude(strongest.value.magnitudes)?.value)}`
-      : '-',
-    hint: strongest.value ? [strongest.value.sub_region, strongest.value.region].filter(Boolean).join(', ') : 'Belum ada data',
+    value:
+      strongest.value && getDisplayMagnitude(strongest.value.magnitudes)
+        ? `M ${formatMagnitude(getDisplayMagnitude(strongest.value.magnitudes)?.value)}`
+        : '-',
+    hint: strongest.value ? eventLocation(strongest.value) : 'Belum ada data',
     icon: 'ri-pulse-line'
   },
   {
-    label: 'Gempa dangkal',
+    label: 'Kandidat dangkal',
     value: String(shallowCount.value),
     hint: '< 70 km, 7 hari',
     icon: 'ri-focus-3-line'
   },
   {
-    label: 'Stasiun aktif',
-    value: stations.value.length ? `${stations.value.length - inactiveStations.value}/${stations.value.length}` : '-',
-    hint: !stations.value.length
-      ? 'Belum ada stasiun terdaftar'
-      : inactiveStations.value
-        ? `${inactiveStations.value} nonaktif`
-        : 'Semua stasiun aktif',
+    label: 'Stasiun online',
+    value: stations.value.some((s) => s.status !== 'unknown') ? `${online.value}/${stations.value.length}` : '—',
+    hint: 'Usia sampel ≤ 60 detik',
     icon: 'ri-base-station-line'
   }
 ])
@@ -87,19 +95,35 @@ const tiles = computed(() => [
     <header class="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-base-content md:text-[28px]">
-          {{ greeting }}<template v-if="profile?.username">, {{ profile.username }}</template>
+          {{ greeting }}<template v-if="profile?.org?.name">, {{ profile.org.name }}</template>
         </h1>
-        <p class="mt-1 text-sm text-base-content/60">Ringkasan aktivitas gempa dan jaringan stasiun Indonesia.</p>
+        <p class="mt-1 text-sm text-base-content/60">
+          Deteksi otomatis dan jaringan stasiun · Hasil perlu verifikasi
+        </p>
       </div>
-      <div class="flex items-center gap-3 text-xs text-base-content/60">
-        <span class="inline-flex items-center gap-1.5 tabular-nums">
-          <v-icon name="ri-time-line" scale="0.8" /> {{ formatTimeUTC(now) }} UTC
+      <RouterLink
+        to="/trace-view"
+        class="group flex items-center gap-3 self-start text-xs md:self-end"
+        aria-label="Buka Trace untuk memantau sinyal">
+        <span class="flex flex-col gap-1 md:items-end">
+          <span class="inline-flex items-center gap-2 font-medium tabular-nums">
+            <span
+              class="h-2 w-2 rounded-full"
+              :class="online ? 'bg-success' : isPending ? 'bg-base-300' : 'bg-warning'" />
+            {{ healthNote }}
+          </span>
+          <span class="text-base-content/60 tabular-nums">{{
+            latestSample ? formatDateTimeUTC(latestSample.last_sample_at) : 'Periksa sinyal di Trace'
+          }}</span>
         </span>
-        <span v-if="updatedLabel" class="inline-flex items-center gap-1.5">
-          <span class="h-1.5 w-1.5 rounded-full bg-success" /> Data {{ updatedLabel }} UTC
-        </span>
-      </div>
+        <span class="btn btn-outline btn-sm border-base-300 gap-1.5"
+          ><v-icon name="gi-sound-waves" scale="0.9" /> Trace</span
+        >
+      </RouterLink>
     </header>
+    <p v-if="eventsError" class="text-sm text-error" role="alert">
+      Katalog gempa gagal diperbarui. Data terakhir mungkin sudah berubah.
+    </p>
 
     <!-- Key figures -->
     <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Ringkasan">
@@ -149,7 +173,13 @@ const tiles = computed(() => [
       <div class="flex min-w-0 flex-col gap-4 lg:col-span-2">
         <LatestEventCard v-if="latest" :key="latest._id" :event="latest" :now="now" />
         <div v-else class="app-card px-5 py-10 text-center text-sm text-base-content/60">
-          {{ isEventsLoading ? 'Memuat gempa terbaru…' : 'Sistem memantau secara real-time. Gempa terbaru yang terdeteksi akan tampil di sini.' }}
+          {{
+            isEventsLoading
+              ? 'Memuat gempa terbaru…'
+              : eventsError
+                ? 'Data gempa tidak tersedia.'
+                : 'Belum ada gempa yang tercatat dalam tujuh hari terakhir.'
+          }}
         </div>
         <ActivityChart :events="events" :days="RECENT_EVENT_DAYS" :now="now" />
       </div>

@@ -27,7 +27,9 @@ const liveMeta = computed<ExecutionMeta | null>(() => {
 defineProps<{
   status: Status
   page: number
-  limit: number
+  connected: boolean
+  fresh: number
+  visible: number
   totalPage: number
   totalEnabled: number
   totalDisabled: number
@@ -37,7 +39,6 @@ defineProps<{
 
 defineEmits<{
   (e: 'change-status', newStatus: Status): void
-  (e: 'change-limit', newLimit: number): void
   (e: 'next-page'): void
   (e: 'prev-page'): void
   (e: 'open-settings'): void
@@ -46,12 +47,22 @@ defineEmits<{
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 bg-base-100 px-4 py-2.5">
-    <div class="flex flex-wrap items-center gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-3 max-sm:gap-y-1 border-b border-base-300 bg-base-100 px-4 py-2.5">
+    <div class="flex flex-wrap items-center gap-3 max-sm:contents">
       <div class="flex items-center gap-2">
         <h1 class="text-base font-semibold text-base-content">Trace</h1>
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
-          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-success" /> Live
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
+          title="Kanal di layar dengan sampel paling lama 60 detik"
+          :class="
+            !connected
+              ? 'bg-warning/10 text-warning'
+              : fresh
+                ? 'bg-success/10 text-success'
+                : 'bg-base-200 text-base-content/70'
+          ">
+          <span class="h-1.5 w-1.5 rounded-full bg-current" />
+          {{ !connected ? 'Menghubungkan…' : visible ? fresh + '/' + visible + ' online' : 'Tanpa kanal' }}
         </span>
       </div>
       <div class="app-segmented" role="tablist" aria-label="Status stasiun">
@@ -97,10 +108,11 @@ defineEmits<{
           <v-icon name="ri-arrow-right-s-line" />
         </button>
       </div>
-      <button class="btn btn-sm btn-ghost border-base-300" @click="$emit('open-map')">
+      <button aria-label="Peta stasiun" class="btn btn-sm btn-ghost border-base-300" @click="$emit('open-map')">
         <v-icon name="ri-base-station-line" scale="0.9" /> <span class="max-sm:hidden">Peta stasiun</span>
       </button>
       <button
+        aria-label="Tampilan"
         class="btn btn-sm btn-ghost border-base-300"
         :class="{ 'btn-active': isSettingsOpen }"
         @click="$emit('open-settings')">

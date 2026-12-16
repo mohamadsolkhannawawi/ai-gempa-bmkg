@@ -12,7 +12,7 @@ import {
 import { computed } from 'vue'
 
 import { ArrivalList } from '../arrival-list'
-import { ChartTabList } from '../chart-tab-list'
+import ArrivalTimeline from './arrival-timeline.vue'
 
 const { event } = defineProps<{
   event: EarthQuakeEvent
@@ -39,10 +39,7 @@ const hypocentre = computed(() => [
     value: magnitude.value ? `${formatMagnitude(magnitude.value.value)} ${magnitude.value.type}` : '-'
   },
   { label: 'Fase (P / S)', value: `${phaseCount.value.p} / ${phaseCount.value.s}` },
-  { label: 'Stasiun', value: String(phaseCount.value.stations) },
-  { label: 'RMS residual', value: '-' },
-  { label: 'Azimuth gap', value: '-' },
-  { label: 'Jarak minimum', value: '-' }
+  { label: 'Stasiun', value: String(phaseCount.value.stations) }
 ])
 
 const provenance = computed(() => [
@@ -50,8 +47,7 @@ const provenance = computed(() => [
   { label: 'Wilayah', value: [event.sub_region, event.region].filter(Boolean).join(', ') || '-' },
   { label: 'Negara', value: event.country || '-' },
   { label: 'Medan', value: event.terrain === 'sea' ? 'Laut' : event.terrain === 'land' ? 'Darat' : event.terrain || '-' },
-  { label: 'Dibuat', value: formatDateTimeUTC(event.created_at) },
-  { label: 'Agensi / metode', value: '-' }
+  { label: 'Dibuat', value: formatDateTimeUTC(event.created_at) }
 ])
 </script>
 
@@ -89,8 +85,8 @@ const provenance = computed(() => [
           </template>
         </dl>
       </section>
-      <section class="app-card p-4 xl:col-span-2">
-        <ChartTabList />
+      <section class="app-card min-w-0 p-4 xl:col-span-2">
+        <ArrivalTimeline :event="event" />
       </section>
     </div>
 

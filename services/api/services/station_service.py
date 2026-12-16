@@ -125,37 +125,16 @@ def station_update_service(
 
 
 def station_update_status_service(db, station_id, status, current_user):
+    if status not in ("enable", "disable") or not ObjectId.is_valid(station_id):
+        return get_response(False, "invalid station status or id", None)
     try:
-        user_data = user_find_by_id_repository(db, current_user["_id"])
-        if user_data == None:
-            return get_response(False, "cannot add station to user", None)
-
-        disable_station_datas = []
-        if "disable_stations" in user_data:
-            disable_station_datas = user_data["disable_stations"]
-            if status == "enable":
-                if ObjectId(station_id) in disable_station_datas:
-                    disable_station_datas.remove(ObjectId(station_id))
-            else:
-                if ObjectId(station_id) not in disable_station_datas:
-                    disable_station_datas.append(ObjectId(station_id))
-                    # enable_station_datas.remove(station_data)
-        else:
-            if status == "disable":
-                if ObjectId(station_id) not in disable_station_datas:
-                    disable_station_datas.append(ObjectId(station_id))
-
-        user_update = user_update_by_id_repository(
-            db,
-            str(user_data["_id"]),
-            user_data["username"],
-            user_data["password"],
-            user_data["region"],
-            {},
-            user_data["stations"],
-            disable_station_datas,
+        # Update only the caller's preference, including when several tabs toggle different stations.
+        operation = "$pull" if status == "enable" else "$addToSet"
+        result = db["user"].update_one(
+            {"_id": ObjectId(current_user["_id"])},
+            {operation: {"disable_stations": ObjectId(station_id)}},
         )
-        if user_update:
+        if result.matched_count:
             return get_response(True, "update station status success", None)
         return get_response(False, "update station status failed", None)
     except Exception:
@@ -174,21 +153,20 @@ def station_get_detail_service(db, station_id, current_user):
     return get_response(False, "cannot get station detail", None)
 
 
-async def station_get_waveform_stats_service(db, station_id):
-    # Define channel priorities
-    VELOCITY_CHANNEL_PRIORITY = ["BHZ", "HHZ", "SHZ"]
+def vertical_channel(station):
+    """Match the channel shown in Trace even when several vertical sensors are configured."""
+    channels = station.get("channel") or []
+    return next((ch for ch in ("BHZ", "HHZ", "SHZ") if ch in channels), None)
 
+
+async def station_get_waveform_stats_service(db, station_id):
     station_data = station_find_by_id_repository(db, station_id=station_id)
 
     if station_data != None:
         json_str = convert_object_id(station_data)
 
-        # Get valid channel while maintaining channel priority using set operation
-        valid_channel = list(
-            set(VELOCITY_CHANNEL_PRIORITY).intersection(json_str.get("channel", []))
-        )
-
-        if valid_channel == []:
+        valid_channel = vertical_channel(json_str)
+        if not valid_channel:
             return get_response(False, "no valid channel detected", None)
 
         # Connect to redis
@@ -203,14 +181,14 @@ async def station_get_waveform_stats_service(db, station_id):
 
         # == Redis data fetching
         # Fetch data from redis
-        valid_channel = valid_channel[0]
         # Normalize location: None/empty -> "" so it matches Redis key format
         _loc = station_data.get("location") or ""
         station_key = f"{station_data['network']}.{station_data['code']}.{_loc}.{valid_channel}"
         current_timestamp = int(time.time())
-        messages = await redis_client.lrange(
-            f"{station_key}_history", 0, 6000
-        )  # Limit to the last 100 messages
+        try:
+            messages = await redis_client.lrange(f"{station_key}_history", -6000, -1)
+        finally:
+            await redis_client.close()
 
         # Parse JSON strings efficiently
         data_list = json.loads(

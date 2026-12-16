@@ -279,6 +279,9 @@ export interface CatalogStation {
   owner_org_id: string | null
   enabled?: boolean
   status?: 'online' | 'late' | 'offline' | 'unknown'
+  last_sample_at?: string
+  sample_channel?: string
+  sample_age_sec?: number
 }
 
 export interface ImportPreview {

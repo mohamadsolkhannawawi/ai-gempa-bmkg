@@ -35,7 +35,7 @@ Panduan ini menjelaskan cara memakai Seisra untuk setiap peran pengguna: masuk k
 1. org_admin masuk; organisasi baru otomatis mendapat plan Gratis dan pipeline Standard.
 2. Pada login pertama, org_admin klik **Aktifkan stasiun**, pilih stasiun sesuai kuota, lalu **Buka dashboard**.
 3. Pipeline live mengolah waveform stasiun aktif; hasilnya tampil di Beranda, Gempa, dan Trace.
-4. org_admin mengundang operator dan viewer di Pengaturan → Anggota.
+4. org_admin mengundang operator dan viewer di Pengaturan, bagian Anggota.
 5. operator menganalisis data sendiri di Workbench dan membandingkan dua konfigurasi pipeline.
 6. Saat kredit menipis, org_admin melakukan top-up atau upgrade plan; superadmin menandai invoice lunas.
 
@@ -45,10 +45,10 @@ Panduan ini menjelaskan cara memakai Seisra untuk setiap peran pengguna: masuk k
 
 ![Gambar 1. Halaman login](img/login-light.png)
 
-1. Buka **https://seisra.multihazard.site/** di peramban.
+1. Buka https://seisra.multihazard.site/ di peramban.
 2. Isi **Username** dan **Password**, lalu klik **Masuk**.
 3. Pada mode SSO, klik **Masuk dengan SSO** lalu masuk di halaman Keycloak.
-4. Mulai kegagalan ke-4 muncul sisa percobaan; kegagalan ke-5 mengunci akun 15 menit.
+4. Mulai kegagalan ke-4, sistem menampilkan sisa percobaan; kegagalan ke-5 mengunci akun selama 15 menit.
 5. Password sementara wajib diganti di halaman **Akun** sebelum membuka halaman lain.
 
 Organisasi baru dapat mendaftar sendiri lewat tautan **Daftar** di halaman login. Tautan ini hanya tampil bila administrator mengaktifkan pendaftaran mandiri. Setelah mendaftar, buka link verifikasi yang dikirim ke email sebelum login.
@@ -59,7 +59,7 @@ Organisasi baru dapat mendaftar sendiri lewat tautan **Daftar** di halaman login
 
 ![Gambar 3. Beranda](img/home-light.png)
 
-Beranda menampilkan ringkasan gempa 24 jam, gempa terbesar 7 hari, jumlah stasiun aktif, kartu **Plan & Kredit** (plan, sisa kredit, perkiraan habis, tier pipeline aktif), gempa terbaru beserta peta dan chip tier, serta daftar gempa terkini. Tombol tema di kanan atas mengganti tampilan terang/gelap.
+Beranda menampilkan ringkasan aktivitas gempa, jumlah stasiun aktif, plan dan sisa kredit, tier pipeline yang dipakai, gempa terbaru beserta petanya, grafik aktivitas 7 hari, dan daftar gempa terkini. Penjelasan setiap elemen Beranda ada pada subbab 3.1.
 
 ![Gambar 4. Beranda dalam tema gelap](img/home-dark.png)
 
@@ -75,17 +75,17 @@ Beranda menampilkan ringkasan gempa 24 jam, gempa terbesar 7 hari, jumlah stasiu
 | Trace | Waveform live per stasiun beserta garis P dan S |
 | Locator | Origin Locator: lokasi, magnitudo, dan picking per event |
 | Workbench | Analisis data sendiri (tidak tampil untuk viewer) |
-| Pengaturan → Plan & Kredit | Saldo, plan, top-up, riwayat pemakaian |
-| Pengaturan → AI Pipeline | Mode Default/Custom, preset, fase, dan tier |
-| Pengaturan → Stasiun | Katalog, stasiun organisasi, impor, tambah manual |
-| Pengaturan → Anggota | Undang, ubah role, nonaktifkan, reset password (admin) |
-| Pengaturan → Organisasi | Nama organisasi dan prioritas stasiun fallback (admin) |
-| Pengaturan → Invoice | Daftar dan cetak invoice; superadmin menandai lunas (admin) |
-| Pengaturan → Log Audit | Riwayat login dan perubahan penting (admin) |
-| Pengaturan → Akun | Profil dan ganti password |
+| Pengaturan: Plan & Kredit | Saldo, plan, top-up, riwayat pemakaian |
+| Pengaturan: AI Pipeline | Mode Default/Custom, preset, fase, dan tier |
+| Pengaturan: Stasiun | Katalog, stasiun organisasi, impor, tambah manual |
+| Pengaturan: Anggota | Undang, ubah role, nonaktifkan, reset password (admin) |
+| Pengaturan: Organisasi | Nama organisasi dan prioritas stasiun fallback (admin) |
+| Pengaturan: Invoice | Daftar dan cetak invoice; superadmin menandai lunas (admin) |
+| Pengaturan: Log Audit | Riwayat login dan perubahan penting (admin) |
+| Pengaturan: Akun | Profil dan ganti password |
 | Katalog platform | Organisasi, plan, bobot tier, model card (superadmin) |
 
-Pill kredit di navbar (layar desktop dan tablet) menampilkan plan dan sisa kredit; warnanya kuning pada pemakaian ≥ 80% dan merah saat habis. Klik pill untuk membuka Plan & Kredit.
+Pill kredit di navbar (layar desktop dan tablet) menampilkan plan dan sisa kredit; warnanya kuning bila 80% kredit atau lebih sudah terpakai dan merah saat kredit habis. Klik pill untuk membuka Plan & Kredit.
 
 # 3. Beranda dan Pemantauan
 
@@ -133,7 +133,7 @@ Saat kredit habis, banner peringatan tampil di semua halaman. Pipeline live teta
 2. Pilih sumber data:
 - **Upload**: file miniSEED, SAC, atau zip (maksimal 200 MB, durasi 30 detik sampai 24 jam). Zip boleh berisi stations.csv berisi koordinat stasiun, serta picks.csv/clusters.csv untuk analisis lanjutan.
 - **FDSN**: pilih stasiun, server FDSN, dan rentang waktu.
-- **Snapshot**: data stasiun live organisasi selama **Menit terakhir** (1–60 menit).
+- **Snapshot**: data stasiun live organisasi selama **Menit terakhir** (1 sampai 60 menit).
 3. Periksa ringkasan file: stasiun, kanal, durasi, dan jam-stasiun.
 4. Pilih **Konfigurasi A**; centang **Bandingkan dengan konfigurasi B** bila perlu.
 5. Periksa estimasi kredit dan sisa saldo, isi label, lalu klik **Jalankan analisis**.
@@ -163,7 +163,7 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 
 ![Gambar 14. Plan dan Kredit](img/config-plan-light.png)
 
-1. Buka **Pengaturan → Plan & Kredit**.
+1. Buka **Pengaturan, bagian Plan & Kredit**.
 2. Lihat saldo, persentase terpakai, laju pemakaian, dan perkiraan tanggal habis.
 3. Klik **Top-up kredit** atau **Upgrade**, lalu **Buat invoice** (khusus org_admin).
 4. Invoice berstatus Menunggu sampai superadmin menandainya lunas; kredit bertambah setelah lunas.
@@ -174,7 +174,7 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 
 ![Gambar 15. AI Pipeline](img/config-pipeline-light.png)
 
-1. Buka **Pengaturan → AI Pipeline** (hanya org_admin dan superadmin yang dapat mengubah).
+1. Buka **Pengaturan, bagian AI Pipeline** (hanya org_admin dan superadmin yang dapat mengubah).
 2. Mode **Default**: klik **Gunakan** pada preset **Hemat**, **Standard**, atau **Presisi**.
 3. Mode **Custom**: nyalakan/matikan fase dan pilih tier tiap fase. Tier di atas batas plan terkunci.
 4. Sistem memvalidasi susunan dan menghitung ulang estimasi kredit setiap perubahan.
@@ -186,7 +186,7 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 
 ![Gambar 17. Pengaturan stasiun](img/config-station-light.png)
 
-1. Buka **Pengaturan → Stasiun**. Indikator kuota menunjukkan jumlah stasiun aktif terhadap batas plan.
+1. Buka **Pengaturan, bagian Stasiun**. Indikator kuota menunjukkan jumlah stasiun aktif terhadap batas plan.
 2. Tab **Katalog**: pilih stasiun dari peta atau tabel, lalu aktifkan.
 3. Tab **Stasiun org**: lihat status dan nyalakan/matikan stasiun.
 4. Tab **Import**: unggah CSV atau StationXML, periksa pratinjau (valid, duplikat, error), lalu klik **Simpan {n} stasiun**.
@@ -208,7 +208,7 @@ Hasil Workbench tidak pernah masuk ke katalog live. Badge **Preview** berarti mo
 
 ![Gambar 18. Anggota organisasi](img/config-user-light.png)
 
-1. Buka **Pengaturan → Anggota** (org_admin).
+1. Buka **Pengaturan, bagian Anggota** (org_admin).
 2. Klik **+ Undang**, isi email dan role, lalu klik **Buat undangan**.
 3. Ubah role, nonaktifkan anggota, atau reset password. Password sementara tampil sekali dan wajib diganti saat login.
 4. Pada mode SSO (Keycloak), undangan dan reset password dikirim lewat email Keycloak.
@@ -235,7 +235,7 @@ Lihat profil dan ganti password. Password baru minimal 8 karakter, berisi huruf 
 
 ## 5.8 Log Audit
 
-Buka **Pengaturan → Log Audit** (org_admin dan superadmin). Tabel menampilkan waktu, pengguna, aksi, objek, alamat IP, dan hasil untuk login, perubahan password, anggota, stasiun, pipeline, invoice, dan run. org_admin melihat log organisasinya; superadmin melihat semua organisasi. Pilih jenis aksi untuk menyaring, dan klik **Muat lagi** untuk data yang lebih lama. Log tidak dapat diubah atau dihapus.
+Buka **Pengaturan, bagian Log Audit** (org_admin dan superadmin). Tabel menampilkan waktu, pengguna, aksi, objek, alamat IP, dan hasil untuk login, perubahan password, anggota, stasiun, pipeline, invoice, dan run. org_admin melihat log organisasinya; superadmin melihat semua organisasi. Pilih jenis aksi untuk menyaring, dan klik **Muat lagi** untuk data yang lebih lama. Log tidak dapat diubah atau dihapus.
 
 ![Gambar 23. Log audit](img/config-audit-light.png)
 
@@ -253,12 +253,15 @@ Buka **Pengaturan → Log Audit** (org_admin dan superadmin). Tabel menampilkan 
 
 | Gejala | Penyebab dan tindakan |
 |---|---|
-| Tidak dapat login | Periksa username/password; akun mungkin dinonaktifkan admin, email belum diverifikasi, atau dikunci 15 menit setelah 5 kali gagal |
-| Keluar sendiri dari sistem | Sesi berakhir otomatis setelah 30 menit tanpa aktivitas; login kembali |
+| Tidak dapat masuk | Periksa username dan password; akun mungkin dinonaktifkan admin, email belum diverifikasi, atau dikunci 15 menit setelah 5 kali gagal |
+| Keluar sendiri dari sistem | Sesi berakhir otomatis setelah 30 menit tanpa aktivitas; masuk kembali |
 | Menu Workbench tidak ada | Peran viewer tidak memiliki akses Workbench |
 | Tombol ubah pipeline tidak aktif | Hanya org_admin dan superadmin yang dapat mengubah pipeline live |
 | Tier tertentu terkunci | Tier di atas batas plan; upgrade plan |
 | Banner kredit habis | Lakukan top-up; live tetap berjalan di tier Low sampai invoice lunas |
 | Run Workbench ditolak | Saldo kredit tidak cukup atau kredit habis |
-| Beranda/Gempa kosong | Belum ada gempa terdeteksi dari stasiun aktif, atau belum ada stasiun yang diaktifkan |
-| Unggahan ditolak | Format bukan miniSEED/SAC/zip, file rusak, ukuran > 200 MB, atau nama file di dalam zip tidak aman |
+| Beranda atau Gempa kosong | Belum ada gempa terdeteksi dari stasiun aktif, atau belum ada stasiun yang diaktifkan |
+| Unggahan ditolak | Format bukan miniSEED, SAC, atau zip; file rusak; ukuran lebih dari 200 MB; atau nama file di dalam zip tidak aman |
+| Nilai tampil sebagai tanda - | Nilai itu belum dihitung oleh tier yang dipakai atau datanya belum tersedia |
+| Snapshot tidak memuat data terbaru | Arsip diperbarui setiap 5 menit; tunggu beberapa menit lalu jalankan ulang |
+| Status stasiun Terlambat atau Mati | Periksa koneksi server SeedLink stasiun dengan Tes koneksi di Pengaturan, bagian Stasiun |
