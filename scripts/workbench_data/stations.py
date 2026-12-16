@@ -2,6 +2,9 @@
 
 Run from the checkout with the existing ObsPy environment:
     python scripts/workbench_data/stations.py <fresh-directory>
+another area or provider (south north west east; SeedLink host = FDSN base URL):
+    python scripts/workbench_data/stations.py <fresh-directory> --bbox -48 -33 165 180 \
+        --server link.geonet.org.nz=https://service.geonet.org.nz
 or re-export a saved observation without network access:
     python scripts/workbench_data/stations.py <directory> --from-json observation.json
 
@@ -11,6 +14,7 @@ to the application, billing changes or persistent waveform recordings.
 import argparse
 import csv
 import json
+import math
 import threading
 import time
 from datetime import datetime, timezone
@@ -21,6 +25,7 @@ EARTH = "rtserve.earthscope.org"
 AUS = "auspass.edu.au"
 GFZ = "geofon.gfz.de"
 SERVERS = {EARTH: "https://service.earthscope.org", AUS: "https://auspass.edu.au", GFZ: "https://geofon.gfz.de"}
+BBOX = (-25, 25, 85, 160)  # south, north, west, east: Indonesia and its neighbours
 FIELDS = "code name network channel location latitude longitude elevation server_seedlink server_fdsn".split()
 REGIONS = {
     "parapat": "PS.PSI",
@@ -37,15 +42,24 @@ def utc(timestamp):
     return datetime.fromtimestamp(timestamp, timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def metadata(date):
+def metadata(date, bbox=BBOX, errors=None):
+    """Open stations inside `bbox` at every provider. A provider that fails is named in `errors`."""
     import requests
 
     stations = {}
-    for url in SERVERS.values():
-        query = dict(minlatitude=-18, maxlatitude=12, minlongitude=90, maxlongitude=146,
+    for host, url in SERVERS.items():
+        query = dict(minlatitude=bbox[0], maxlatitude=bbox[1], minlongitude=bbox[2], maxlongitude=bbox[3],
                      format="text", level="station", starttime=date, endtime=utc(time.time())[:10], includerestricted="false")
-        response = requests.get(url + "/fdsnws/station/1/query", params=query, timeout=75)
-        response.raise_for_status()
+        try:
+            response = requests.get(url + "/fdsnws/station/1/query", params=query, timeout=75)
+            if response.status_code == 400:  # GeoNet serves open data only and rejects the parameter
+                del query["includerestricted"]
+                response = requests.get(url + "/fdsnws/station/1/query", params=query, timeout=75)
+            response.raise_for_status()
+        except requests.RequestException as exc:
+            if errors is not None:
+                errors[host] = type(exc).__name__
+            continue
         for row in csv.reader(response.text.splitlines(), delimiter="|"):
             if not row or row[0].startswith("#") or row[0] == "SY":
                 continue
@@ -60,7 +74,7 @@ def active_codes(host, stations):
     from obspy import UTCDateTime
     from obspy.clients.seedlink.basic_client import Client
 
-    client = Client(host, 18000, timeout=65)
+    client = Client(host, 18000, timeout=180)  # a large provider's channel list takes over a minute on a slow link
     try:
         client.get_info(level="channel")
     except TypeError:
@@ -93,12 +107,16 @@ def observe(stations, seconds):
     output, started, errors, selected = {}, {}, {}, {}
     lock = threading.Lock()
     for host in SERVERS:
-        try:
-            codes = active_codes(host, stations)
-            if codes:
-                selected[host] = codes
-        except Exception as exc:
-            errors[host] = type(exc).__name__
+        for attempt in (1, 2):  # a dropped INFO connection is usually gone on the second try
+            try:
+                codes = active_codes(host, stations)
+                if codes:
+                    selected[host] = codes
+                errors.pop(host, None)
+                break
+            except Exception as exc:
+                errors[host] = type(exc).__name__
+                time.sleep(10)
     if not selected:
         raise RuntimeError(f"No active stations listed. Provider errors: {errors}")
 
@@ -137,7 +155,8 @@ def observe(stations, seconds):
             with lock:
                 errors[host] = type(exc).__name__
 
-    deadline = time.monotonic() + seconds + 90
+    # SeedLink negotiates station by station before the first packet: allow two seconds per station
+    deadline = time.monotonic() + seconds + 90 + 2 * max(len(codes) for codes in selected.values())
     for host, codes in selected.items():
         threading.Thread(target=collect, args=(host, codes), daemon=True).start()
     while time.monotonic() < deadline:
@@ -150,6 +169,7 @@ def observe(stations, seconds):
         if not output:
             raise RuntimeError(f"No packets received. Provider errors: {errors}")
         return dict(finish=time.time(), starts=started.copy(), errors=errors.copy(), fields=MEASURES,
+                    listed={host: len(codes) for host, codes in selected.items()},
                     metadata=stations, channels={h: {k: v[:] for k, v in rows.items()} for h, rows in output.items()})
 
 
@@ -178,6 +198,32 @@ def candidates(observation):
     return selected
 
 
+def association_rule():
+    """Association parameters of the default preset's tier (shared/tier-profiles.json)."""
+    profiles = json.loads((ROOT / "shared/tier-profiles.json").read_text(encoding="utf-8"))
+    tier = next(preset["tier"] for preset in profiles["presets"].values() if preset.get("default"))
+    return profiles["params"]["association"][tier]
+
+
+def km(a, b):
+    """Great-circle distance, as ai/association/association_consumer.py distance_km."""
+    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(h))
+
+
+def neighbours(stations, max_km):
+    """{station: number of other stations within max_km}. Rows without coordinates are left out."""
+    points = {}
+    for key, row in stations.items():
+        try:
+            points[key] = (float(row["latitude"]), float(row["longitude"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return {key: sum(1 for other, q in points.items() if other != key and km(p, q) <= max_km)
+            for key, p in points.items()}
+
+
 def write_csv(path, fields, rows):
     with path.open("w", newline="", encoding="utf-8") as target:
         writer = csv.DictWriter(target, fieldnames=fields)
@@ -185,7 +231,7 @@ def write_csv(path, fields, rows):
         writer.writerows(rows)
 
 
-def export(observation, dest, baseline):
+def export(observation, dest, baseline, top=0):
     dest.mkdir(parents=True, exist_ok=True)
     data = []
     finish = observation["finish"]
@@ -205,6 +251,19 @@ def export(observation, dest, baseline):
     sets = {name: codes.split() for name, codes in REGIONS.items()}
     sets["demo"] = [k for name, group in sets.items() if name != "cairns" for k in group]
     sets["semua"] = sorted(eligible)
+    # A station can join an association only with min_stations - 1 others inside the rule's distance.
+    rule = association_rule()
+    near = neighbours(eligible, rule["max_distance_km"])
+    ranked = sorted(near, key=lambda k: (-near[k], k))
+    write_csv(dest / "kelompok-asosiasi.csv",
+              ["network", "code", "latitude", "longitude", "server_seedlink", "neighbours", "monitored"],
+              [dict(network=eligible[k]["network"], code=eligible[k]["code"], latitude=eligible[k]["latitude"],
+                    longitude=eligible[k]["longitude"], server_seedlink=eligible[k]["server_seedlink"],
+                    neighbours=near[k], monitored=k in existing) for k in ranked])
+    # shortcut: neighbours are counted among all eligible stations, not only the ones imported with
+    # --top; count inside the chosen set if small batches from scattered areas are ever needed
+    dense = [k for k in ranked if k not in existing and near[k] >= rule["min_stations"] - 1]
+    sets["padat"] = dense[:top] if top else dense
     for name, codes in sets.items():
         rows = [eligible[k] for k in codes if k in eligible and k not in existing]
         write_csv(dest / f"impor-{name}.csv", FIELDS, rows)
@@ -218,15 +277,27 @@ def main():
     parser.add_argument("--from-json", type=Path)
     parser.add_argument("--baseline", type=Path, default=ROOT / "services/api/data/station_public20.csv")
     parser.add_argument("--seconds", type=int, default=90)
+    parser.add_argument("--bbox", type=float, nargs=4, default=BBOX, metavar=("SOUTH", "NORTH", "WEST", "EAST"))
+    parser.add_argument("--server", action="append", default=[], metavar="SEEDLINK_HOST=FDSN_URL",
+                        help="extra provider, e.g. link.geonet.org.nz=https://service.geonet.org.nz")
+    parser.add_argument("--top", type=int, default=0, help="keep only the N densest rows in impor-padat.csv")
     args = parser.parse_args()
+    for entry in args.server:
+        host, _, url = entry.partition("=")
+        if not host or not url.startswith("http"):
+            parser.error("--server expects SEEDLINK_HOST=FDSN_URL")
+        SERVERS[host] = url.rstrip("/")
     if args.from_json:
         observation = json.loads(args.from_json.read_text(encoding="utf-8-sig"))
     else:
         date = utc(time.time() - 86400)[:10]
-        observation = observe(metadata(date), max(30, args.seconds))
+        errors = {}
+        observation = observe(metadata(date, args.bbox, errors), max(30, args.seconds))
+        observation["errors"] = {**errors, **observation["errors"]}
+        observation["bbox"] = list(args.bbox)
         args.dest.mkdir(parents=True, exist_ok=True)
         (args.dest / "observation.json").write_text(json.dumps(observation, indent=2), encoding="utf-8")
-    export(observation, args.dest, args.baseline)
+    export(observation, args.dest, args.baseline, args.top)
 
 
 if __name__ == "__main__":

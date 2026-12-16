@@ -16,6 +16,45 @@ Gunakan `--from-json ../survei-baru/observation.json` untuk membaca ulang satu p
 
 Satu stasiun harus menyumbang tiga kanal Z/N/E dari penyedia, lokasi, kelompok BH/HH/SH dan laju sampel yang sama, minimal 20 Hz. Setiap kanal perlu sedikitnya dua paket dengan waktu maju, dua paket bervariasi dan dua paket yang segar saat diterima. Sampel terbaru pada akhir pengamatan harus berusia paling lama 60 detik dengan toleransi jam maju tiga detik. Ini kriteria penyaringan untuk demo. Aturan asosiasi tetap berasal dari profil aplikasi.
 
+### Wilayah, penyedia dan kelompok asosiasi
+
+Kotak bawaan survei adalah 25° LS–25° LU dan 85°–160° BT pada EarthScope, AusPass dan GEOFON. Wilayah atau penyedia lain diberikan saat menjalankan. Contoh Selandia Baru lewat GeoNet:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\workbench_data\stations.py ..\survei-nz --seconds 120 `
+  --bbox -48 -33 165 180 --server link.geonet.org.nz=https://service.geonet.org.nz
+```
+
+`--bbox` berurutan selatan, utara, barat, timur. `--server` berisi host SeedLink dan URL dasar FDSN penyedianya, boleh diulang. Sertakan `--server` yang sama saat memakai `--from-json` untuk pengamatan dari penyedia tambahan. Penyedia yang gagal dicatat di `errors` dan survei berlanjut dengan penyedia lain.
+
+Selain `kanal-seedlink.csv` (semua kanal yang mengirim paket) dan `impor-semua.csv`, survei menulis:
+
+| Berkas | Isi |
+|---|---|
+| `kelompok-asosiasi.csv` | Setiap stasiun yang lolos beserta jumlah stasiun lolos lain dalam jarak aturan Association preset bawaan (`max_distance_km` di `shared/tier-profiles.json`), dari yang terbanyak. Kolom `monitored` menandai stasiun yang sudah ada di daftar pembanding. |
+| `impor-padat.csv` | Stasiun baru yang punya cukup tetangga untuk membentuk kelompok (`min_stations` − 1), dari yang terpadat. `--top N` membatasi jumlah baris untuk aktivasi bertahap. |
+
+Jumlah tetangga dihitung di antara semua stasiun yang lolos, bukan hanya yang ikut diimpor. Untuk batch kecil, pilih baris dari satu wilayah.
+
+### Aktivasi bertahap
+
+Stasiun 100 Hz menambah beban P-Pick. Aktifkan per batch dan lanjutkan hanya bila ketiga pemeriksaan ini lolos:
+
+1. Hasil impor menunjukkan `enabled` sama dengan `added`. Bila lebih kecil, kuota plan organisasi sudah penuh: superadmin menaikkan plan organisasi di halaman admin organisasi (`PUT /admin/orgs/{id}` dengan `plan_id`; Institusi: 500 stasiun dan 5.000.000 kredit per bulan).
+2. Semua stasiun batch berstatus Online di **Konfigurasi → Stasiun** setelah tiga menit.
+3. Selisih offset grup `seisra-p-pick-consumer` tidak tumbuh pada dua pengukuran berjarak sepuluh menit:
+   `docker compose exec -T kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group seisra-p-pick-consumer`
+
+Bila pemeriksaan 3 gagal, nonaktifkan batch terakhir di **Konfigurasi → Stasiun**.
+
+### Bukti asosiasi
+
+```sh
+docker compose exec -T api python3 - 24 < tests/server/association_evidence.py
+```
+
+Skrip hanya membaca. Untuk setiap kelompok live dalam 24 jam terakhir ia mencetak pick pertama tiap stasiun, selisih waktunya dari pick paling awal dan jaraknya dari stasiun pick itu, lalu membandingkannya dengan `window_sec`, `max_distance_km` dan `min_stations` tier kelompok tersebut. Putusan hanya diberikan untuk algoritma `time_window` (Standard); tier travel-time dicetak sebagai pengukuran. Bagian akhir berisi `picks.csv` kelompok terbaru untuk diputar ulang di Workbench.
+
 Di aplikasi pilih **Konfigurasi → Stasiun → Import → CSV → Pratinjau**. Periksa semua duplikat dan sumber sebelum menyimpan. Setiap baris yang diaktifkan menambah pemakaian sesuai profil organisasi. Saat memakai API superadmin untuk satu organisasi, kirim `for_org: true` saat konfirmasi impor. Pastikan waktu sampel di Trace maju setelah SeedLink memuat ulang. Hindari mengganti seluruh daftar stasiun saat hanya menambahkan beberapa kode.
 
 ## Workbench
