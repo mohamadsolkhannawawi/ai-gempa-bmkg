@@ -135,7 +135,9 @@ const drawOverlay = (
       drawRecord(ctx, record, newXScale, 8, OVERLAY_HEIGHT - 16, channelColor(channel))
       ctx.restore()
     } else {
-      pending.push(`${channel}: ${record === 'error' ? 'gagal dimuat' : record === null ? 'belum tersedia' : 'memuat…'}`)
+      pending.push(
+        `${channel}: ${record === 'error' ? 'gagal dimuat' : record === null ? 'belum tersedia' : 'memuat…'}`
+      )
     }
   }
 
