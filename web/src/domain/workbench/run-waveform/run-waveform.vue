@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { WaveLegend } from '@src/components/wave-legend'
 import { RunTrace, WaveMarker } from '@src/types/platform'
 import { computed } from 'vue'
 
@@ -47,7 +48,7 @@ const clock = (ms: number) => new Date(ms).toISOString().slice(11, 19)
       :aria-label="`Rekaman ${trace.station} dengan waktu tiba P dan S tiap run`">
       <g v-for="(p, i) in paths" :key="p.c">
         <line x1="0" :x2="W" :y1="i * ROW + ROW / 2" :y2="i * ROW + ROW / 2" class="stroke-base-content/10" vector-effect="non-scaling-stroke" />
-        <path :d="p.d" fill="none" class="stroke-base-content/70" stroke-width="1" vector-effect="non-scaling-stroke" />
+        <path :d="p.d" fill="none" :stroke="`var(--wave-${p.c.toLowerCase()})`" stroke-width="1" vector-effect="non-scaling-stroke" />
         <text x="4" :y="i * ROW + 12" class="fill-base-content/60 text-[11px]">{{ p.c }}</text>
       </g>
       <line
@@ -57,9 +58,8 @@ v-for="(m, i) in lines" :key="i" :x1="m.at" :x2="m.at" y1="0" :y2="height" strok
     </svg>
     <figcaption class="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-base-content/60">
       <span class="font-mono tabular-nums">{{ clock(span.start) }} – {{ clock(span.end) }} UTC</span>
-      <span class="flex items-center gap-3">
-        <span class="inline-flex items-center gap-1"><span class="h-0.5 w-4" style="background: var(--pick-p)" /> P</span>
-        <span class="inline-flex items-center gap-1"><span class="h-0.5 w-4" style="background: var(--pick-s)" /> S</span>
+      <span class="flex flex-wrap items-center gap-3">
+        <WaveLegend :components="rows" />
         <span v-if="hasRunB">garis putus = run B</span>
       </span>
     </figcaption>

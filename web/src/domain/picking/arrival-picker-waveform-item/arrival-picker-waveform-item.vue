@@ -5,7 +5,7 @@ import { Arrival } from '@src/types/arrival'
 import { Station } from '@src/types/station'
 import { PhaseType } from '@src/types/waveform'
 import { newISODate } from '@src/utils/string'
-import { themeColor } from '@src/utils/theme-colors'
+import { channelColor, phaseColorToken, themeColor } from '@src/utils/theme-colors'
 import * as d3 from 'd3'
 import { ref, shallowRef, watch } from 'vue'
 
@@ -31,6 +31,7 @@ const props = defineProps<{
   endTime: Date
   originTime: Date
   xScale: XScale
+  editPhase: PhaseType
 }>()
 
 const emits = defineEmits<{
@@ -46,39 +47,59 @@ const canvasPickerContextRef = ref<CanvasRenderingContext2D | null>(null)
 const channelWaveforms = shallowRef<ChannelWaveforms>({})
 const updatedXScale = ref(xScale)
 
+type MarkerKind = 'pipeline' | 'superseded' | 'corrected' | 'origin'
+
+/** A text label on a light/dark pill so it stays readable over the traces. */
+const drawTag = (
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  color: string,
+  bold = true,
+  side: 'left' | 'right' = 'right'
+) => {
+  ctx.font = `${bold ? 'bold ' : ''}11px Inter, sans-serif`
+  const w = ctx.measureText(text).width + 8
+  const left = side === 'left' && x - w - 3 >= 0 ? x - w - 3 : Math.min(x + 3, width - w - 1)
+  ctx.globalAlpha = 0.85
+  ctx.fillStyle = themeColor('--wave-tag-bg', 'rgba(255, 255, 255, 0.85)')
+  ctx.fillRect(left, y - 11, w, 15)
+  ctx.globalAlpha = 1
+  ctx.fillStyle = color
+  ctx.fillText(text, left + 4, y)
+}
+
+// Marker language shared with the station list, Trace and Workbench (see components/wave-legend):
+// colour = phase (P red, S blue, OT neutral); solid = pipeline result; thick dashed = manual
+// correction; a pipeline pick that has been corrected is faded so the new one stands out.
 const drawPick = (
   canvasContext: CanvasRenderingContext2D,
   newXScale: XScale,
   position: Date,
   phaseType: PhaseType | 'OT',
-  isUpdated = false,
+  kind: MarkerKind,
   canvasHeight: number
 ) => {
   const x = newXScale(position)
+  if (!(x >= 0 && x <= width)) return
 
-  const color = themeColor(
-    phaseType === 'OT' ? '--pick-generic' : phaseType === 'P' ? '--pick-p' : '--pick-s',
-    'currentColor'
-  )
-  canvasContext.setLineDash(isUpdated ? [4, 2] : [])
+  const color = themeColor(phaseColorToken(phaseType), 'currentColor')
+  canvasContext.save()
+  canvasContext.setLineDash(kind === 'origin' ? [6, 4] : kind === 'corrected' ? [8, 4] : [])
+  canvasContext.globalAlpha = kind === 'superseded' ? 0.35 : 1
   canvasContext.beginPath()
   canvasContext.moveTo(x, 0)
-  canvasContext.lineWidth = 2
+  canvasContext.lineWidth = kind === 'corrected' ? 3 : kind === 'origin' ? 1.5 : 2
   canvasContext.lineTo(x, canvasHeight)
   canvasContext.strokeStyle = color
   canvasContext.stroke()
+  canvasContext.restore()
 
-  canvasContext.beginPath()
-  canvasContext.font = 'bold 13px Arial'
-  canvasContext.fillStyle = color
-
-  if (phaseType !== 'OT') {
-    if (isUpdated) {
-      canvasContext.fillText(`${phaseType}new`, x + 2, 14)
-    } else {
-      canvasContext.fillText(phaseType, x + 2, 14)
-    }
-  }
+  // OT sits left of its line: the P arrival always follows it on the right
+  if (kind === 'origin') drawTag(canvasContext, 'OT', x, canvasHeight - 6, color, true, 'left')
+  else if (kind === 'corrected') drawTag(canvasContext, `${phaseType} koreksi`, x, 32, color)
+  else drawTag(canvasContext, kind === 'superseded' ? `${phaseType} semula` : phaseType, x, 14, color)
 }
 
 const drawChartDivider = (
@@ -89,10 +110,11 @@ const drawChartDivider = (
 ) => {
   newStation.channel.forEach((channel, index) => {
     const y = index * WAVEFORM_HEIGHT
+    const color = channelColor(channel)
 
     const waveformData = newChannelWaveforms[channel]
     if (waveformData && waveformData !== 'error') {
-      drawRecord(canvasContext, waveformData, newXScale, y, WAVEFORM_HEIGHT)
+      drawRecord(canvasContext, waveformData, newXScale, y, WAVEFORM_HEIGHT, color)
     } else {
       const message =
         waveformData === 'error'
@@ -112,9 +134,15 @@ const drawChartDivider = (
     canvasContext.strokeStyle = themeColor('--wave-grid', 'rgba(255, 255, 255, 0.3)')
     canvasContext.stroke()
 
+    // channel name with a swatch of its trace colour, top-left of its row
+    canvasContext.font = 'bold 11px Inter, sans-serif'
+    const labelWidth = canvasContext.measureText(channel).width + 22
+    canvasContext.fillStyle = themeColor('--wave-tag-bg', 'rgba(255, 255, 255, 0.85)')
+    canvasContext.fillRect(4, y + 6, labelWidth, 17)
+    canvasContext.fillStyle = color
+    canvasContext.fillRect(9, y + 13, 10, 3)
     canvasContext.fillStyle = themeColor('--wave-label', 'white')
-    canvasContext.font = '11px Arial'
-    canvasContext.fillText(channel, 5, y + WAVEFORM_HEIGHT / 2 + 10)
+    canvasContext.fillText(channel, 23, y + 19)
   })
 }
 
@@ -125,13 +153,16 @@ const drawPickers = (
   canvasHeight: number,
   newXScale: XScale
 ) => {
+  drawPick(canvasContext, newXScale, new Date(props.originTime), 'OT', 'origin', canvasHeight)
+
+  const corrected = new Set(newUpdatedArrivals.map((arrival) => arrival.phase_type))
   newArrivals.forEach((arrival) => {
     drawPick(
       canvasContext,
       newXScale,
       newISODate(arrival.timestamp),
       arrival.phase_type as PhaseType,
-      false,
+      corrected.has(arrival.phase_type) ? 'superseded' : 'pipeline',
       canvasHeight
     )
   })
@@ -142,12 +173,10 @@ const drawPickers = (
       newXScale,
       newISODate(arrival.timestamp),
       arrival.phase_type as PhaseType,
-      true,
+      'corrected',
       canvasHeight
     )
   })
-
-  drawPick(canvasContext, newXScale, new Date(props.originTime), 'OT', true, canvasHeight)
 }
 
 const clearCanvas = (canvasContext: CanvasRenderingContext2D, canvasHeight: number) => {
@@ -167,24 +196,25 @@ const drawMousePointer = (
 
   const x = newXScale(position)
 
-  // create line
+  // cursor in the colour of the phase a double-click would move, with the UTC time it points at
+  canvasContext.save()
+  canvasContext.setLineDash([2, 3])
+  canvasContext.lineWidth = 1
   canvasContext.beginPath()
   canvasContext.moveTo(x, 0)
   canvasContext.lineTo(x, canvasHeight)
-  canvasContext.strokeStyle = 'green'
+  canvasContext.strokeStyle = themeColor(phaseColorToken(props.editPhase), 'currentColor')
   canvasContext.stroke()
+  canvasContext.restore()
 
-  // draw text
-  // canvasContext.beginPath()
-  // canvasContext.font = '13px Arial'
-  // canvasContext.fillStyle = 'yellow'
-  // canvasContext.fillText('P', x + 2, 14)
-
-  canvasContext.beginPath()
-  // canvasContext.fillRect(x + 1, canvasHeight - 18, 150, 20)
-  canvasContext.fillStyle = themeColor('--wave-label', 'white')
-  canvasContext.font = '11px Arial'
-  canvasContext.fillText(position.toISOString(), x + 2, 10)
+  drawTag(
+    canvasContext,
+    `${props.editPhase} → ${position.toISOString().slice(11, 23)} UTC`,
+    x,
+    50,
+    themeColor('--wave-label', 'currentColor'),
+    false
+  )
 }
 
 const drawChartPicker = (
