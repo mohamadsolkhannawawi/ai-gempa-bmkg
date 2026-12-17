@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { EmptyState } from '@src/components/empty-state'
 import { FullScreenLoading } from '@src/components/full-screen-loading'
+import { WaveLegend } from '@src/components/wave-legend'
 import { TRACEVIEW_FILTERED_CHANNEL } from '@src/constants/waveform'
 import useArrivalSocket from '@src/hooks/use-arrival-socket'
 import useGetProfile from '@src/hooks/use-get-profile'
@@ -11,6 +12,7 @@ import useUpdateStationStatus from '@src/hooks/use-update-station-status'
 import type { Station } from '@src/types/station'
 import { hasRole, WRITE_ROLES } from '@src/utils/platform'
 import { getChannelByOrder, getChannelFullName } from '@src/utils/station'
+import { channelComponent } from '@src/utils/theme-colors'
 import { createWaveformSocket } from '@src/utils/waveform-socket'
 import { useElementSize, useNow, useToggle, watchDebounced } from '@vueuse/core'
 import * as d3 from 'd3'
@@ -98,6 +100,10 @@ const channels = computed(() =>
     channelName: getChannelFullName(station, getChannelByOrder(station, TRACEVIEW_FILTERED_CHANNEL)!),
     stationId: station._id
   }))
+)
+// legend lists only the components actually on screen (Trace shows one channel per station)
+const legendComponents = computed(() =>
+  (['Z', 'N', 'E'] as const).filter((c) => channels.value.some((ch) => channelComponent(ch.channelName) === c))
 )
 
 const now = useNow({ interval: 1000 })
@@ -213,17 +219,7 @@ async function toggleStation(stationId: Station['_id']) {
         >
         <span class="hidden text-base-content/50 sm:inline">Skala per kanal</span>
         <span v-if="waitingForPicks || waitingForArrivals" class="text-warning">Menghubungkan penanda…</span>
-        <template v-else>
-          <span class="inline-flex items-center gap-1"
-            ><i class="h-3 border-l-2" style="border-color: var(--pick-generic)" /> P awal</span
-          >
-          <span class="inline-flex items-center gap-1"
-            ><i class="h-3 border-l-2" style="border-color: var(--pick-p)" /> P</span
-          >
-          <span class="inline-flex items-center gap-1"
-            ><i class="h-3 border-l-2" style="border-color: var(--pick-s)" /> S</span
-          >
-        </template>
+        <WaveLegend v-else :components="legendComponents" unassociated />
       </div>
       <div class="flex items-center gap-2 max-sm:w-full">
         <input

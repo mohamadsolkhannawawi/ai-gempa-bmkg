@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { TierBadges } from '@src/components/tier-badges'
+import { WaveLegend } from '@src/components/wave-legend'
 import { TRACEVIEW_FILTERED_CHANNEL } from '@src/constants/waveform'
 import { usePickerStore } from '@src/stores/picker'
 import { Arrival } from '@src/types/arrival'
@@ -7,6 +8,7 @@ import { EarthQuakeEvent } from '@src/types/event'
 import { Station } from '@src/types/station'
 import { OrderPhaseType, PhaseType } from '@src/types/waveform'
 import { newISODate } from '@src/utils/string'
+import { ChannelComponent, channelComponent } from '@src/utils/theme-colors'
 import * as d3 from 'd3'
 import { addMilliseconds, addMinutes, differenceInMilliseconds, differenceInMinutes, subMinutes } from 'date-fns'
 import { intersection, union } from 'lodash'
@@ -69,6 +71,13 @@ const selectedStation = computed<Station | null>(() => {
   }
 })
 
+const legendComponents = computed(() =>
+  (selectedStation.value?.channel ?? [])
+    .map(channelComponent)
+    .filter((c): c is ChannelComponent => Boolean(c))
+    .filter((c, i, all) => all.indexOf(c) === i)
+)
+
 const getMinDateBetween = (dateA: number, dateB?: string) => {
   if (!dateB) return dateA
   return newISODate(dateB).getTime() < dateA ? newISODate(dateB).getTime() : dateA
@@ -119,21 +128,23 @@ const onSelectStation = (pickId: PickId) => {
   selectedPickId.value = pickId
 }
 
+// Only a phase the pipeline found can be moved: a correction keeps the arrival's other fields.
+const canEditPhase = computed(() =>
+  Boolean(selectedArrivalByPickId.value?.arrivals[selectedPhase.value === 'P' ? 'p' : 's'])
+)
+
 const onChangePhase = (date: Date) => {
   if (!selectedPickId.value || !selectedArrivalByPickId.value) return
 
-  const newUpdatedArrival = { ...arrivalByPickId.value[selectedPickId.value] }
+  const key = selectedPhase.value === 'P' ? 'p' : 's'
+  const base = arrivalByPickId.value[selectedPickId.value].arrivals[key]
+  if (!base) return
 
-  if (selectedPhase.value === 'P') {
-    newUpdatedArrival.updatedArrivals.p = {
-      ...newUpdatedArrival.arrivals.p!,
-      timestamp: date.toISOString()
-    }
-  } else {
-    newUpdatedArrival.updatedArrivals.s = {
-      ...newUpdatedArrival.arrivals.s!,
-      timestamp: date.toISOString()
-    }
+  const newUpdatedArrival = { ...arrivalByPickId.value[selectedPickId.value] }
+  newUpdatedArrival.updatedArrivals[key] = {
+    ...base,
+    phase_type: selectedPhase.value,
+    timestamp: date.toISOString()
   }
 
   arrivalByPickId.value[selectedPickId.value] = newUpdatedArrival
@@ -247,10 +258,17 @@ watch(
     <div ref="container" class="w-full">
       <div v-if="!!width && !!xScale && startTime && endTime && diffTime" class="w-full">
         <div v-if="selectedArrivalByPickId && !!selectedStation" class="w-full border-b border-base-300">
-          <div class="flex items-center justify-between px-4 pt-3 text-xs text-base-content/60">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 text-xs text-base-content/60">
             <span class="app-section-title">Editor fase · {{ selectedStation.code }}</span>
-            <span>Klik dua kali pada waveform untuk memindahkan pick {{ selectedPhase }}</span>
+            <span v-if="canEditPhase"
+              >Klik dua kali pada waveform untuk memindahkan pick
+              <strong :style="{ color: `var(--pick-${selectedPhase.toLowerCase()})` }">{{ selectedPhase }}</strong></span
+            >
+            <span v-else class="text-warning"
+              >Stasiun ini tidak punya fase {{ selectedPhase }} untuk dikoreksi. Pilih fase lain atau stasiun lain.</span
+            >
           </div>
+          <WaveLegend class="px-4 pb-2 pt-1.5" :components="legendComponents" origin corrected cursor="Kursor waktu (UTC)" />
           <ArrivalPickerWaveformItem
             :width="width"
             :x-scale="xScale"
@@ -260,6 +278,7 @@ watch(
             :end-time="endTime"
             :arrivals="selectedArrivalByPickId.arrivals"
             :updated-arrivals="selectedArrivalByPickId.updatedArrivals"
+            :edit-phase="selectedPhase"
             @change-phase="onChangePhase" />
         </div>
         <div v-else class="border-b border-base-300 px-4 py-6 text-center text-sm text-base-content/60">

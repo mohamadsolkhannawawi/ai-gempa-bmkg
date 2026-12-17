@@ -61,6 +61,17 @@ const phases = ['P', 'S'] as const
         </template>
       </div>
     </div>
+    <p
+      v-if="plot?.rows.length"
+      class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-base-content/70">
+      <span class="inline-flex items-center gap-1"
+        ><i class="h-2.5 w-2.5 rounded-full bg-[var(--pick-p)]" />Fase P</span
+      >
+      <span class="inline-flex items-center gap-1"><i class="h-2.5 w-2.5 rotate-45 bg-[var(--pick-s)]" />Fase S</span>
+      <span class="inline-flex items-center gap-1"
+        ><i class="h-3 border-l border-dashed border-base-content/40" />OT · waktu asal (0 s)</span
+      >
+    </p>
     <p v-if="event.arrival_source === 'p_pick'" class="mt-2 text-xs text-base-content/65">
       Sumber waktu tiba P adalah P-Pick. Fase S tidak dihitung.
     </p>
