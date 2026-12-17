@@ -5,7 +5,7 @@ import { Arrival } from '@src/types/arrival'
 import { Station } from '@src/types/station'
 import { getChannelByOrder, getChannelFullName } from '@src/utils/station'
 import { newISODate } from '@src/utils/string'
-import { themeColor } from '@src/utils/theme-colors'
+import { channelColor, channelColorToken, phaseColorToken, themeColor } from '@src/utils/theme-colors'
 import { useQuery } from '@tanstack/vue-query'
 import { scaleUtc } from 'd3'
 import { computed, ref, watchPostEffect } from 'vue'
@@ -57,27 +57,39 @@ watchPostEffect(() => {
   ctx.canvas.height = height * ratio
   ctx.scale(ratio, ratio)
   const scale = scaleUtc().domain([props.startTime, props.endTime]).range([0, width])
-  const visible = !!data.value && drawRecord(ctx, data.value, scale, 0, height)
+  const visible = !!data.value && drawRecord(ctx, data.value, scale, 0, height, channelColor(channel.value))
   hasSamples.value = visible
   if (!visible) return
 
-  const mark = (time: Date, phase: string, updated = false) => {
+  // same marker language as the phase editor: colour = phase, thick dashed = manual correction,
+  // a corrected pipeline pick is faded, OT is a thin neutral dashed line
+  const mark = (time: Date, phase: string, kind: 'origin' | 'pipeline' | 'superseded' | 'corrected') => {
     const x = scale(time)
     if (!(x >= 0 && x <= width)) return
-    const key = phase === 'OT' ? '--pick-generic' : phase === 'P' ? '--pick-p' : '--pick-s'
-    ctx.fillStyle = ctx.strokeStyle = themeColor(key, 'currentColor')
-    ctx.lineWidth = phase === 'OT' ? 1 : 1.5
-    ctx.setLineDash(phase === 'OT' || updated ? [4, 2] : [])
+    ctx.save()
+    ctx.fillStyle = ctx.strokeStyle = themeColor(phaseColorToken(phase), 'currentColor')
+    ctx.globalAlpha = kind === 'superseded' ? 0.35 : 1
+    ctx.lineWidth = kind === 'origin' ? 1 : kind === 'corrected' ? 2.5 : 1.5
+    ctx.setLineDash(kind === 'origin' ? [4, 3] : kind === 'corrected' ? [6, 3] : [])
     ctx.beginPath()
     ctx.moveTo(x, 0)
     ctx.lineTo(x, height)
     ctx.stroke()
-    ctx.font = 'bold 11px monospace'
-    ctx.fillText(updated ? phase + ' baru' : phase, x + 3, phase === 'OT' ? height - 4 : 12)
+    ctx.font = 'bold 11px Inter, sans-serif'
+    const text = kind === 'corrected' ? phase + ' koreksi' : phase
+    ctx.fillText(text, x + 3, kind === 'origin' ? height - 4 : kind === 'corrected' ? 26 : 12)
+    ctx.restore()
   }
-  mark(props.originTime, 'OT')
-  for (const arrival of props.arrivals) mark(newISODate(arrival.timestamp), arrival.phase_type)
-  for (const arrival of props.updatedArrivals ?? []) mark(newISODate(arrival.timestamp), arrival.phase_type, true)
+  const corrected = new Set((props.updatedArrivals ?? []).map((arrival) => arrival.phase_type))
+  mark(props.originTime, 'OT', 'origin')
+  for (const arrival of props.arrivals)
+    mark(
+      newISODate(arrival.timestamp),
+      arrival.phase_type,
+      corrected.has(arrival.phase_type) ? 'superseded' : 'pipeline'
+    )
+  for (const arrival of props.updatedArrivals ?? [])
+    mark(newISODate(arrival.timestamp), arrival.phase_type, 'corrected')
 })
 </script>
 
@@ -89,7 +101,9 @@ watchPostEffect(() => {
     <canvas ref="canvas" class="block h-full w-full" :aria-label="`Rekaman ${name}`" />
     <span
       class="absolute left-1 top-1 rounded bg-base-100/90 px-1 font-mono text-[11px] font-semibold text-base-content"
-      >{{ name }}</span
+      ><i
+        class="mr-1 inline-block h-0.5 w-3 rounded-full align-middle"
+        :style="{ background: `var(${channelColorToken(channel)})` }" />{{ name }}</span
     >
     <div
       v-if="!hasSamples"

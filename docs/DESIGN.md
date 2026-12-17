@@ -23,8 +23,24 @@
 | info / success / warning / error | `#2563eb` / `#15803d` / `#b45309` / `#dc2626` | `#60a5fa` / `#4ade80` / `#fbbf24` / `#f87171` |
 | radius | box 0.75rem, btn 0.5rem | sama |
 
-Warna canvas (`web/src/style.css:304-322`, dibaca oleh `utils/theme-colors.ts`):
-`--wave-stroke`, `--wave-grid`, `--wave-label`, `--pick-p`, `--pick-s`, `--pick-generic`.
+Warna canvas (`web/src/style.css`, blok "Canvas colours", dibaca oleh `utils/theme-colors.ts`):
+`--wave-stroke`, `--wave-grid`, `--wave-label`, `--wave-tag-bg`, `--wave-z`, `--wave-n`, `--wave-e`,
+`--pick-p`, `--pick-s`, `--pick-generic`, `--pick-origin`, `--pick-cursor`.
+
+**Bahasa warna waveform** (sama di Editor fase, daftar stasiun Locator, Trace, Stasiun, Workbench,
+dan grafik waktu tiba; legendanya satu komponen, `components/wave-legend`):
+
+| Makna | Token | Bentuk |
+| --- | --- | --- |
+| Trace kanal Z / N (atau 1) / E (atau 2) | `--wave-z` / `--wave-n` / `--wave-e` | garis trace; label kanal ikut diberi swatch |
+| Waktu tiba P / S hasil pipeline | `--pick-p` (merah) / `--pick-s` (biru) | garis tegak solid, label `P` / `S` |
+| Koreksi manual | warna fasenya | garis putus tebal, label `P koreksi`; pick semula dipudarkan (`P semula`) |
+| Waktu asal (OT) | `--pick-origin` (netral) | garis putus tipis, label `OT` |
+| Pick P belum terasosiasi (Trace) | `--pick-generic` (kuning) | garis solid, label `P?` |
+| Kursor waktu (Editor fase) | warna fase yang sedang diedit | garis titik, label waktu UTC |
+
+Tiga warna kanal lolos `validate_palette.js` (all-pairs) untuk tema terang dan gelap. Sumbu waktu
+waveform memakai UTC, sama dengan semua label waktu lain.
 
 **Aturan:**
 - Jangan menulis warna hex di komponen. Pakai kelas DaisyUI (`text-primary`, `badge-warning`, …) atau variabel di atas.

@@ -46,7 +46,7 @@ onMounted(() => {
 const renderXAxisWithScale = (g: any, newXScale: XScale) => {
   return g.call(
     // @ts-expect-error
-    d3.axisBottom(newXScale).tickFormat(d3.timeFormat(props.timeFormat ?? '%H:%M:%S'))
+    d3.axisBottom(newXScale).tickFormat(d3.utcFormat(props.timeFormat ?? '%H:%M:%S'))
   )
 }
 

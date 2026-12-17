@@ -315,9 +315,17 @@ body {
   --wave-stroke: #0f766e;
   --wave-grid: rgba(15, 23, 42, 0.08);
   --wave-label: #334155;
+  --wave-tag-bg: rgba(255, 255, 255, 0.85);
+  /* one hue per channel component (validated as a set: dataviz validate_palette.js, all pairs) */
+  --wave-z: #0891b2;
+  --wave-n: #7c3aed;
+  --wave-e: #4d7c0f;
+  /* phase markers: P red, S blue, unassociated P pick amber, origin time and cursor neutral */
   --pick-p: #dc2626;
   --pick-s: #2563eb;
-  --pick-generic: #b45309;
+  --pick-generic: #ca8a04;
+  --pick-origin: #334155;
+  --pick-cursor: #64748b;
   /* chart series, validated with the dataviz palette script (slot 1 blue, slot 2 orange) */
   --viz-series-1: #257de0;
   --viz-series-2: #f47230;
@@ -328,9 +336,15 @@ body {
   --wave-stroke: #75ecb8;
   --wave-grid: rgba(255, 255, 255, 0.08);
   --wave-label: #cbd5e1;
+  --wave-tag-bg: rgba(16, 21, 29, 0.85);
+  --wave-z: #12a2b8;
+  --wave-n: #9a80ee;
+  --wave-e: #5c9f2a;
   --pick-p: #f87171;
   --pick-s: #60a5fa;
   --pick-generic: #fbbf24;
+  --pick-origin: #e2e8f0;
+  --pick-cursor: #94a3b8;
   --viz-series-1: #338ced;
   --viz-series-2: #e76624;
 }

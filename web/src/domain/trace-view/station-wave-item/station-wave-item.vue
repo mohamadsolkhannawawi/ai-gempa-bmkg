@@ -2,7 +2,7 @@
 import useHistoryPickList, { markerTime } from '@src/hooks/use-history-pick-list'
 import type { StationWaveForm } from '@src/types/waveform'
 import { createBandpassFilter } from '@src/utils/filter'
-import { themeColor } from '@src/utils/theme-colors'
+import { channelColor, channelColorToken, themeColor } from '@src/utils/theme-colors'
 import type * as d3 from 'd3'
 import type { Socket } from 'socket.io-client'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
@@ -167,7 +167,7 @@ function draw() {
   const gain = (height - 20) / (max - min || 1)
   const middle = (min + max) / 2
   const pxPerMs = width / (endTime - startTime)
-  ctx.strokeStyle = themeColor('--wave-stroke', 'teal')
+  ctx.strokeStyle = channelColor(channelName)
   ctx.beginPath()
   for (const { start, delta, samples, first, last, gap } of visible) {
     for (let i = first; i <= last; i++) {
@@ -213,7 +213,12 @@ watch([canvas, segments, () => props.xScale, () => props.width, () => props.heig
       class="flex shrink-0 flex-col justify-center gap-1 border-r border-base-300 bg-base-200/30 px-2 sm:px-4"
       style="width: var(--trace-label-width)">
       <div class="flex items-center justify-between gap-1">
-        <strong :title="channelName" class="truncate font-mono text-xs sm:text-sm">{{ channelName }}</strong>
+        <strong :title="channelName" class="flex min-w-0 items-center gap-1 font-mono text-xs sm:text-sm"
+          ><i class="h-0.5 w-3 shrink-0 rounded-full" :style="{ background: `var(${channelColorToken(channelName)})` }" /><span
+            class="truncate"
+            >{{ channelName }}</span
+          ></strong
+        >
         <input
           :checked="enabled"
           :disabled="readOnly"

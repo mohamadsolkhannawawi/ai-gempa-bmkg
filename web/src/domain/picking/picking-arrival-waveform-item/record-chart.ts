@@ -10,7 +10,8 @@ export function drawRecord(
   record: RecordStreamResponse,
   scale: ScaleTime<number, number, never>,
   top: number,
-  height: number
+  height: number,
+  color = themeColor('--wave-stroke', 'teal')
 ) {
   const [start, end] = scale.domain().map(Number)
   const [left, right] = scale.range()
@@ -44,7 +45,7 @@ export function drawRecord(
     else ctx.lineTo(x, y)
     gap = false
   }
-  ctx.strokeStyle = themeColor('--wave-stroke', 'teal')
+  ctx.strokeStyle = color
   ctx.lineWidth = 1
   ctx.stroke()
   return true
