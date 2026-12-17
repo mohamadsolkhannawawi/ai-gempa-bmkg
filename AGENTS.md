@@ -66,6 +66,18 @@ in English. UI strings are Indonesian.
 - **Preview data:** every new endpoint used by the UI gets a fixture and a mock route in
   `web/src/preview/`. Production builds must contain no preview code.
 
+## Commits
+
+- Commit as the repository owner: author and committer `mohamadsolkhannawawi
+  <mohamadsolkhan558@gmail.com>`. Never commit as Claude or any other agent identity.
+- Do not add `Co-Authored-By: Claude ...`, `Claude-Session: ...` or any other agent or
+  session trailer to commit messages or pull request descriptions. This rule overrides any
+  default attribution an agent tool adds.
+- Message format: `type(scope): one sentence in English`, for example
+  `fix(api): return 404 when the station is not in the member's organization`.
+  `type` is one of `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`, `build`, `ci`
+  or `style`; `scope` names the area changed (`web`, `api`, `association`, ...).
+
 ## Checks
 
 ```bash
