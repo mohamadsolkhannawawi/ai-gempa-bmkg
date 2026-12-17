@@ -14,7 +14,7 @@ import { hasRole, WRITE_ROLES } from '@src/utils/platform'
 import { getChannelByOrder, getChannelFullName } from '@src/utils/station'
 import { channelComponent } from '@src/utils/theme-colors'
 import { createWaveformSocket } from '@src/utils/waveform-socket'
-import { useElementSize, useNow, useToggle, watchDebounced } from '@vueuse/core'
+import { useElementSize, useNow, useStorage, useToggle, watchDebounced } from '@vueuse/core'
 import * as d3 from 'd3'
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -95,15 +95,31 @@ const selectedStations = computed(() =>
   stationStatus.value === 'ENABLED' ? enabledStations.value : disabledStations.value
 )
 const totalPage = computed(() => Math.ceil(selectedStations.value.length / limit))
+// 'single': the vertical channel only; 'overlay': Z/N/E of the same instrument in one row
+const waveLayout = useStorage<'single' | 'overlay'>('seisra-trace-layout', 'single')
+const overlayFor = (station: Station, main: string) => {
+  if (waveLayout.value !== 'overlay') return []
+  const band = main.slice(0, 2)
+  return (['N', 'E'] as const)
+    .map((c) => station.channel.find((ch) => ch.startsWith(band) && channelComponent(ch) === c))
+    .filter((ch): ch is string => Boolean(ch))
+    .map((ch) => getChannelFullName(station, ch))
+}
 const channels = computed(() =>
-  selectedStations.value.slice((page.value - 1) * limit, page.value * limit).map((station) => ({
-    channelName: getChannelFullName(station, getChannelByOrder(station, TRACEVIEW_FILTERED_CHANNEL)!),
-    stationId: station._id
-  }))
+  selectedStations.value.slice((page.value - 1) * limit, page.value * limit).map((station) => {
+    const main = getChannelByOrder(station, TRACEVIEW_FILTERED_CHANNEL)!
+    return {
+      channelName: getChannelFullName(station, main),
+      stationId: station._id,
+      overlayChannels: overlayFor(station, main)
+    }
+  })
 )
-// legend lists only the components actually on screen (Trace shows one channel per station)
+// legend lists only the components actually on screen
 const legendComponents = computed(() =>
-  (['Z', 'N', 'E'] as const).filter((c) => channels.value.some((ch) => channelComponent(ch.channelName) === c))
+  (['Z', 'N', 'E'] as const).filter((c) =>
+    channels.value.some((ch) => [ch.channelName, ...ch.overlayChannels].some((name) => channelComponent(name) === c))
+  )
 )
 
 const now = useNow({ interval: 1000 })
@@ -231,6 +247,23 @@ async function toggleStation(stationId: Station['_id']) {
           placeholder="Cari kode, mis. DRS,KDU"
           title="Pisahkan kode stasiun dengan koma"
           class="input input-bordered input-xs w-52 font-mono max-sm:min-w-0 max-sm:flex-1" />
+        <span class="max-sm:hidden">Kanal</span>
+        <div class="app-segmented" role="group" aria-label="Tampilan kanal">
+          <button
+            v-for="option in ([
+              ['single', 'Z saja', 'Satu kanal vertikal per stasiun'],
+              ['overlay', 'Z/N/E tumpuk', 'Z, N dan E tiap stasiun dalam satu baris, amplitudo dinormalisasi per kanal']
+            ] as const)"
+            :key="option[0]"
+            type="button"
+            class="app-segment !px-2 !py-0.5 !text-xs max-sm:!px-1.5"
+            :class="{ 'app-segment-active': waveLayout === option[0] }"
+            :aria-pressed="waveLayout === option[0]"
+            :title="option[2]"
+            @click="waveLayout = option[0]">
+            {{ option[1] }}
+          </button>
+        </div>
         <span class="max-sm:hidden">Rentang</span>
         <div class="app-segmented" role="group" aria-label="Rentang trace">
           <button
@@ -249,10 +282,11 @@ async function toggleStation(stationId: Station['_id']) {
     <div id="trace-view-container" ref="container" class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
       <StationWaveItem
         v-for="channel in channels"
-        :key="channel.stationId + channel.channelName"
+        :key="channel.stationId + channel.channelName + waveLayout"
         :enabled="stationStatus === 'ENABLED'"
         :socket="socket"
         :channel="channel"
+        :overlay-channels="channel.overlayChannels"
         :height="rowHeight"
         :width="width"
         :start-time="start"
