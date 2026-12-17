@@ -2,7 +2,7 @@
 import useHistoryPickList, { markerTime } from '@src/hooks/use-history-pick-list'
 import type { StationWaveForm } from '@src/types/waveform'
 import { createBandpassFilter } from '@src/utils/filter'
-import { channelColor, channelColorToken, themeColor } from '@src/utils/theme-colors'
+import { channelColor, channelColorToken, channelComponent, themeColor } from '@src/utils/theme-colors'
 import type * as d3 from 'd3'
 import type { Socket } from 'socket.io-client'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
@@ -21,6 +21,8 @@ const props = defineProps<{
   showToggle?: boolean
   readOnly?: boolean
   enabled?: boolean
+  /** Other components of the same station (e.g. HHN, HHE) drawn over the main channel. */
+  overlayChannels?: string[]
 }>()
 
 const emit = defineEmits<{
@@ -32,7 +34,12 @@ const { channel, socket } = props
 const { channelName } = channel
 const stationKey = channelName.split('.').slice(0, 2).join('.')
 const { refetch, isError } = useHistoryPickList(channel.stationId, stationKey)
-const packets = shallowRef<StationWaveForm[]>([])
+// Main channel first; overlay channels are fixed for the life of the row (the parent re-keys
+// the row when the layout changes).
+const streamNames = [channelName, ...(props.overlayChannels ?? []).filter((name) => name !== channelName)]
+const isOverlay = streamNames.length > 1
+const streams = shallowRef<Record<string, StationWaveForm[]>>({})
+const packets = computed(() => streams.value[channelName] ?? [])
 const canvas = ref<HTMLCanvasElement>()
 const connected = ref(socket.connected)
 const loaded = ref(false)
@@ -55,11 +62,11 @@ const statusTitle = computed(() =>
     ? `${label.value} · Akhir sampel ${new Date(latest.value).toISOString()} · Jeda ${delay.value}`
     : label.value
 )
-const segments = computed(() => {
+const filterSegments = (list: StationWaveForm[]) => {
   let process: ReturnType<typeof createBandpassFilter> | undefined
   let lastEnd = -Infinity
   let lastRate = 0
-  return packets.value.map((packet) => {
+  return list.map((packet) => {
     const { waveform, sampling_rate: rate } = packet
     const filter = props.filterConfig
     const start = Date.parse(packet.starttime)
@@ -71,22 +78,28 @@ const segments = computed(() => {
     lastRate = rate
     return { samples: process ? process(waveform) : waveform, start, delta }
   })
-})
+}
+const segmentsByStream = computed(() =>
+  streamNames.map((name) => ({ name, segments: filterSegments(streams.value[name] ?? []) }))
+)
 
 watch(latest, (end) => emit('sample', end))
 
-const onSnapshot = (data: StationWaveForm[]) => {
-  loaded.value = true
-  packets.value = mergePackets(packets.value, data, Date.now())
+const merge = (name: string, data: StationWaveForm[]) => {
+  streams.value = { ...streams.value, [name]: mergePackets(streams.value[name] ?? [], data, Date.now()) }
 }
-
-const onDelta = (data: StationWaveForm[]) => {
-  packets.value = mergePackets(packets.value, data, Date.now())
-}
+const handlers = streamNames.map((name) => ({
+  name,
+  snapshot: (data: StationWaveForm[]) => {
+    if (name === channelName) loaded.value = true
+    merge(name, data)
+  },
+  delta: (data: StationWaveForm[]) => merge(name, data)
+}))
 
 const subscribe = () => {
   connected.value = true
-  socket.emit('waveform', channelName)
+  for (const name of streamNames) socket.emit('waveform', name)
 }
 const onReconnect = () => {
   subscribe()
@@ -97,19 +110,23 @@ const onDisconnect = () => {
 }
 
 onMounted(() => {
-  socket.on(`data-${channelName}`, onSnapshot)
-  socket.on(`delta-${channelName}`, onDelta)
+  for (const h of handlers) {
+    socket.on(`data-${h.name}`, h.snapshot)
+    socket.on(`delta-${h.name}`, h.delta)
+  }
   socket.on('connect', onReconnect)
   socket.on('disconnect', onDisconnect)
   if (socket.connected) subscribe()
 })
 
 onUnmounted(() => {
-  socket.off(`data-${channelName}`, onSnapshot)
-  socket.off(`delta-${channelName}`, onDelta)
+  for (const h of handlers) {
+    socket.off(`data-${h.name}`, h.snapshot)
+    socket.off(`delta-${h.name}`, h.delta)
+  }
   socket.off('connect', onReconnect)
   socket.off('disconnect', onDisconnect)
-  if (socket.connected) socket.emit('unwatch_waveform', channelName)
+  if (socket.connected) for (const name of streamNames) socket.emit('unwatch_waveform', name)
 })
 
 function draw() {
@@ -137,47 +154,55 @@ function draw() {
   ctx.stroke()
 
   // Clip using the current time range, not the range when the component first mounted.
-  const visible = []
-  let max = -Infinity
-  let min = Infinity
-  let sum = 0
-  let count = 0
-  let previous = -Infinity
-  for (const { start, delta, samples } of segments.value) {
-    const first = Math.max(0, Math.ceil((startTime - start) / delta), Math.floor((previous - start) / delta) + 1)
-    const last = Math.min(samples.length - 1, Math.floor((endTime - start) / delta))
-    if (first > last) continue
-    const gap = start + first * delta - previous > delta * 2
-    visible.push({ start, delta, samples, first, last, gap })
-    for (let i = first; i <= last; i++) {
-      const value = samples[i]
-      max = Math.max(max, value)
-      min = Math.min(min, value)
-      sum += value
-      count++
-    }
-    previous = start + last * delta
-  }
-
-  if (!count || !Number.isFinite(sum)) {
-    metrics.value = undefined
-    return
-  }
-  metrics.value = { max: String(+max.toFixed(1)), mean: String(+(sum / count).toFixed(1)) }
-  const gain = (height - 20) / (max - min || 1)
-  const middle = (min + max) / 2
+  // Each stream is scaled to its own range; in overlay the vertical component is drawn last (on top).
   const pxPerMs = width / (endTime - startTime)
-  ctx.strokeStyle = channelColor(channelName)
-  ctx.beginPath()
-  for (const { start, delta, samples, first, last, gap } of visible) {
-    for (let i = first; i <= last; i++) {
-      const x = (start + delta * i - startTime) * pxPerMs
-      const y = height / 2 - (samples[i] - middle) * gain
-      if (i === first && gap) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
+  const ordered = [...segmentsByStream.value].sort(
+    (a, b) => Number(channelComponent(a.name) === 'Z') - Number(channelComponent(b.name) === 'Z')
+  )
+  let mainMetrics: { max: string; mean: string } | undefined
+  for (const { name, segments } of ordered) {
+    const visible = []
+    let max = -Infinity
+    let min = Infinity
+    let sum = 0
+    let count = 0
+    let previous = -Infinity
+    for (const { start, delta, samples } of segments) {
+      const first = Math.max(0, Math.ceil((startTime - start) / delta), Math.floor((previous - start) / delta) + 1)
+      const last = Math.min(samples.length - 1, Math.floor((endTime - start) / delta))
+      if (first > last) continue
+      const gap = start + first * delta - previous > delta * 2
+      visible.push({ start, delta, samples, first, last, gap })
+      for (let i = first; i <= last; i++) {
+        const value = samples[i]
+        max = Math.max(max, value)
+        min = Math.min(min, value)
+        sum += value
+        count++
+      }
+      previous = start + last * delta
     }
+    if (!count || !Number.isFinite(sum)) continue
+    if (name === channelName) mainMetrics = { max: String(+max.toFixed(1)), mean: String(+(sum / count).toFixed(1)) }
+    const gain = (height - 20) / (max - min || 1)
+    const middle = (min + max) / 2
+    ctx.save()
+    ctx.globalAlpha = isOverlay ? 0.85 : 1
+    ctx.strokeStyle = channelColor(name)
+    ctx.beginPath()
+    for (const { start, delta, samples, first, last, gap } of visible) {
+      for (let i = first; i <= last; i++) {
+        const x = (start + delta * i - startTime) * pxPerMs
+        const y = height / 2 - (samples[i] - middle) * gain
+        if (i === first && gap) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+    }
+    ctx.stroke()
+    ctx.restore()
   }
-  ctx.stroke()
+  metrics.value = mainMetrics
+  if (!mainMetrics) return
 
   const markers = window.socketData[stationKey]
   if (!markers) return
@@ -201,7 +226,7 @@ function draw() {
   }
 }
 
-watch([canvas, segments, () => props.xScale, () => props.width, () => props.height, () => props.endTime], draw, {
+watch([canvas, segmentsByStream, () => props.xScale, () => props.width, () => props.height, () => props.endTime], draw, {
   flush: 'post'
 })
 </script>
@@ -241,7 +266,16 @@ watch([canvas, segments, () => props.xScale, () => props.width, () => props.heig
         </span>
         <span v-if="latest">{{ delay }}</span>
       </div>
-      <div v-if="latest" class="text-[11px] tabular-nums text-base-content/70">{{ timeText }} UTC</div>
+      <div v-if="isOverlay" class="flex flex-wrap gap-x-2 font-mono text-[11px] text-base-content/75">
+        <span v-for="name in streamNames" :key="name" class="inline-flex items-center gap-1"
+          ><i class="h-0.5 w-2.5 rounded-full" :style="{ background: `var(${channelColorToken(name)})` }" />{{
+            name.split('.').pop()
+          }}</span
+        >
+      </div>
+      <div v-if="latest && (!isOverlay || height >= 110)" class="text-[11px] tabular-nums text-base-content/70">
+        {{ timeText }} UTC
+      </div>
       <div v-if="metrics && height >= 102" class="flex flex-wrap gap-x-2 text-[11px] tabular-nums text-base-content/60 max-sm:hidden">
         <span>Maks {{ metrics.max }}</span><span>Rerata {{ metrics.mean }}</span>
       </div>
