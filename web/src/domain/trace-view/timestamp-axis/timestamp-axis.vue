@@ -43,10 +43,16 @@ onMounted(() => {
   createXAxis(TIMESTAMP_WIDTH)
 })
 
+// zoomed in past ~20 s, whole seconds repeat between ticks: show milliseconds (all UTC)
+const tickFormat = (scale: XScale | d3.ScaleLinear<number, number>) => {
+  const [start, end] = scale.domain().map(Number)
+  return end - start < 20_000 ? '%H:%M:%S.%L' : '%H:%M:%S'
+}
+
 const renderXAxisWithScale = (g: any, newXScale: XScale) => {
   return g.call(
     // @ts-expect-error
-    d3.axisBottom(newXScale).tickFormat(d3.utcFormat(props.timeFormat ?? '%H:%M:%S'))
+    d3.axisBottom(newXScale).tickFormat(d3.utcFormat(props.timeFormat ?? tickFormat(newXScale)))
   )
 }
 
