@@ -12,6 +12,9 @@ import { ref, shallowRef, watch } from 'vue'
 import { drawRecord } from '../picking-arrival-waveform-item/record-chart'
 
 const WAVEFORM_HEIGHT = 140
+const OVERLAY_HEIGHT = 400
+
+export type WaveLayout = 'stacked' | 'overlay'
 
 type ChannelWaveforms = Record<string, RecordStreamResponse | null | 'error' | undefined>
 type XScale = d3.ScaleTime<number, number, never>
@@ -32,7 +35,11 @@ const props = defineProps<{
   originTime: Date
   xScale: XScale
   editPhase: PhaseType
+  layout?: WaveLayout
 }>()
+
+const isOverlay = () => props.layout === 'overlay'
+const chartHeight = (station: Station) => (isOverlay() ? OVERLAY_HEIGHT : station.channel.length * WAVEFORM_HEIGHT)
 
 const emits = defineEmits<{
   (e: 'change-phase', timeStamp: Date): void
@@ -102,12 +109,66 @@ const drawPick = (
   else drawTag(canvasContext, kind === 'superseded' ? `${phaseType} semula` : phaseType, x, 14, color)
 }
 
+// All components of the station in one panel, each in its channel colour and normalised to
+// its own amplitude, so the P and S onsets can be compared across Z/N/E at a glance.
+const drawOverlay = (
+  ctx: CanvasRenderingContext2D,
+  newChannelWaveforms: ChannelWaveforms,
+  newStation: Station,
+  newXScale: XScale
+) => {
+  ctx.beginPath()
+  ctx.moveTo(0, OVERLAY_HEIGHT / 2)
+  ctx.lineTo(width, OVERLAY_HEIGHT / 2)
+  ctx.lineWidth = 1
+  ctx.strokeStyle = themeColor('--wave-grid', 'rgba(255, 255, 255, 0.3)')
+  ctx.stroke()
+
+  // vertical last so it sits on top: the P onset is clearest on Z
+  const order = [...newStation.channel].sort((a, b) => Number(a.endsWith('Z')) - Number(b.endsWith('Z')))
+  const pending: string[] = []
+  for (const channel of order) {
+    const record = newChannelWaveforms[channel]
+    if (record && record !== 'error') {
+      ctx.save()
+      ctx.globalAlpha = 0.85
+      drawRecord(ctx, record, newXScale, 8, OVERLAY_HEIGHT - 16, channelColor(channel))
+      ctx.restore()
+    } else {
+      pending.push(`${channel}: ${record === 'error' ? 'gagal dimuat' : record === null ? 'belum tersedia' : 'memuat…'}`)
+    }
+  }
+
+  // channel key, top-left
+  ctx.font = 'bold 11px Inter, sans-serif'
+  let x = 4
+  for (const channel of newStation.channel) {
+    const w = ctx.measureText(channel).width + 26
+    ctx.fillStyle = themeColor('--wave-tag-bg', 'rgba(255, 255, 255, 0.85)')
+    ctx.fillRect(x, 6, w, 17)
+    ctx.fillStyle = channelColor(channel)
+    ctx.fillRect(x + 5, 12, 12, 4)
+    ctx.fillStyle = themeColor('--wave-label', 'white')
+    ctx.fillText(channel, x + 21, 19)
+    x += w + 4
+  }
+  if (pending.length) {
+    ctx.font = '12px sans-serif'
+    ctx.fillStyle = themeColor('--wave-label', 'currentColor')
+    ctx.fillText(pending.join(' · '), 8, OVERLAY_HEIGHT - 12)
+  }
+}
+
 const drawChartDivider = (
   canvasContext: CanvasRenderingContext2D,
   newChannelWaveforms: ChannelWaveforms,
   newStation: Station,
   newXScale: XScale
 ) => {
+  if (isOverlay()) {
+    drawOverlay(canvasContext, newChannelWaveforms, newStation, newXScale)
+    return
+  }
   newStation.channel.forEach((channel, index) => {
     const y = index * WAVEFORM_HEIGHT
     const color = channelColor(channel)
@@ -224,7 +285,7 @@ const drawChartPicker = (
   newStation: Station,
   newXScaleProps: XScale
 ) => {
-  const canvasHeight = newStation.channel.length * WAVEFORM_HEIGHT
+  const canvasHeight = chartHeight(newStation)
   const d3Canvas = d3.select(newCanvas).attr('width', width).attr('height', canvasHeight)
 
   let canvasContext = canvasPickerContextRef.value
@@ -252,8 +313,13 @@ const drawChartPicker = (
       const position = d3.pointer(event)
       const scale = newXScale
       const data = scale.invert(position[0])
-      const selected = newStation.channel[Math.floor(position[1] / WAVEFORM_HEIGHT)]
-      const record = channelWaveforms.value[selected]
+      const selected = isOverlay()
+        ? newStation.channel.find((c) => {
+            const r = channelWaveforms.value[c]
+            return r && r !== 'error'
+          })
+        : newStation.channel[Math.floor(position[1] / WAVEFORM_HEIGHT)]
+      const record = selected ? channelWaveforms.value[selected] : undefined
       if (!record || record === 'error') return
       const index = Math.round((data.getTime() - newISODate(record.time_start).getTime()) / (1000 * record.delta))
       if (!Number.isFinite(record.waveform[index])) return
@@ -304,7 +370,7 @@ const drawChart = (
   newStation: Station,
   newXScale: XScale
 ) => {
-  const canvasHeight = newStation.channel.length * WAVEFORM_HEIGHT
+  const canvasHeight = chartHeight(newStation)
   const d3Canvas = d3.select(newCanvas).attr('width', width).attr('height', canvasHeight)
 
   let canvasContext = canvasContextRef.value
@@ -348,7 +414,7 @@ watch(
 )
 
 watch(
-  [canvasPicker, () => props.arrivals, () => props.updatedArrivals, () => props.station],
+  [canvasPicker, () => props.arrivals, () => props.updatedArrivals, () => props.station, () => props.layout],
   ([newCanvasPicker, newArrivals, newUpdatedArrivals, newStation]) => {
     if (!newCanvasPicker) return
 
@@ -365,7 +431,7 @@ watch(
   { deep: true }
 )
 
-watch([canvas, channelWaveforms], ([newCanvas, newChannelWaveforms]) => {
+watch([canvas, channelWaveforms, () => props.layout], ([newCanvas, newChannelWaveforms]) => {
   if (!newCanvas) return
   drawChart(newCanvas, newChannelWaveforms, props.station, updatedXScale.value)
 })

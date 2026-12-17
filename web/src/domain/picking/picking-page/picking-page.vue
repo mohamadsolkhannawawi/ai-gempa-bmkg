@@ -9,6 +9,7 @@ import { Station } from '@src/types/station'
 import { OrderPhaseType, PhaseType } from '@src/types/waveform'
 import { newISODate } from '@src/utils/string'
 import { ChannelComponent, channelComponent } from '@src/utils/theme-colors'
+import { useStorage } from '@vueuse/core'
 import * as d3 from 'd3'
 import { addMilliseconds, addMinutes, differenceInMilliseconds, differenceInMinutes, subMinutes } from 'date-fns'
 import { intersection, union } from 'lodash'
@@ -54,6 +55,8 @@ const diffTime = ref<number | null>(null)
 const width = ref<number | null>(null)
 const xScale = ref<d3.ScaleTime<number, number, never> | null>(null)
 const selectedPhase = ref<PhaseType>('P')
+// separate rows per channel, or all channels overlaid in one panel (remembered per browser)
+const waveLayout = useStorage<'stacked' | 'overlay'>('seisra-phase-editor-layout', 'stacked')
 const orderPhase = ref<OrderPhaseType>('OT')
 const arrivalByPickId = ref<Record<PickId, StationAndArrival>>({})
 const selectedPickId = ref<PickId | null>(null)
@@ -268,7 +271,28 @@ watch(
               >Stasiun ini tidak punya fase {{ selectedPhase }} untuk dikoreksi. Pilih fase lain atau stasiun lain.</span
             >
           </div>
-          <WaveLegend class="px-4 pb-2 pt-1.5" :components="legendComponents" origin corrected cursor="Kursor waktu (UTC)" />
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 pb-2 pt-1.5">
+            <WaveLegend :components="legendComponents" origin corrected cursor="Kursor waktu (UTC)" />
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-base-content/60">Tampilan kanal</span>
+              <div class="app-segmented" role="group" aria-label="Tampilan kanal">
+                <button
+                  v-for="option in ([
+                    ['stacked', 'Terpisah', 'Satu baris per kanal'],
+                    ['overlay', 'Tumpuk', 'Semua kanal dalam satu panel, amplitudo dinormalisasi per kanal']
+                  ] as const)"
+                  :key="option[0]"
+                  type="button"
+                  class="app-segment !px-2.5 !py-1 text-xs"
+                  :class="{ 'app-segment-active': waveLayout === option[0] }"
+                  :aria-pressed="waveLayout === option[0]"
+                  :title="option[2]"
+                  @click="waveLayout = option[0]">
+                  {{ option[1] }}
+                </button>
+              </div>
+            </div>
+          </div>
           <ArrivalPickerWaveformItem
             :width="width"
             :x-scale="xScale"
@@ -279,6 +303,7 @@ watch(
             :arrivals="selectedArrivalByPickId.arrivals"
             :updated-arrivals="selectedArrivalByPickId.updatedArrivals"
             :edit-phase="selectedPhase"
+            :layout="waveLayout"
             @change-phase="onChangePhase" />
         </div>
         <div v-else class="border-b border-base-300 px-4 py-6 text-center text-sm text-base-content/60">
